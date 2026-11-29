@@ -86,3 +86,14 @@ describe('secrets never leak', () => {
     expect(redact('bad key sk-1 and again sk-1, also k2', ['sk-1', 'k2', ''])).toBe('bad key [key] and again [key], also [key]');
   });
 });
+
+describe('server-side provider selection env vars', () => {
+  test('STT_PROVIDER=browser forces the fallback even with a key', () => {
+    expect(resolve('stt', h(), { ELEVENLABS_API_KEY: 'e', STT_PROVIDER: 'browser' }).plugin).toBeNull();
+  });
+  test('LLM_PROVIDER picks a keyed provider; a user header choice still wins', () => {
+    const env = { ANTHROPIC_API_KEY: 'a', GEMINI_API_KEY: 'g', LLM_PROVIDER: 'gemini' };
+    expect(resolve('llm', h(), env).plugin?.id).toBe('gemini');
+    expect(resolve('llm', h({ 'x-saathi-provider-llm': 'anthropic' }), env).plugin?.id).toBe('anthropic');
+  });
+});

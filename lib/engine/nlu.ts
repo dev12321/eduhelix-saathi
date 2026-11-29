@@ -109,7 +109,7 @@ const NUMBER_WORDS: Record<string, number> = {
 // "do" is also the Hindi word for "give", so it only counts as 2 next to a number context.
 const AMBIGUOUS_NUMBER_WORDS: Record<string, number> = { do: 2 };
 const HUNDRED = ['sau', 'सौ', 'hundred'];
-const FRACTION_JOINERS = ['/', 'by', 'बटा', 'बटे', 'bata', 'bate', 'upon', 'over', 'out of'];
+const FRACTION_JOINERS = ['/', 'by', 'बटा', 'बटे', 'बाय', 'bata', 'bate', 'upon', 'over', 'ओवर', 'out of'];
 const HALF = ['aadha', 'adha', 'आधा', 'आधी', 'half', 'aadhi'];
 const QUARTER = ['chauthai', 'चौथाई', 'quarter'];
 

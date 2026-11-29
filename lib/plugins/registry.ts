@@ -33,7 +33,8 @@ export function resolve<K extends Kind>(kind: K, headers: Headers, env: Env = pr
   for (const p of list) state[p.id] = req.keys[p.id] ? 'byok' : env[p.envKey] ? 'server' : 'not-set';
   const secrets = list.map(keyOf).filter((k): k is string => Boolean(k));
 
-  const choice = req.choice[kind];
+  // The user's choice (header) wins; otherwise the server's LLM_PROVIDER / STT_PROVIDER / TTS_PROVIDER.
+  const choice = req.choice[kind] || env[`${kind.toUpperCase()}_PROVIDER`];
   let plugin: PluginOf<K> | null = null;
   if (choice !== 'browser' && choice !== 'none' && choice !== 'offline') {
     plugin = list.find((p) => p.id === choice && keyOf(p)) || list.find((p) => keyOf(p)) || null;

@@ -1,0 +1,83 @@
+# Saathi · साथी
+
+**A voice-first tutor for Class 6–8 students in India.** A child asks a maths or science doubt out loud, in Hindi, English or both mixed together. Saathi confirms what it heard, explains in three short sentences with an everyday example (a roti, a cricket over, a bus fare), then asks small questions aloud and gently re-explains when the child gets one wrong. Parents and teachers get a spoken summary of what the child learned and where they're stuck.
+
+Built for the Wispr HackOS hackathon, theme **Inclusive education**.
+
+## Run it
+
+```bash
+docker compose up
+```
+
+Open **http://localhost:3000**. No keys, no `.env` file and no sign-up needed.
+
+Use **Chrome** (desktop or Android) for voice input. Tap the yellow mic, allow the microphone, and say something like *"fraction kya hota hai?"*. You can also tap **Demo dekho** to watch three scripted conversations run through the real tutor.
+
+## What works without any keys
+
+| Part | Without keys | With a key |
+|---|---|---|
+| Lessons | Offline lesson bank: fractions, friction, photosynthesis, percentage, area, prime numbers | Any school doubt, through Claude, OpenAI or Gemini |
+| Listening | Chrome's built-in speech recognition (`hi-IN`, `mr-IN`, `ta-IN`, `bn-IN`, `en-IN`) | ElevenLabs Scribe, Sarvam (built for Indian languages) or OpenAI |
+| Saathi's voice | The browser's own Hindi / Indian-English voice | ElevenLabs `eleven_v4`, a custom warm "older brother" voice with emotion per line |
+
+Every provider is a **plugin**. Saathi picks one automatically from whichever key is set. If a provider fails or rejects its key mid-session, that part falls back to the browser or the offline lessons, and the conversation keeps going.
+
+### Bring your own key
+
+Tap the 🔑 button in the app (**Keys & providers**) to paste your own key and choose a provider per part. Your key:
+- stays in your browser (sessionStorage, or localStorage if you tick "Remember on this device");
+- is sent only as a request header to this server, which uses it for that one request and passes it only to that provider's API;
+- is never saved, logged or returned by the server.
+
+Use HTTPS for any hosted deployment.
+
+### Server keys
+
+Copy `.env.example` to `.env` and fill in only what you have, or export the variables before `docker compose up`. `LLM_PROVIDER`, `STT_PROVIDER` and `TTS_PROVIDER` force a provider (`auto`, a provider id, or `browser`/`none`).
+
+## How the conversation works
+
+```
+name → doubt → confirm ("Aap pooch rahe ho: fraction, sahi?")
+             ↘ sounds like two topics → cards: "Fraction ya Friction?"
+             ↘ too noisy → "Thoda shor hai, phir se bolo?"
+             ↘ two misses → picture topic picker
+explain (≤3 sentences, 1 example) → 3 spoken questions
+   wrong once → a different explanation · twice → a hint · three times → the answer, kindly
+recap + ⭐ → next doubt
+```
+
+- Understands Hinglish, Devanagari and spoken numbers: "2 बटा 4", "do by char", "एक बाय चार", "do sau", "आधा".
+- Never silently answers a guessed question, and never says "galat".
+- "Phir se bolo" and "Dheere bolo" work by voice or button.
+- Children who freeze get more time and a gentle "Koi baat nahi, aaram se bolo…".
+- Only the child's first name and lesson results are stored.
+
+**Parents & teachers** (`/parent`): a summary you can play aloud, strengths, weak spots, lesson history, and the doubts Saathi couldn't answer, for the teacher to review.
+
+## Tech
+
+- **Next.js 16** (App Router), React 19, TypeScript, Tailwind CSS 4, Motion, Radix Dialog.
+- `lib/engine/`: the tutor state machine, Hinglish understanding, offline lessons, reports.
+- `lib/plugins/`: provider plugins (`llm/`, `stt/`, `tts/`) and the registry that resolves keys per request.
+- `lib/client/`: browser voice: Web Speech API or MediaRecorder with voice-activity detection to server STT; ElevenLabs audio or `speechSynthesis`.
+- `app/api/`: `turn`, `status`, `tts`, `stt`, `report`.
+- Tests: `npm test` (Vitest, 95 tests).
+
+Adding a provider means one file implementing `LLMPlugin`, `STTPlugin` or `TTSPlugin`, plus one line in `lib/plugins/index.ts`.
+
+### Local development
+
+```bash
+npm install
+npm run dev              # http://localhost:3000, no keys
+scripts/dev-with-keys.sh # reads keys from ~/.config/*.key without writing them anywhere
+```
+
+## Known limits (prototype)
+
+- Voice input needs Chrome (or a server STT key). Other browsers get a type box.
+- The offline lessons are in Hinglish. Other languages need an AI key for lessons.
+- The parent page lists every child on this server. Per-class codes come in Round 3.

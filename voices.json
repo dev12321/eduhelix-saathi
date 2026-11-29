@@ -1,0 +1,9 @@
+{
+  "saathi": {
+    "name": "Saathi (bhaiya tutor)",
+    "voice_id": "qELkatB3VhAsqKzVpUKy",
+    "model": "eleven_v4",
+    "prompt": "A warm, patient young Indian man around 20, speaking clear Hinglish like a kind older brother (bhaiya) helping a younger sibling with homework. Gentle, encouraging, smiling tone, medium pace, light North Indian accent, clear studio-quality recording.",
+    "chosen_from": "3 Voice Design previews; picked for male read (earshot), cleanest noise floor (-85 dBFS), -13.4 LUFS"
+  }
+}

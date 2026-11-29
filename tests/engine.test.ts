@@ -135,3 +135,17 @@ test('a doubt asked instead of a name is treated as the doubt, not as a name', a
   assert.equal(out.state, 'confirm');
   assert.match(out.say, /Fraction/);
 });
+
+test('an AI lesson restated as a question does not double the question mark', async () => {
+  const s = tutor.newSession({ id: 't7' });
+  await run(s, { action: 'start' }, 'Kabir');
+  const lesson = { id: 'ai-x', title: 'Magnet', explain: 'e', explainAlt: 'a', restated: 'Magnet kaise kaam karta hai?', questions: [{ q: 'q', answer: { kind: 'yesno' as const, value: true }, say: 'haan', hint: 'h' }] };
+  const out = await tutor.turn(s, { text: 'magnet kaise kaam karta hai' }, { makeLesson: async () => lesson });
+  assert.equal(out.say, 'Aap pooch rahe ho: Magnet kaise kaam karta hai, sahi?');
+});
+
+test('fractions said with "by" written in Devanagari (बाय) are understood', () => {
+  const q = (t: string) => nlu.extractQuantities(t).map((x) => (x.type === 'fraction' ? `${x.n}/${x.d}` : x.value));
+  assert.deepEqual(q('एक बाय चार'), ['1/4']);
+  assert.deepEqual(q('3 बाय 8'), ['3/8']);
+});

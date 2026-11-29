@@ -284,7 +284,7 @@ export async function turn(s: Session, input: TurnInput, deps: TurnDeps = {}): P
         s.pending = text;
         s.state = 'confirm';
         s.candidates = [lesson];
-        return respond(s, `Aap pooch rahe ho: ${lesson.restated || lesson.title}, sahi?`, { heard: text, emoji: lesson.emoji, cards: YES_NO_CARDS });
+        return respond(s, `Aap pooch rahe ho: ${(lesson.restated || lesson.title).replace(/[\s?.!।]+$/u, '')}, sahi?`, { heard: text, emoji: lesson.emoji, cards: YES_NO_CARDS });
       }
       s.unsure.push({ doubt: text, at: now(), reason: deps.makeLesson ? 'ai-failed' : 'not-in-offline-lessons' });
       s.heardFails += 1;

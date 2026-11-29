@@ -96,7 +96,7 @@ export async function visual(
   o: { pollMs?: number; maxMs?: number; signal?: AbortSignal } = {},
 ): Promise<string | null> {
   const pollMs = o.pollMs ?? 3000;
-  const until = Date.now() + (o.maxMs ?? 300_000);
+  const until = Date.now() + (o.maxMs ?? 420_000); // a cut-off first try plus one smaller retry
   const read = async (res: Response): Promise<{ html?: string; id?: string } | null> => {
     if (res.status === 200) return { html: ((await res.json()) as { html?: string }).html };
     if (res.status === 202) return { id: ((await res.json()) as { id?: string }).id };

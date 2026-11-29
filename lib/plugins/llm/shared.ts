@@ -23,6 +23,10 @@ export async function lessonVia(p: LLMPlugin, doubt: string, lang: Lang, ctx: Ct
 }
 
 export async function visualVia(p: LLMPlugin, idea: string, context: { title?: string; explain?: string }, lang: Lang, ctx: Ctx): Promise<string | null> {
-  const text = await p.complete(visualSystemPrompt(lang), visualUserPrompt(idea, context), ctx, { task: 'visual' });
-  return text ? parseVisualHtml(text) : null;
+  const first = await p.complete(visualSystemPrompt(lang), visualUserPrompt(idea, context), ctx, { task: 'visual' });
+  const html = first ? parseVisualHtml(first) : null;
+  if (html) return html;
+  // Usually it was too long and got cut off: one more try, smaller and simpler.
+  const retry = await p.complete(visualSystemPrompt(lang), `${visualUserPrompt(idea, context)}\n\nThe last attempt was too long and got cut off. This time keep the whole reply under 8,000 characters: fewer parts, simpler shapes, the same idea and controls.`, ctx, { task: 'visual' });
+  return retry ? parseVisualHtml(retry) : null;
 }

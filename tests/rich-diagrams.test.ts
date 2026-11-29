@@ -77,3 +77,19 @@ test('the hard size limit is stated up front, with "simplify" guidance', () => {
   expect(firstLines).toMatch(/12,000 characters/);
   expect(p).toMatch(/simple shapes/i);
 });
+
+test('a failed drawing (e.g. cut off) gets one retry asking for a smaller, simpler version', async () => {
+  const { anthropic } = await import('@/lib/plugins/llm/anthropic');
+  const { vi } = await import('vitest');
+  const good = '<svg viewBox="0 0 10 10"><circle r="3"/></svg><script>requestAnimationFrame(()=>{})</script>';
+  const bodies: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_u: unknown, init?: RequestInit) => {
+    bodies.push(String(init?.body));
+    const first = bodies.length === 1;
+    return new Response(JSON.stringify({ content: [{ type: 'text', text: first ? '<div><script>function a(){' : good }], stop_reason: first ? 'max_tokens' : 'end_turn' }), { status: 200 });
+  }));
+  expect(await anthropic.makeVisual('digestion', {}, 'hi', { key: 'k' })).toBe(good);
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toMatch(/8,000 characters/);
+  vi.unstubAllGlobals();
+});

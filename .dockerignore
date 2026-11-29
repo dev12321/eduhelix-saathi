@@ -1,12 +1,31 @@
-node_modules
-.next
-.git
-.superpowers
-data
-.env
-.env.*
-!.env.example
-docs
-tests
-*.log
-.claude
+# Allowlist: ignore everything, then add back only what the Docker build needs.
+# Anything new in the repo (secrets, local data, agent worktrees, caches) stays
+# out of the build context unless it is listed here on purpose.
+**
+
+# Source the Next.js build compiles
+!app/**
+!components/**
+!hooks/**
+!lib/**
+!public/**
+
+# Dependencies and build config
+!package.json
+!package-lock.json
+!next.config.ts
+!next-env.d.ts
+!tsconfig.json
+!postcss.config.mjs
+
+# Runtime data the image ships (voice ids, no secrets)
+!voices.json
+
+# Never, even if a pattern above would match (defence in depth)
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/*.test.ts
+**/*.log
+**/.DS_Store

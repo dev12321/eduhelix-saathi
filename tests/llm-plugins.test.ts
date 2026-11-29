@@ -4,6 +4,7 @@ import { openai } from '@/lib/plugins/llm/openai';
 import { gemini } from '@/lib/plugins/llm/gemini';
 import { parseLesson } from '@/lib/plugins/llm/prompt';
 import { ProviderAuthError, type LLMPlugin } from '@/lib/plugins/types';
+import type { Lesson } from '@/lib/engine/types';
 
 const KEY = 'secret-key-abc123';
 const LESSON = {
@@ -56,7 +57,7 @@ describe.each(cases)('%s plugin', (id, plugin) => {
 
   test('returns a parsed lesson', async () => {
     mockFetch(200, wrap[id](JSON.stringify(LESSON)));
-    const l = await plugin.makeLesson('magnet kaise kaam karta hai', 'hi', ctx);
+    const l = (await plugin.makeLesson('magnet kaise kaam karta hai', 'hi', ctx)) as Lesson | null;
     expect(l?.title).toBe('Magnet');
     expect(l?.questions).toHaveLength(3);
   });

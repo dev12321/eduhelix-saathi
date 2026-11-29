@@ -19,6 +19,6 @@ export const anthropic: LLMPlugin = {
     const data = (await res.json()) as { content?: { type: string; text?: string }[] };
     return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text || '').join('');
   },
-  makeLesson(doubt, lang, ctx) { return lessonVia(this, doubt, lang, ctx); },
+  makeLesson(doubt, lang, ctx, opts) { return lessonVia(this, doubt, lang, ctx, opts); },
   makeVisual(idea, context, lang, ctx) { return visualVia(this, idea, context, lang, ctx); },
 };

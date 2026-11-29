@@ -1,10 +1,10 @@
 // Finds which lesson a spoken doubt is about, and whether the guess is shaky
 // enough that Saathi should ask "Fraction ya friction?" instead of answering.
 import { normalize, tokens, hasPhrase, levenshtein } from './nlu';
-import { CONFUSABLE } from './knowledge';
 import type { Lesson } from './types';
 
-export type Match = { kind: 'none' } | { kind: 'one'; topic: Lesson } | { kind: 'ambiguous'; topics: [Lesson, Lesson] };
+/** sure: an exact topic word, heard with confidence; no need to check with the child. */
+export type Match = { kind: 'none' } | { kind: 'one'; topic: Lesson; sure: boolean } | { kind: 'ambiguous'; topics: [Lesson, Lesson] };
 
 const isLatin = (s: string) => /^[a-z0-9 ]+$/.test(s);
 
@@ -33,10 +33,7 @@ export function scoreTopic(text: string, topic: Lesson) {
   return { topic, score: Math.min(score, 6) + (exact ? 0 : fuzzy), exact };
 }
 
-function confusablePartner(id: string): string | null {
-  for (const group of CONFUSABLE) if (group.includes(id)) return group.find((g) => g !== id) ?? null;
-  return null;
-}
+export const SURE_CONFIDENCE = 0.8;
 
 export function matchDoubt(text: string, topics: Lesson[], confidence = 1): Match {
   const scored = topics.map((t) => scoreTopic(text, t)).filter((s) => s.score > 0).sort((a, b) => (Number(b.exact) - Number(a.exact)) || (b.score - a.score));
@@ -45,11 +42,30 @@ export function matchDoubt(text: string, topics: Lesson[], confidence = 1): Matc
   if (second && !top.exact && top.score - second.score < 1.5) {
     return { kind: 'ambiguous', topics: [top.topic, second.topic] };
   }
-  const partnerId = confusablePartner(top.topic.id);
-  if (partnerId && (!top.exact || confidence < 0.8)) {
-    const partner = topics.find((t) => t.id === partnerId);
-    if (partner) return { kind: 'ambiguous', topics: [top.topic, partner] };
-  }
-  return { kind: 'one', topic: top.topic };
+  // Sounds like two topics and is neither one: ask. Decided from what was heard, not a fixed list.
+  return { kind: 'one', topic: top.topic, sure: top.exact && confidence >= SURE_CONFIDENCE };
 }
 
+
+/**
+ * Topics whose words sound like something in the heard phrase (edit distance
+ * relative to word length), for "did you mean…?" after the child says "nahi".
+ */
+export function similarTopics(text: string, topics: Lesson[], exclude: string[] = [], max = 3): Lesson[] {
+  const toks = tokens(text).filter((t) => t.length >= 4);
+  const scored: { topic: Lesson; d: number }[] = [];
+  for (const topic of topics) {
+    if (exclude.includes(topic.id)) continue;
+    let best = 1;
+    for (const kw of topic.keywords || []) {
+      const k = normalize(kw);
+      if (k.length < 4 || k.includes(' ')) continue;
+      for (const t of toks) {
+        if (isLatin(t) !== isLatin(k)) continue;
+        best = Math.min(best, levenshtein(t, k) / Math.max(t.length, k.length));
+      }
+    }
+    if (best <= 0.4) scored.push({ topic, d: best });
+  }
+  return scored.sort((a, b) => a.d - b.d).slice(0, max).map((x) => x.topic);
+}

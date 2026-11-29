@@ -9,12 +9,11 @@ export const DEMOS: Demo[] = [
   {
     id: 'clean',
     title: 'Saaf Hindi sawal',
-    blurb: 'Riya fraction poochti hai, teeno jawab sahi',
+    blurb: 'Riya fraction poochti hai, Saathi seedha samjhata hai, teeno jawab sahi',
     steps: [
       { action: 'start' },
       { text: 'मेरा नाम रिया है' },
-      { text: 'फ्रैक्शन क्या होता है?' },
-      { text: 'हाँ' },
+      { text: 'फ्रैक्शन क्या होता है?' }, // clear: Saathi starts the lesson straight away
       { text: '2 बटा 4' },
       { text: '3 बटा 8' },
       { text: '1 बटा 2 बड़ा है' },
@@ -42,7 +41,7 @@ export const DEMOS: Demo[] = [
     steps: [
       { action: 'start' },
       { text: 'Priya' },
-      { text: 'percentage kaise nikalte hain' },
+      { text: 'percentage kaise nikalte hain', confidence: 0.7 }, // not sure: Saathi checks first
       { text: 'haan' },
       { text: '30 percent' },
       { text: '100' },

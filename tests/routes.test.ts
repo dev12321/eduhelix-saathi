@@ -20,7 +20,7 @@ describe('/api/turn', () => {
     let r = await turn({ action: 'start' });
     const sessionId = r.json.sessionId;
     expect(r.json.state).toBe('name');
-    for (const text of ['Riya', 'fraction kya hota hai', 'haan', '2 by 4', '3 by 8']) r = await turn({ sessionId, text });
+    for (const text of ['Riya', 'fraction kya hota hai', '2 by 4', '3 by 8']) r = await turn({ sessionId, text });
     r = await turn({ sessionId, text: '1 by 2 bada hai' });
     expect(r.json.event).toBe('recap');
     expect(r.json.show.stars).toBe(1);

@@ -115,9 +115,6 @@ export const TOPICS: Lesson[] = [
   },
 ];
 
-// Pairs of words children (and speech recognisers) confuse. A fuzzy hit on these
-// asks the child to choose instead of guessing.
-export const CONFUSABLE: string[][] = [['fractions', 'friction']];
 
 export const byId: Record<string, Lesson> = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
 

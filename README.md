@@ -42,8 +42,11 @@ Copy `.env.example` to `.env` and fill in only what you have, or export the vari
 ## How the conversation works
 
 ```
-name → doubt → confirm ("Aap pooch rahe ho: fraction, sahi?")
-             ↘ sounds like two topics → cards: "Fraction ya Friction?"
+name → doubt → clear (exact topic, heard confidently or typed) → straight into the lesson
+             ↘ heard with low confidence → check: "Aap pooch rahe ho: fraction, sahi?"
+                  ↘ "nahi" → sound-alike topics worked out from the words, plus the AI's guesses + "Kuch aur"
+             ↘ sounds like two topics, matches neither → cards, e.g. "Fraction ya Friction?"
+             ↘ unclear doubt outside the offline lessons → the AI offers 2-3 options ("Reflection ya Refraction?")
              ↘ too noisy → "Thoda shor hai, phir se bolo?"
              ↘ two misses → picture topic picker
 explain (≤3 sentences, 1 example) → 3 spoken questions
@@ -72,7 +75,7 @@ recap + ⭐ → next doubt
 - `lib/engine/visuals.ts`: the visual explainer specs (validated and clamped); `components/visuals/`: the animated, interactive renderers.
 - `lib/client/i18n.ts`: interface text in 5 languages.
 - `app/api/`: `turn`, `status`, `tts`, `stt`, `visual`, `report`.
-- Tests: `npm test` (Vitest, 139 tests).
+- Tests: `npm test` (Vitest, 162 tests).
 
 Adding a provider means one file implementing `LLMPlugin`, `STTPlugin` or `TTSPlugin`, plus one line in `lib/plugins/index.ts`.
 

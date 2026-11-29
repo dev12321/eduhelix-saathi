@@ -91,6 +91,8 @@ export interface Session {
   state: State;
   topic: Lesson | null;
   candidates: Lesson[];
+  /** AI-suggested topics offered as cards ("ai:<title>"). */
+  aiOptions?: string[];
   pending: string | null;
   qIndex: number;
   attempts: number;
@@ -114,7 +116,13 @@ export interface TurnInput {
   action?: TurnAction | null;
 }
 
+/** The AI's reply when a doubt could mean different topics: 2-3 options to choose from. */
+export interface Clarify { kind: 'clarify'; options: { title: string; titleHi?: string; emoji?: string }[] }
+
 export interface TurnDeps {
-  /** Builds a lesson for a doubt outside the offline bank; null when no AI is available or it failed. */
-  makeLesson?: (doubt: string, lang: Lang) => Promise<Lesson | null>;
+  /**
+   * Builds a lesson for a doubt outside the offline bank, or asks which topic was meant
+   * when the doubt is unclear. Null when no AI is available or it failed.
+   */
+  makeLesson?: (doubt: string, lang: Lang, opts?: { confidence?: number; notAbout?: string; chosen?: boolean }) => Promise<Lesson | Clarify | null>;
 }

@@ -43,7 +43,7 @@ test('topic matching: exact, Devanagari, fuzzy and confusable', () => {
   const amb = matchDoubt('ye frection wala concept samjhao', TOPICS, 0.62);
   assert.equal(amb.kind, 'ambiguous');
   assert.deepEqual((amb as { topics: { id: string }[] }).topics.map((t) => t.id).sort(), ['fractions', 'friction']);
-  assert.equal(matchDoubt('fraction kya hai', TOPICS, 0.6).kind, 'ambiguous'); // low confidence on a confusable word
+  assert.equal(matchDoubt('fraction kya hai', TOPICS, 0.6).kind, 'one'); // an exact word is never turned into a fixed either/or
   assert.equal(matchDoubt('aaj mausam kaisa hai', TOPICS).kind, 'none');
 });
 
@@ -53,7 +53,7 @@ test('full happy path: name, doubt, confirm, 3 answers, recap', async () => {
   assert.match(out.say, /naam/);
   out = await run(s, 'mera naam Riya hai');
   assert.equal(s.name, 'Riya');
-  out = await run(s, 'फ्रैक्शन क्या होता है?');
+  out = await run(s, { text: 'फ्रैक्शन क्या होता है?', confidence: 0.7 }); // not sure → check first
   assert.equal(out.state, 'confirm');
   out = await run(s, 'हाँ');
   assert.equal(out.state, 'question');
@@ -70,7 +70,7 @@ test('full happy path: name, doubt, confirm, 3 answers, recap', async () => {
 
 test('wrong answers: re-explain, then hint, then answer; never "galat"', async () => {
   const s = tutor.newSession({ id: 't2' });
-  await run(s, { action: 'start' }, 'Priya', 'percentage kaise nikalte hain', 'haan');
+  await run(s, { action: 'start' }, 'Priya', { text: 'percentage kaise nikalte hain', confidence: 0.7 }, 'haan');
   let out = await run(s, '30 percent');
   assert.match(out.say, /Ab thoda mushkil/);
   out = await run(s, '100');
@@ -91,7 +91,7 @@ test('noise, then disambiguation cards, then a lesson', async () => {
   assert.match(out.say, /shor/);
   out = await run(s, { text: 'sir ye frection wala concept samjhao na', confidence: 0.62 });
   assert.equal(out.state, 'disambiguate');
-  assert.equal(out.show.cards.length, 2);
+  assert.equal(out.show.cards.length, 3); // two sound-alike topics + "Kuch aur"
   out = await run(s, 'friction');
   assert.equal(s.topic!.id, 'friction');
   out = await run(s, 'kam hota hai');
@@ -132,7 +132,7 @@ test('a doubt asked instead of a name is treated as the doubt, not as a name', a
   await run(s, { action: 'start' });
   const out = await run(s, 'fraction kya hota hai');
   assert.equal(s.name, null);
-  assert.equal(out.state, 'confirm');
+  assert.equal(out.state, 'question'); // typed and exact: clear, straight in
   assert.match(out.say, /Fraction/);
 });
 
@@ -140,7 +140,7 @@ test('an AI lesson restated as a question does not double the question mark', as
   const s = tutor.newSession({ id: 't7' });
   await run(s, { action: 'start' }, 'Kabir');
   const lesson = { id: 'ai-x', title: 'Magnet', explain: 'e', explainAlt: 'a', restated: 'Magnet kaise kaam karta hai?', questions: [{ q: 'q', answer: { kind: 'yesno' as const, value: true }, say: 'haan', hint: 'h' }] };
-  const out = await tutor.turn(s, { text: 'magnet kaise kaam karta hai' }, { makeLesson: async () => lesson });
+  const out = await tutor.turn(s, { text: 'magnet kaise kaam karta hai', confidence: 0.6 }, { makeLesson: async () => lesson });
   assert.equal(out.say, 'Aap pooch rahe ho: Magnet kaise kaam karta hai, sahi?');
 });
 

@@ -25,6 +25,6 @@ export const gemini: LLMPlugin = {
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
   },
-  makeLesson(doubt, lang, ctx) { return lessonVia(this, doubt, lang, ctx); },
+  makeLesson(doubt, lang, ctx, opts) { return lessonVia(this, doubt, lang, ctx, opts); },
   makeVisual(idea, context, lang, ctx) { return visualVia(this, idea, context, lang, ctx); },
 };

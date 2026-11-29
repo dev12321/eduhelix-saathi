@@ -47,8 +47,7 @@ describe('offline lessons carry visuals', () => {
     const s = tutor.newSession({ id: 'v1' });
     await tutor.turn(s, { action: 'start' });
     await tutor.turn(s, { text: 'Riya' });
-    await tutor.turn(s, { text: 'fraction kya hota hai' });
-    let out = await tutor.turn(s, { text: 'haan' });
+    let out = await tutor.turn(s, { text: 'fraction kya hota hai' }); // clear: straight into the lesson
     expect(out.show.visual).toEqual({ kind: 'fraction', parts: 4, shaded: 2, shape: 'roti' });
     out = await tutor.turn(s, { text: '2 by 4' });
     expect(out.show.visual).toEqual({ kind: 'fraction', parts: 8, shaded: 3, shape: 'pizza' });

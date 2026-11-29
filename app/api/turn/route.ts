@@ -25,8 +25,8 @@ export async function POST(req: Request) {
   let llm: { id: string | null; state: string | null } | null = null;
   const deps: TurnDeps = hasProvider('llm', req.headers)
     ? {
-        makeLesson: async (doubt, lang) => {
-          const r = await runPlugin('llm', req.headers, (p, ctx) => p.makeLesson(doubt, lang, ctx));
+        makeLesson: async (doubt, lang, opts) => {
+          const r = await runPlugin('llm', req.headers, (p, ctx) => p.makeLesson(doubt, lang, ctx, opts));
           llm = { id: r.provider, state: r.state };
           return r.value;
         },

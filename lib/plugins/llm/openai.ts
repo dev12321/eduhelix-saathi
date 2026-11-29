@@ -23,6 +23,6 @@ export const openai: LLMPlugin = {
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return data.choices?.[0]?.message?.content || '';
   },
-  makeLesson(doubt, lang, ctx) { return lessonVia(this, doubt, lang, ctx); },
+  makeLesson(doubt, lang, ctx, opts) { return lessonVia(this, doubt, lang, ctx, opts); },
   makeVisual(idea, context, lang, ctx) { return visualVia(this, idea, context, lang, ctx); },
 };

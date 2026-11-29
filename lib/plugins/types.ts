@@ -1,6 +1,6 @@
 // Provider plugins. Each capability (lesson AI, speech-to-text, text-to-speech)
 // has a list of plugins; the registry picks one per request from the keys it has.
-import type { Lang, Lesson, Mood } from '@/lib/engine/types';
+import type { Clarify, Lang, Lesson, Mood } from '@/lib/engine/types';
 
 export type Kind = 'llm' | 'stt' | 'tts';
 export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'elevenlabs' | 'sarvam';
@@ -32,7 +32,7 @@ interface PluginBase<K extends Kind> {
 export interface LLMPlugin extends PluginBase<'llm'> {
   /** One model call: system + user text in, reply text out (null on failure). */
   complete(system: string, user: string, ctx: Ctx, opts?: { json?: boolean; maxTokens?: number }): Promise<string | null>;
-  makeLesson(doubt: string, lang: Lang, ctx: Ctx): Promise<Lesson | null>;
+  makeLesson(doubt: string, lang: Lang, ctx: Ctx, opts?: { confidence?: number; notAbout?: string; chosen?: boolean }): Promise<Lesson | Clarify | null>;
   /** An interactive diagram (validated HTML snippet) for an idea, drawn on the fly. */
   makeVisual(idea: string, context: { title?: string; explain?: string }, lang: Lang, ctx: Ctx): Promise<string | null>;
 }

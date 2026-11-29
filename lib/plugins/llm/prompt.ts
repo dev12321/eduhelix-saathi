@@ -1,6 +1,6 @@
 // The lesson prompt shared by every LLM plugin, and the check that turns the
 // model's reply into a Lesson the tutor engine can run (same shape as the offline bank).
-import type { Answer, Lang, Lesson } from '@/lib/engine/types';
+import type { Answer, Clarify, Lang, Lesson } from '@/lib/engine/types';
 import { parseVisual, VISUAL_PROMPT } from '@/lib/engine/visuals';
 
 export const LANG_NAMES: Record<Lang, string> = {
@@ -23,6 +23,9 @@ A child asked a doubt by voice. Reply ONLY with one JSON object, no prose, in th
 ANSWER is one of: {"kind":"number","value":N} | {"kind":"yesno","value":true|false} | {"kind":"words","accept":[accepted words in Roman AND Devanagari spellings],"reject":[wrong-option words]}.
 Every question must be answerable aloud in one or two words. Write everything for text-to-speech: no markdown, no symbols, numbers as digits.
 Use masculine first-person Hindi verb forms for yourself ("samjhaata hoon").
+Speech recognition can mishear. If the doubt is genuinely unclear (the words could mean 2 or 3 different school topics,
+for example "reflection" vs "refraction"), reply ONLY {"clarify":[{"title":"...","titleHi":"...","emoji":"..."}, ...2 or 3 options]}
+instead of a lesson. If it is clear, give the lesson; do not ask for the sake of asking.
 Stay with school topics. If the doubt is not a school topic or is unsafe, return {"offTopic": true}.
 Language for all spoken fields: LANGUAGE.`;
 
@@ -30,8 +33,13 @@ export function systemPrompt(lang: Lang): string {
   return SYSTEM.replace('LANGUAGE', LANG_NAMES[lang] || LANG_NAMES.hi).replace('VISUAL', VISUAL_PROMPT);
 }
 
-export function userPrompt(doubt: string): string {
-  return `The child said: "${String(doubt).slice(0, 500)}"`;
+export function userPrompt(doubt: string, confidence?: number, notAbout?: string, chosen?: boolean): string {
+  const sure = typeof confidence === 'number' && confidence < 1 ? `\nThe speech recogniser was ${Math.round(confidence * 100)}% sure it heard this correctly.` : '';
+  const not = notAbout
+    ? `\nThe child said their doubt is NOT about "${String(notAbout).slice(0, 60)}", so the recogniser probably misheard a word. Reply ONLY with {"clarify": [...]}: 3 Class 6-8 school topics whose names sound like what was heard (rhyme, or differ by one or two sounds), never "${String(notAbout).slice(0, 60)}" or its plural.`
+    : '';
+  if (chosen) return `The child picked this topic from a list: "${String(doubt).slice(0, 80)}". Give the lesson for it, explained simply for Class 6-8; do not reply with clarify or offTopic.`;
+  return `The child said: "${String(doubt).slice(0, 500)}"${sure}${not}`;
 }
 
 const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0;
@@ -115,4 +123,27 @@ export function parseVisualHtml(text: string): string | null {
   if (!/<svg\b/i.test(s) && !/<div\b/i.test(s)) return null;
   if (s.length > MAX_VISUAL_BYTES || FORBIDDEN.test(s)) return null;
   return s;
+}
+
+/** A model reply is either a lesson or a "which topic did you mean?" with 2-3 options. */
+export function parseLlmReply(text: string): Lesson | Clarify | null {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try {
+      const x = JSON.parse(text.slice(start, end + 1)) as { clarify?: unknown };
+      if (Array.isArray(x.clarify)) {
+        const options = (x.clarify as Record<string, unknown>[])
+          .filter((o) => o && typeof o.title === 'string' && o.title.trim())
+          .slice(0, 3)
+          .map((o) => ({
+            title: String(o.title).replace(/[<>{}]/g, '').trim().slice(0, 40),
+            ...(typeof o.titleHi === 'string' && o.titleHi.trim() ? { titleHi: o.titleHi.replace(/[<>{}]/g, '').trim().slice(0, 40) } : {}),
+            ...(typeof o.emoji === 'string' && [...o.emoji].length <= 4 ? { emoji: o.emoji } : {}),
+          }));
+        return options.length >= 2 ? { kind: 'clarify', options } : null;
+      }
+    } catch { /* fall through to the lesson parser */ }
+  }
+  return parseLesson(text);
 }

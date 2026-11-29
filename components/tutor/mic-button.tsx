@@ -2,18 +2,13 @@
 import { Mic } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { LevelMeter } from '@/lib/client/meter';
+import type { UiStrings } from '@/lib/client/i18n';
 
 export type UiState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
-const LABELS: Record<UiState, string> = {
-  idle: 'Bolna shuru karo (start speaking)',
-  listening: 'Bolna band karo (stop)',
-  thinking: 'Saathi soch raha hai',
-  speaking: 'Saathi ko roko aur bolo (interrupt and speak)',
-};
-
 /** The big haldi mic, with a live level ring drawn while listening. */
-export function MicButton({ state, meter, onPress }: { state: UiState; meter: LevelMeter; onPress: () => void }) {
+export function MicButton({ state, meter, onPress, t }: { state: UiState; meter: LevelMeter; onPress: () => void; t: UiStrings }) {
+  const label = { idle: t.micStart, listening: t.micStop, thinking: t.micThinking, speaking: t.micInterrupt }[state];
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -49,7 +44,7 @@ export function MicButton({ state, meter, onPress }: { state: UiState; meter: Le
   return (
     <div className="mic-wrap">
       <canvas ref={canvas} className="wave" width={240} height={240} aria-hidden="true" />
-      <button className="mic" type="button" aria-label={LABELS[state]} onClick={onPress} disabled={state === 'thinking'}>
+      <button className="mic" type="button" aria-label={label} onClick={onPress} disabled={state === 'thinking'}>
         <Mic size={46} strokeWidth={2.2} aria-hidden="true" />
       </button>
     </div>

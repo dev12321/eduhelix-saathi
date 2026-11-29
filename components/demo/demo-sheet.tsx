@@ -1,10 +1,11 @@
 'use client';
 import { Sheet } from '@/components/ui/sheet';
 import { DEMOS, type Demo } from './scripts';
+import type { UiStrings } from '@/lib/client/i18n';
 
-export function DemoSheet({ open, onOpenChange, onRun }: { open: boolean; onOpenChange: (o: boolean) => void; onRun: (d: Demo) => void }) {
+export function DemoSheet({ open, onOpenChange, onRun, t }: { open: boolean; onOpenChange: (o: boolean) => void; onRun: (d: Demo) => void; t: UiStrings }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Demo: Saathi khud chalega"
+    <Sheet open={open} onOpenChange={onOpenChange} title={t.demo}
       description="Teen chhoti baatcheet. Bachche ki awaaz bhi chalegi, taaki aap poora flow dekh sakein.">
       <div className="demo-list">
         {DEMOS.map((d) => (

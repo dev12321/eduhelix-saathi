@@ -2,11 +2,11 @@
 import { motion, useReducedMotion } from 'motion/react';
 import type { Card } from '@/lib/engine/types';
 
-export function ChoiceCards({ cards, onPick, disabled }: { cards: Card[]; onPick: (c: Card) => void; disabled?: boolean }) {
+export function ChoiceCards({ cards, onPick, disabled, label }: { cards: Card[]; onPick: (c: Card) => void; disabled?: boolean; label: string }) {
   const reduce = useReducedMotion();
   if (!cards.length) return null;
   return (
-    <div className={`cards${cards.length > 2 ? ' picker' : ''}`} role="group" aria-label="Chuno">
+    <div className={`cards${cards.length > 2 ? ' picker' : ''}`} role="group" aria-label={label}>
       {cards.map((c, i) => (
         <motion.button
           key={c.value}

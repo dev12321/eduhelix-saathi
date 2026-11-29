@@ -1,6 +1,6 @@
 import { call } from '../http';
 import type { LLMPlugin } from '../types';
-import { parseLesson, systemPrompt, userPrompt } from './prompt';
+import { lessonVia, visualVia } from './shared';
 
 export const anthropic: LLMPlugin = {
   id: 'anthropic',
@@ -9,20 +9,16 @@ export const anthropic: LLMPlugin = {
   envKey: 'ANTHROPIC_API_KEY',
   modelEnv: 'CLAUDE_MODEL',
   defaultModel: 'claude-sonnet-5-5',
-  async makeLesson(doubt, lang, ctx) {
+  async complete(system, user, ctx, opts = {}) {
     const res = await call('anthropic', 'https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': ctx.key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({
-        model: ctx.model || this.defaultModel,
-        max_tokens: 1500,
-        system: systemPrompt(lang),
-        messages: [{ role: 'user', content: userPrompt(doubt) }],
-      }),
-    }, 20000, ctx.signal);
+      body: JSON.stringify({ model: ctx.model || this.defaultModel, max_tokens: opts.maxTokens || 1500, system, messages: [{ role: 'user', content: user }] }),
+    }, 45000, ctx.signal);
     if (!res) return null;
     const data = (await res.json()) as { content?: { type: string; text?: string }[] };
-    const text = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text || '').join('');
-    return parseLesson(text);
+    return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text || '').join('');
   },
+  makeLesson(doubt, lang, ctx) { return lessonVia(this, doubt, lang, ctx); },
+  makeVisual(idea, context, lang, ctx) { return visualVia(this, idea, context, lang, ctx); },
 };

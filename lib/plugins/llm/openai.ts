@@ -1,6 +1,6 @@
 import { call } from '../http';
 import type { LLMPlugin } from '../types';
-import { parseLesson, systemPrompt, userPrompt } from './prompt';
+import { lessonVia, visualVia } from './shared';
 
 export const openai: LLMPlugin = {
   id: 'openai',
@@ -9,21 +9,20 @@ export const openai: LLMPlugin = {
   envKey: 'OPENAI_API_KEY',
   modelEnv: 'OPENAI_MODEL',
   defaultModel: 'chat-latest',
-  async makeLesson(doubt, lang, ctx) {
+  async complete(system, user, ctx, opts = {}) {
     const res = await call('openai', 'https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${ctx.key}` },
       body: JSON.stringify({
         model: ctx.model || this.defaultModel,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt(lang) },
-          { role: 'user', content: userPrompt(doubt) },
-        ],
+        ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
+        messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       }),
-    }, 20000, ctx.signal);
+    }, 45000, ctx.signal);
     if (!res) return null;
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return parseLesson(data.choices?.[0]?.message?.content || '');
+    return data.choices?.[0]?.message?.content || '';
   },
+  makeLesson(doubt, lang, ctx) { return lessonVia(this, doubt, lang, ctx); },
+  makeVisual(idea, context, lang, ctx) { return visualVia(this, idea, context, lang, ctx); },
 };

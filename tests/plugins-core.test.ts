@@ -4,7 +4,7 @@ import { describeProviders, registerForTest, resolve } from '@/lib/plugins/regis
 import type { LLMPlugin, STTPlugin, TTSPlugin } from '@/lib/plugins/types';
 
 const llm = (id: 'anthropic' | 'openai' | 'gemini', envKey: string): LLMPlugin => ({
-  id, label: id, kind: 'llm', envKey, modelEnv: id === 'anthropic' ? 'CLAUDE_MODEL' : undefined, defaultModel: `${id}-model`, makeLesson: async () => null,
+  id, label: id, kind: 'llm', envKey, modelEnv: id === 'anthropic' ? 'CLAUDE_MODEL' : undefined, defaultModel: `${id}-model`, complete: async () => null, makeLesson: async () => null, makeVisual: async () => null,
 });
 const stt = (id: 'elevenlabs' | 'sarvam' | 'openai', envKey: string): STTPlugin => ({
   id, label: id, kind: 'stt', envKey, defaultModel: 'm', transcribe: async () => null,

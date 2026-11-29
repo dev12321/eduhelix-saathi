@@ -1,0 +1,91 @@
+// Visual explainers: small declarative specs that the client renders as animated,
+// interactive pictures (a roti cut into slices, a 10×10 percent grid, …).
+// AI-made lessons pick from the same set, so the model never sends markup or code:
+// parseVisual() accepts only these kinds and clamps every number and string.
+
+export type Visual =
+  | { kind: 'fraction'; parts: number; shaded: number; shape: 'roti' | 'pizza' | 'bar' }
+  | { kind: 'percent'; shaded: number }
+  | { kind: 'area'; w: number; h: number; unit: string }
+  | { kind: 'share'; total: number; groups: number; emoji: string }
+  | { kind: 'number-line'; min: number; max: number; marks: { value: number; label: string }[] }
+  | { kind: 'flow'; steps: { emoji: string; label: string }[] }
+  | { kind: 'slide'; surfaces: { label: string; emoji: string; friction: number }[] }
+  /** Anything else: Claude draws an interactive diagram on the fly from this idea. */
+  | { kind: 'custom'; idea: string };
+
+export const VISUAL_KINDS = ['fraction', 'percent', 'area', 'share', 'number-line', 'flow', 'slide', 'custom'] as const;
+
+type Obj = Record<string, unknown>;
+const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+const int = (x: number, lo: number, hi: number) => clamp(Math.round(x), lo, hi);
+const text = (x: unknown, max: number, fallback = ''): string =>
+  typeof x === 'string' ? x.replace(/[<>{}]/g, '').trim().slice(0, max) || fallback : fallback;
+const emoji = (x: unknown, fallback: string): string => {
+  const s = typeof x === 'string' ? x.trim() : '';
+  return s && [...s].length <= 4 && !/[<>{}a-z0-9]/i.test(s) ? s : fallback;
+};
+
+export function parseVisual(v: unknown): Visual | null {
+  if (!v || typeof v !== 'object') return null;
+  const x = v as Obj;
+  switch (x.kind) {
+    case 'fraction': {
+      if (!isNum(x.parts) || !isNum(x.shaded)) return null;
+      const parts = int(x.parts, 1, 12);
+      const shape = x.shape === 'roti' || x.shape === 'pizza' ? x.shape : 'bar';
+      return { kind: 'fraction', parts, shaded: int(x.shaded, 0, parts), shape };
+    }
+    case 'percent':
+      return isNum(x.shaded) ? { kind: 'percent', shaded: int(x.shaded, 0, 100) } : null;
+    case 'area':
+      if (!isNum(x.w) || !isNum(x.h)) return null;
+      return { kind: 'area', w: int(x.w, 1, 10), h: int(x.h, 1, 10), unit: text(x.unit, 4, 'm') };
+    case 'share': {
+      if (!isNum(x.total) || !isNum(x.groups)) return null;
+      const total = int(x.total, 1, 24);
+      return { kind: 'share', total, groups: int(x.groups, 1, Math.min(12, total)), emoji: emoji(x.emoji, '🍬') };
+    }
+    case 'number-line': {
+      if (!isNum(x.min) || !isNum(x.max) || x.max <= x.min || !Array.isArray(x.marks)) return null;
+      const { min, max } = x;
+      const marks = (x.marks as Obj[])
+        .filter((m) => m && isNum(m.value))
+        .slice(0, 6)
+        .map((m) => ({ value: clamp(m.value as number, min, max), label: text(m.label, 12) }));
+      return marks.length ? { kind: 'number-line', min, max, marks } : null;
+    }
+    case 'flow': {
+      if (!Array.isArray(x.steps)) return null;
+      const steps = (x.steps as Obj[]).filter((s) => s && typeof s === 'object').slice(0, 5)
+        .map((s) => ({ emoji: emoji(s.emoji, '•'), label: text(s.label, 24) }))
+        .filter((s) => s.label);
+      return steps.length >= 2 ? { kind: 'flow', steps } : null;
+    }
+    case 'slide': {
+      if (!Array.isArray(x.surfaces)) return null;
+      const surfaces = (x.surfaces as Obj[]).filter((s) => s && isNum(s.friction)).slice(0, 4)
+        .map((s) => ({ label: text(s.label, 16, 'surface'), emoji: emoji(s.emoji, '▭'), friction: clamp(s.friction as number, 0, 1) }));
+      return surfaces.length >= 2 ? { kind: 'slide', surfaces } : null;
+    }
+    case 'custom': {
+      const idea = text(x.idea, 200);
+      return idea ? { kind: 'custom', idea } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Describes the visual kinds for the LLM prompt. */
+export const VISUAL_PROMPT = `"visual": ONE picture that makes the idea visible, chosen from:
+ {"kind":"fraction","parts":N,"shaded":K,"shape":"roti"|"pizza"|"bar"} |
+ {"kind":"percent","shaded":0-100} (a 10x10 grid) |
+ {"kind":"area","w":1-10,"h":1-10,"unit":"m"} (unit squares) |
+ {"kind":"share","total":N,"groups":G,"emoji":"🍬"} (sharing things equally) |
+ {"kind":"number-line","min":A,"max":B,"marks":[{"value":X,"label":"short"}]} |
+ {"kind":"flow","steps":[{"emoji":"☀️","label":"2-3 words"}, ... 2 to 5 steps]} (a process or cause and effect) |
+ {"kind":"slide","surfaces":[{"label":"ice","emoji":"🧊","friction":0.1}, ... 2 to 4]} (motion and friction) |
+ {"kind":"custom","idea":"one sentence describing an interactive diagram to draw"} ONLY when none of the above fits (e.g. a magnet and iron filings with a distance slider, the water cycle, a lever).
+Each question may also have its own "visual" in the same format.`;

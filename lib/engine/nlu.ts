@@ -178,6 +178,20 @@ export function extractQuantities(text: string): Quantity[] {
   return out;
 }
 
+// ---------- is this a question? ----------
+
+const QUESTION_WORDS = ['kya', 'kyaa', 'kaise', 'kaisa', 'kaisi', 'kyun', 'kyon', 'kyu', 'kaun', 'kitna', 'kitne', 'kitni', 'kab', 'kahan', 'samjhao', 'batao',
+  'क्या', 'कैसे', 'कैसा', 'क्यों', 'क्यूं', 'कौन', 'कितना', 'कितने', 'कब', 'कहाँ', 'कहां', 'समझाओ', 'बताओ',
+  'what', 'how', 'why', 'who', 'when', 'where', 'which', 'explain'];
+
+/** A spoken name is short and never a question; a doubt usually has a question word. */
+export function looksLikeQuestion(text: string): boolean {
+  if (/[?？]/.test(String(text))) return true;
+  const toks = tokens(text);
+  if (toks.some((t) => QUESTION_WORDS.includes(t))) return true;
+  return toks.filter((t) => !NAME_FILLERS.has(t)).length > 3;
+}
+
 // ---------- first name ----------
 
 const NAME_FILLERS = new Set<string>(['mera', 'meri', 'naam', 'name', 'is', 'my', 'hai', 'he', 'h', 'main', 'mai', 'hoon', 'hun', 'i', 'am', 'im', 'ji',

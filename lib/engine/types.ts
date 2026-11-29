@@ -1,3 +1,6 @@
+import type { Visual } from './visuals';
+export type { Visual } from './visuals';
+
 export type Lang = 'hi' | 'mr' | 'ta' | 'bn' | 'en';
 
 export type Answer =
@@ -11,6 +14,7 @@ export interface Question {
   answer: Answer;
   say: string;
   hint: string;
+  visual?: Visual;
 }
 
 export interface Lesson {
@@ -26,6 +30,7 @@ export interface Lesson {
   next?: string;
   source?: 'offline' | 'ai';
   restated?: string;
+  visual?: Visual;
 }
 
 export type Mood = 'warm' | 'cheerful' | 'calm' | 'excited' | 'encouraging' | 'playful';
@@ -54,6 +59,7 @@ export interface TurnOutput {
     progress: { done: number; total: number } | null;
     heard: string | null;
     name: string | null;
+    visual: Visual | null;
   };
   event: 'recap' | null;
 }

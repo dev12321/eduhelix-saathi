@@ -30,7 +30,11 @@ interface PluginBase<K extends Kind> {
 }
 
 export interface LLMPlugin extends PluginBase<'llm'> {
+  /** One model call: system + user text in, reply text out (null on failure). */
+  complete(system: string, user: string, ctx: Ctx, opts?: { json?: boolean; maxTokens?: number }): Promise<string | null>;
   makeLesson(doubt: string, lang: Lang, ctx: Ctx): Promise<Lesson | null>;
+  /** An interactive diagram (validated HTML snippet) for an idea, drawn on the fly. */
+  makeVisual(idea: string, context: { title?: string; explain?: string }, lang: Lang, ctx: Ctx): Promise<string | null>;
 }
 
 export interface STTPlugin extends PluginBase<'stt'> {

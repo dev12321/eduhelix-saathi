@@ -65,6 +65,7 @@ function respond(s: Session, say: string, extra: Extra = {}): TurnOutput {
       progress: s.topic && s.state === 'question' ? { done: s.qIndex, total: s.topic.questions.length } : null,
       heard: extra.heard || null,
       name: s.name,
+      visual: s.topic && s.state === 'question' ? s.topic.questions[s.qIndex]?.visual || s.topic.visual || null : null,
     },
     event: extra.event || null,
   };
@@ -241,7 +242,7 @@ export async function turn(s: Session, input: TurnInput, deps: TurnDeps = {}): P
   switch (s.state) {
     case 'name': {
       // A child who skips the name and asks a doubt straight away: treat it as the doubt.
-      if (matchDoubt(text, TOPICS, confidence).kind !== 'none') {
+      if (matchDoubt(text, TOPICS, confidence).kind !== 'none' || nlu.looksLikeQuestion(text)) {
         s.state = 'ask';
         return turn(s, { text, confidence }, deps);
       }

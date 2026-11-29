@@ -149,3 +149,16 @@ test('fractions said with "by" written in Devanagari (बाय) are understood'
   assert.deepEqual(q('एक बाय चार'), ['1/4']);
   assert.deepEqual(q('3 बाय 8'), ['3/8']);
 });
+
+test('any question at the name step is a doubt, even outside the offline topics', async () => {
+  for (const q of ['magnet kaise kaam karta hai', 'बारिश क्यों होती है?', 'why is the sky blue']) {
+    const s = tutor.newSession({ id: 'n-' + q });
+    await run(s, { action: 'start' });
+    await run(s, q);
+    assert.equal(s.name, null, q);
+  }
+  const s = tutor.newSession({ id: 'n-ok' });
+  await run(s, { action: 'start' });
+  await run(s, 'mera naam Anjali hai');
+  assert.equal(s.name, 'Anjali');
+});

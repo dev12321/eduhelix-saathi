@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saathi pitch deck</title>
+<style>
+  @page { size: 297mm 167mm; margin: 0; }
+  :root { --paper: #FAFCF8; --rule: #CFE0F1; --margin: #E2574C; --ink: #1F3C88; --soft: #4F63A0; --haldi: #F2A516; --pencil: #45464A; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Baloo 2", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #fff; }
+  .slide {
+    width: 297mm; height: 167mm; page-break-after: always; break-after: page; position: relative; overflow: hidden;
+    padding: 13mm 16mm 12mm 30mm; background:
+      linear-gradient(90deg, transparent 22mm, var(--margin) 22mm, var(--margin) 22.6mm, transparent 22.6mm),
+      repeating-linear-gradient(180deg, var(--paper) 0, var(--paper) 9.4mm, var(--rule) 9.4mm, var(--rule) 9.6mm);
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1 { font-size: 30pt; margin: 0 0 4mm; line-height: 1.1; }
+  h2 { font-size: 22pt; margin: 0 0 5mm; line-height: 1.15; }
+  p, li { font-size: 13.5pt; line-height: 1.45; margin: 0 0 2.6mm; max-width: 230mm; }
+  ul { margin: 0; padding-left: 6mm; }
+  .lede { font-size: 16pt; color: var(--soft); }
+  .hand { font-family: "Kalam", "Comic Sans MS", cursive; color: var(--pencil); font-size: 15pt; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }
+  .big { font-size: 40pt; font-weight: 700; line-height: 1; color: var(--ink); }
+  .note { font-size: 10.5pt; color: var(--soft); position: absolute; bottom: 7mm; left: 30mm; right: 16mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 11.5pt; }
+  th, td { text-align: left; vertical-align: top; padding: 2mm 3mm; border-bottom: 1px solid var(--rule); }
+  th { color: var(--soft); }
+  .mic { width: 22mm; height: 22mm; border-radius: 50%; background: var(--haldi); position: absolute; right: 18mm; top: 14mm; }
+  .tag { display: inline-block; border: 1.5px solid var(--ink); border-radius: 4mm; padding: .5mm 3mm; font-size: 11pt; margin-right: 2mm; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <div class="mic" aria-hidden="true"></div>
+  <h1>Saathi · साथी</h1>
+  <p class="lede">A voice-first tutor for Class 6–8 students in India. A child asks a maths or science doubt out loud, in Hindi, English or both, and gets a patient, spoken explanation and practice.</p>
+  <p class="hand">“fraction ka matlab kya hota hai?”</p>
+  <p class="hand" style="color: var(--ink)">“Socho ek roti ke 4 barabar tukde. Ek tukda hai 1 by 4. Ab batao, 2 tukde kitne hue?”</p>
+  <p>Theme: Inclusive education. Prototype: a public GitHub repo that runs with <b>docker compose up</b> and no keys.</p>
+</section>
+
+<section class="slide">
+  <h2>The problem: doubts that never get asked</h2>
+  <ul>
+    <li>In Tier-2/3 towns and villages, classes are large and a teacher can't give a child one-on-one attention.</li>
+    <li>Many parents can't help with homework because of time, or their own schooling gaps.</li>
+    <li>A child who doesn't understand stays silent. Small doubts pile up into learning gaps, and ASER surveys have repeatedly found many children behind in basic reading and arithmetic.</li>
+    <li>Today's help is built for typing: search, chat apps, forms. That shuts out the children who need help most: slow readers, slow typists in Indic scripts, and kids using a parent's borrowed phone.</li>
+  </ul>
+  <p><b>Who:</b> Class 6–8 students (ages 11–14) in vernacular-medium and low-income homes. <b>How often:</b> every school day, in class when they're afraid to ask, and in the evening when they're stuck on homework with no one to ask.</p>
+</section>
+
+<section class="slide">
+  <h2>The solution: ask out loud, the way you think</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Speak in your own mix.</b> Hindi, English or both in one sentence: “ye frection wala concept samjhao na”.</li>
+      <li><b>Saathi confirms first.</b> “Aap pooch rahe ho: Fraction kya hota hai, sahi?” It never silently answers a guess.</li>
+      <li><b>Short explanations.</b> At most 3 sentences, with one everyday example: a roti, a cricket over, a bus fare.</li>
+      <li><b>Then the child answers aloud.</b> 3 small questions, easy to harder.</li>
+    </ul>
+    <ul>
+      <li><b>Wrong answers are safe.</b> Saathi never says “galat”. First a different explanation, then a hint, then the answer, kindly.</li>
+      <li><b>A star for every lesson,</b> and “Aur koi sawal?”.</li>
+      <li><b>“Phir se bolo” / “Dheere bolo”:</b> repeat or slow down, by voice or button.</li>
+      <li><b>Parents and teachers</b> get a spoken 30-second summary, strengths, weak spots, and the doubts Saathi couldn't answer.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Why voice comes first</h2>
+  <ul>
+    <li>Speaking is the one skill every child already has. If the tool needs typing, the weakest readers are shut out.</li>
+    <li>Indic-script keyboards are slow, and code-mixed Hinglish is how these children actually think.</li>
+    <li>Explaining an idea back aloud builds understanding, not rote memory. A text chatbot can't check that.</li>
+    <li>It feels like asking a patient older brother (“bhaiya”), not using an app. Saathi's voice was designed for that: warm, young, encouraging.</li>
+  </ul>
+  <p><b>The main task is done by speaking:</b> today a child would type a doubt into search or a chat app, or more often not ask at all. With Saathi the whole flow (ask, confirm, learn, answer, practise) happens by voice.</p>
+</section>
+
+<section class="slide">
+  <h2>Built for real classrooms: noise, accents, mixed language</h2>
+  <table>
+    <tr><th>Situation</th><th>What Saathi does</th></tr>
+    <tr><td>Noisy room, low recognition confidence</td><td>“Thoda shor hai, phir se bolo? Ho sake toh kisi shaant jagah se.”</td></tr>
+    <tr><td>Two topics sound alike (fraction / friction)</td><td>Shows two big picture cards and reads them aloud: “Fraction ya Friction?”</td></tr>
+    <tr><td>Misheard twice</td><td>Falls back to a picture topic picker. It never guesses silently.</td></tr>
+    <tr><td>Hinglish, Devanagari or spoken numbers</td><td>Understands “2 बटा 4”, “do by char”, “एक बाय चार”, “do sau”, “आधा”, “haan / हाँ / ji”.</td></tr>
+    <tr><td>Shy or slow child</td><td>Waits longer, then shows “Koi baat nahi, aaram se bolo…”.</td></tr>
+    <tr><td>Child skips their name and asks straight away</td><td>Treats it as the doubt and carries on.</td></tr>
+    <tr><td>Off-topic (“game batao”)</td><td>Gently redirects to school topics.</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Who it's for, and how many</h2>
+  <div class="cols">
+    <div>
+      <p class="big">≈ 6.3 crore</p>
+      <p>children enrolled in Classes 6–8 in India (UDISE+ 2025-26, as analysed by Education for All in India). This is the total addressable group.</p>
+      <p><b>Serviceable first market:</b> students in government and low-fee private schools in Hindi-belt Tier-2/3 towns. They're Hindi/Hinglish speakers, which matches the first language we support.</p>
+    </div>
+    <div>
+      <p><b>Primary users:</b> the children themselves, on a shared Android phone in the evening.</p>
+      <p><b>Secondary users:</b> parents, who hear what their child learned, and teachers, who see which topics a class struggles with and which doubts need a human.</p>
+      <p><b>Channels that already reach them:</b> state education programmes, NGOs running community learning centres, and school WhatsApp groups.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>What it depends on, and what happens if it fails</h2>
+  <table>
+    <tr><th>Part</th><th>Provider today</th><th>Risk</th><th>What happens</th></tr>
+    <tr><td>Listening (speech-to-text)</td><td>Chrome's built-in recogniser (free). Optional: ElevenLabs Scribe, Sarvam, OpenAI.</td><td>Browser recogniser needs Chrome and internet. Paid STT costs per minute.</td><td>Plugins switch by key. A failure drops to the browser recogniser mid-session. With neither, a type box.</td></tr>
+    <tr><td>Saathi's voice (text-to-speech)</td><td>ElevenLabs eleven_v4, a custom voice. Free fallback: browser voice.</td><td>Per-character cost; outages.</td><td>Repeated lines are cached. On failure or no key, the browser voice takes over instantly.</td></tr>
+    <tr><td>Lessons for any doubt (LLM)</td><td>Claude by default; OpenAI or Gemini by key.</td><td>Token cost, latency (~10 s for a new lesson), wrong explanations.</td><td>The core curriculum runs from an offline lesson bank at zero cost. AI lessons are checked against a strict format, and anything invalid goes to the teacher's review list.</td></tr>
+    <tr><td>Hosting</td><td>One Docker container.</td><td>None special.</td><td>Runs on any cloud or a school server.</td></tr>
+  </table>
+  <p style="margin-top:3mm">If every paid service became expensive or stopped tomorrow, Saathi would still run: offline lessons, browser listening and browser voice. Paid providers only improve quality. That is a design decision, not a hope.</p>
+</section>
+
+<section class="slide">
+  <h2>Bring your own key, switch any provider</h2>
+  <ul>
+    <li>Each capability (lessons, listening, voice) is a plugin. Saathi picks the first one with a key, or the one a school chooses.</li>
+    <li>A school, NGO or state programme can paste <b>its own key</b> in the app (“Keys & providers”). The key stays in that browser and is sent only with that school's requests. The server never stores or logs it.</li>
+    <li>If a key is rejected, that capability falls back for the session and Saathi says so on screen. The lesson never breaks.</li>
+    <li>New provider (for example a government-hosted Indic model): one file plus one line of registration.</li>
+  </ul>
+  <p>This keeps us free of lock-in to one vendor and lets partners pay for their own usage. That matters for cost at state scale.</p>
+</section>
+
+<section class="slide">
+  <h2>Launch plan: first users, then scale</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Pilot (first 3 months):</b> about 500 students across 10 schools or community learning centres in one Hindi-belt district, through one NGO partner and willing headteachers.</li>
+      <li><b>How children get it:</b> a link shared in school and parent WhatsApp groups. It opens in Chrome with no install, no login, and only a first name.</li>
+      <li><b>Teachers as champions:</b> a weekly class view of weak topics and unanswered doubts gives them a reason to recommend it.</li>
+    </ul>
+    <ul>
+      <li><b>Measure:</b> 3+ sessions per child per week after month 1, and a spoken pre/post test on the same topics (target: +15–20 points in 8 weeks, against similar students not using Saathi). These are pilot goals, not results.</li>
+      <li><b>Grow:</b> state education departments and NGO networks, with partners bringing their own provider keys or a free tier on offline lessons and browser voice.</li>
+      <li><b>Next languages:</b> Marathi, Tamil and Bengali listening already switch on by locale. Lessons follow, using AI and reviewed lesson banks.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>The working prototype</h2>
+  <ul>
+    <li><b>Run:</b> <code>docker compose up</code>, then open http://localhost:3000. No keys and no .env needed.</li>
+    <li><b>Try:</b> tap the mic, say “fraction kya hota hai”, or tap “Demo dekho” for three scripted conversations: a clean Hindi doubt; Hinglish with noise and a misheard word; recovering from wrong answers.</li>
+    <li><b>Stack:</b> Next.js 16, React 19, TypeScript, Tailwind CSS. A tutor state machine with Hinglish understanding; provider plugins for LLM, STT and TTS; Web Speech API and MediaRecorder with voice-activity detection.</li>
+    <li><b>Quality:</b> 95 automated tests covering the tutor flow, Hinglish numbers, key handling and fallbacks. Tested end to end in Chrome, with and without keys, and in the Docker image.</li>
+    <li><b>Privacy:</b> only a child's first name and lesson results are stored.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Main risks, honestly</h2>
+  <ul>
+    <li><b>Misheard speech or a wrong explanation</b> could quietly teach the wrong thing. Saathi confirms what it heard before answering, keeps explanations short and curriculum-based, and sends doubts it couldn't answer to the teacher.</li>
+    <li><b>Over-dependence:</b> the child answers questions aloud instead of just receiving answers.</li>
+    <li><b>Connectivity:</b> the browser recogniser needs internet. On-device recognition is the next step for very low-connectivity areas.</li>
+    <li><b>Shared devices and privacy:</b> first names only today. Per-class codes and consent flows come in the next round.</li>
+  </ul>
+  <p class="lede" style="margin-top:4mm">Saathi: every child gets a patient older brother who listens.</p>
+</section>
+
+</body>
+</html>

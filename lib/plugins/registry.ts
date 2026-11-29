@@ -44,6 +44,7 @@ export function resolve<K extends Kind>(kind: K, headers: Headers, env: Env = pr
     plugin,
     ctx: {
       key: keyOf(plugin) as string,
+      keySource: req.keys[plugin.id] ? 'byok' : 'server',
       model: (plugin.modelEnv && env[plugin.modelEnv]) || plugin.defaultModel,
       voiceId: req.voiceId,
     },

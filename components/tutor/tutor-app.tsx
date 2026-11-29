@@ -10,6 +10,7 @@ import { EMPTY_SETTINGS, loadSettings, type ByokSettings } from '@/lib/client/ke
 import { Listener } from '@/lib/client/listener';
 import { LevelMeter } from '@/lib/client/meter';
 import { Speaker } from '@/lib/client/speaker';
+import { createRunGuard } from '@/lib/client/run-guard';
 import type { Card, Lang } from '@/lib/engine/types';
 import type { Kind } from '@/lib/plugins/types';
 import { DemoSheet } from '@/components/demo/demo-sheet';
@@ -90,33 +91,48 @@ export function TutorApp() {
     if (voice.listener.mode === 'type') { setTypeOpen(true); setTypeLabel('Is browser mein bol kar poochna nahi chalta. Chrome mein kholo, ya yahan likho:'); }
   }, [status, voice]);
 
-  const speak = useCallback(async (r: api.TurnResponse) => {
+  // Only one voice loop runs at a time: every entry point begins a new run, and an
+  // older loop stops at its next await when it sees it is no longer current.
+  const guard = useMemo(() => createRunGuard(), []);
+  const interrupt = useCallback(() => {
+    const t = guard.begin();
+    voice.speaker.stop();
+    voice.listener.stop();
+    return t;
+  }, [guard, voice]);
+
+  const speak = useCallback(async (r: api.TurnResponse, t: number) => {
+    if (!guard.isCurrent(t)) return;
     setUi('speaking');
     await voice.speaker.speak(r.say, { mood: r.mood, rate: r.rate });
-  }, [voice]);
+  }, [guard, voice]);
 
-  const send = useCallback(async (payload: Parameters<typeof api.turn>[0] | Omit<Parameters<typeof api.turn>[0], 'lang'>, isDemo = false) => {
+  /** Sends one turn. Returns null if a newer run started meanwhile (the reply is dropped). */
+  const send = useCallback(async (payload: Omit<Parameters<typeof api.turn>[0], 'lang'>, t: number, isDemo = false): Promise<api.TurnResponse | null> => {
     setUi('thinking');
     setHint(null);
+    let r: api.TurnResponse;
     try {
-      const r = await api.turn({ ...payload, sessionId: sessionId.current, lang: live.current.lang, ...(isDemo ? { demo: true } : {}) }, live.current.settings);
-      sessionId.current = r.sessionId;
-      setOut(r);
-      if (r.event === 'recap') setBurst((b) => b + 1);
-      if (r.providers?.llm?.state === 'rejected') onRejected('llm');
-      return r;
+      r = await api.turn({ ...payload, sessionId: sessionId.current, lang: live.current.lang, ...(isDemo ? { demo: true } : {}) }, live.current.settings);
     } catch {
-      const r = { say: 'Network thoda kamzor hai. Ek second ruko, phir mic dabao.', mood: 'calm', listen: false, rate: 1, state: 'ask', event: null, sessionId: sessionId.current || '', show: { title: null, titleHi: null, emoji: '📶', subject: null, cards: [], stars: out?.show.stars || 0, progress: null, heard: null, name: null } } as api.TurnResponse;
-      setOut(r);
-      return r;
+      r = { say: 'Network thoda kamzor hai. Ek second ruko, phir mic dabao.', mood: 'calm', listen: false, rate: 1, state: 'ask', event: null, sessionId: sessionId.current || '', show: { title: null, titleHi: null, emoji: '📶', subject: null, cards: [], stars: 0, progress: null, heard: null, name: null } } as api.TurnResponse;
     }
-  }, [onRejected, out?.show.stars]);
+    if (!guard.isCurrent(t)) return null;
+    if (r.sessionId) sessionId.current = r.sessionId;
+    setOut((prev) => (r.sessionId ? r : { ...r, show: { ...r.show, stars: prev?.show.stars ?? 0 } }));
+    if (r.event === 'recap') setBurst((b) => b + 1);
+    if (r.providers?.llm?.state === 'rejected') onRejected('llm');
+    return r;
+  }, [guard, onRejected]);
 
-  const listenLoop = useCallback(async function loop(): Promise<void> {
+  const finish = useCallback((t: number) => { if (guard.isCurrent(t)) setUi('idle'); }, [guard]);
+
+  const listenLoop = useCallback(async function loop(t: number): Promise<void> {
+    if (!guard.isCurrent(t)) return;
     setUi('listening');
     setHeard('');
     const r = await voice.listener.listen({
-      onInterim: (t) => setHeard(t),
+      onInterim: (x) => { if (guard.isCurrent(t)) setHeard(x); },
       onShy: () => setHint('Koi baat nahi, aaram se bolo…'),
       onError: (kind) => {
         setTypeOpen(true);
@@ -125,97 +141,103 @@ export function TutorApp() {
         else setTypeLabel('Is browser mein bol kar poochna nahi chalta. Chrome mein kholo, ya yahan likho:');
       },
     });
+    if (!guard.isCurrent(t)) return;
     setHint(null);
     if (!r) { setUi('idle'); setHeard(null); return; }
     setHeard(r.text || null);
-    const res = await send({ text: r.text, confidence: r.confidence });
-    await speak(res);
-    if (res.listen && voice.listener.mode !== 'type' && !demo.current) return loop();
+    const res = await send({ text: r.text, confidence: r.confidence }, t);
+    if (!res) return;
+    await speak(res, t);
+    if (!guard.isCurrent(t)) return;
+    if (res.listen && voice.listener.mode !== 'type') return loop(t);
     setUi('idle');
-  }, [send, speak, voice]);
+  }, [guard, send, speak, voice]);
 
   const onMic = useCallback(async () => {
     if (demo.current) return;
     if (ui === 'listening') { voice.listener.stop(); return; }
     if (ui === 'thinking') return;
-    if (ui === 'speaking') { voice.speaker.stop(); return listenLoop(); }
+    const t = interrupt();
     if (!sessionId.current) {
-      const r = await send({ action: 'start' });
-      await speak(r);
-      return listenLoop();
+      const r = await send({ action: 'start' }, t);
+      if (!r) return;
+      await speak(r, t);
     }
-    return listenLoop();
-  }, [ui, voice, send, speak, listenLoop]);
+    return listenLoop(t);
+  }, [ui, voice, interrupt, send, speak, listenLoop]);
 
   const onCard = useCallback(async (c: Card) => {
     if (demo.current) return;
-    voice.speaker.stop();
-    voice.listener.stop();
+    const t = interrupt();
     setHeard(c.label);
-    const r = await send({ card: c.value });
-    await speak(r);
-    if (r.listen && voice.listener.mode !== 'type') return listenLoop();
-    setUi('idle');
-  }, [voice, send, speak, listenLoop]);
+    const r = await send({ card: c.value }, t);
+    if (!r) return;
+    await speak(r, t);
+    if (r.listen && voice.listener.mode !== 'type') return listenLoop(t);
+    finish(t);
+  }, [voice, interrupt, send, speak, listenLoop, finish]);
 
   const replay = useCallback(async (action: 'repeat' | 'slower') => {
     if (demo.current) return;
-    voice.listener.stop();
-    voice.speaker.stop();
-    const r = await send({ action });
-    await speak(r);
-    setUi('idle');
-  }, [voice, send, speak]);
+    const t = interrupt();
+    const r = await send({ action }, t);
+    if (!r) return;
+    await speak(r, t);
+    finish(t);
+  }, [interrupt, send, speak, finish]);
 
   const onTyped = useCallback(async (text: string) => {
     if (demo.current || !text.trim()) return;
-    voice.speaker.stop();
-    if (!sessionId.current) await send({ action: 'start' });
+    const t = interrupt();
+    if (!sessionId.current && !(await send({ action: 'start' }, t))) return;
     setHeard(text);
-    const r = await send({ text, confidence: 1 });
-    await speak(r);
-    setUi('idle');
-  }, [voice, send, speak]);
+    const r = await send({ text, confidence: 1 }, t);
+    if (!r) return;
+    await speak(r, t);
+    finish(t);
+  }, [interrupt, send, speak, finish]);
 
   const runDemo = useCallback(async (d: Demo) => {
-    voice.speaker.stop();
-    voice.listener.stop();
+    const t = interrupt();
     sessionId.current = null;
     const run = { cancelled: false };
     demo.current = run;
     setDemoRunning(true);
     setNotice(null);
+    const alive = () => guard.isCurrent(t) && !run.cancelled;
     try {
       for (const step of d.steps) {
-        if (run.cancelled) break;
+        if (!alive()) break;
         if (!step.action) {
           const shown = step.label || step.text || '';
           setUi('listening');
           setWriting(true);
-          for (let i = 1; i <= shown.length && !run.cancelled; i++) { setHeard(shown.slice(0, i)); await wait(38); }
+          for (let i = 1; i <= shown.length && alive(); i++) { setHeard(shown.slice(0, i)); await wait(38); }
           setWriting(false);
-          if (!run.cancelled && !step.noise) await voice.speaker.speak(shown, { who: 'child', pitch: 1.45 });
+          if (alive() && !step.noise) await voice.speaker.speak(shown, { who: 'child', pitch: 1.45 });
           await wait(300);
         }
-        if (run.cancelled) break;
+        if (!alive()) break;
         const { label: _l, noise: _n, ...input } = step;
-        const r = await send(input, true);
-        if (run.cancelled) break;
-        await speak(r);
+        const r = await send(input, t, true);
+        if (!r || !alive()) break;
+        await speak(r, t);
         await wait(450);
       }
     } finally {
-      demo.current = null;
+      if (demo.current === run) demo.current = null;
       setDemoRunning(false);
       setWriting(false);
-      setUi('idle');
+      finish(t);
     }
-  }, [voice, send, speak]);
+  }, [guard, voice, interrupt, send, speak, finish]);
 
   const stopDemo = useCallback(() => {
     if (demo.current) demo.current.cancelled = true;
+    guard.cancel();
     voice.speaker.stop();
-  }, [voice]);
+    setUi('idle');
+  }, [guard, voice]);
 
   // Space bar toggles the mic on desktop.
   useEffect(() => {

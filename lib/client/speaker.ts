@@ -12,26 +12,27 @@ export class Speaker {
   serverOn = false;
   failed = false;
   private audio: HTMLAudioElement | null = null;
-  private cancelled = false;
+  /** Bumped by every speak() and stop(); an older call that sees a newer value stops. */
+  private gen = 0;
 
   constructor(private ctx: () => { settings: ByokSettings; lang: Lang }, private onRejected: api.Rejected, private onFallback: () => void) {}
 
   async speak(text: string, o: SpeakOpts = {}): Promise<void> {
-    this.cancelled = false;
+    const my = ++this.gen;
     if (!text) return;
     if (o.who !== 'child' && this.serverOn && !this.failed) {
       const { settings, lang } = this.ctx();
       const blob = await api.tts(text, o.mood || 'warm', lang, settings, this.onRejected);
-      if (this.cancelled) return;
+      if (my !== this.gen) return;
       if (blob) return this.play(blob, o.rate || 1);
       this.failed = true;
       this.onFallback();
     }
-    return this.browser(text, o);
+    return this.browser(text, o, my);
   }
 
   stop(): void {
-    this.cancelled = true;
+    this.gen += 1;
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
     if (this.audio) { this.audio.pause(); this.audio.dispatchEvent(new Event('ended')); }
   }
@@ -58,7 +59,7 @@ export class Speaker {
     return voices.find((v) => /-IN$/i.test(v.lang)) || null;
   }
 
-  private browser(text: string, o: SpeakOpts): Promise<void> {
+  private browser(text: string, o: SpeakOpts, my: number): Promise<void> {
     return new Promise((resolve) => {
       if (typeof speechSynthesis === 'undefined') return resolve();
       speechSynthesis.cancel();
@@ -67,7 +68,7 @@ export class Speaker {
       const voice = this.pickVoice(o.who || 'saathi');
       let i = 0;
       const next = () => {
-        if (i >= parts.length || this.cancelled) return resolve();
+        if (i >= parts.length || my !== this.gen) return resolve();
         const u = new SpeechSynthesisUtterance(parts[i++].trim());
         if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'hi-IN';
         u.rate = (o.who === 'child' ? 1.05 : 0.95) * (o.rate || 1);

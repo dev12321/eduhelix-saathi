@@ -11,6 +11,8 @@ export type KeyState = 'server' | 'byok' | 'not-set' | 'rejected';
 
 export interface Ctx {
   key: string;
+  /** Where the key came from: the server's env, or the user's own (BYOK). */
+  keySource?: 'server' | 'byok';
   model?: string;
   voiceId?: string;
   signal?: AbortSignal;

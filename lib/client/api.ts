@@ -46,6 +46,9 @@ export async function stt(audio: Blob, lang: Lang, s: ByokSettings, onRejected?:
   try {
     const res = await fetch('/api/stt', { method: 'POST', headers: toHeaders(s), body: fd });
     if (res.status === 401) onRejected?.('stt');
+    // The provider couldn't make sense of this one clip (a cough, a very short sound):
+    // treat it as a failed hear so Saathi asks again, instead of giving up on the provider.
+    if (res.status === 502) return { text: '', confidence: 0 };
     if (!res.ok) return null;
     const j = (await res.json()) as { text: string; confidence: number };
     return { text: j.text, confidence: j.confidence };

@@ -44,7 +44,10 @@ export const elevenlabsTts: TTSPlugin & { synthesize(text: string, mood: Mood, l
   envKey: 'ELEVENLABS_API_KEY',
   defaultModel: MODEL,
   async synthesize(text, mood, _lang, ctx, opts: Opts = {}) {
-    const voice = ctx.voiceId || process.env.ELEVENLABS_VOICE_ID || voiceFromFile(opts.voicesFile || path.join(process.cwd(), 'voices.json')) || PREMADE_VOICE_ID;
+    // The server's own Saathi voice belongs to the server's ElevenLabs account; a
+    // user's own key can't use it, so BYOK without a voice id gets a premade voice.
+    const serverVoice = () => process.env.ELEVENLABS_VOICE_ID || voiceFromFile(opts.voicesFile || path.join(process.cwd(), 'voices.json'));
+    const voice = ctx.voiceId || (ctx.keySource === 'byok' ? undefined : serverVoice()) || PREMADE_VOICE_ID;
     const m: Mood = mood in MOOD_TAGS ? mood : 'warm';
     const clean = String(text).slice(0, 800);
     const cacheKey = `${voice}|${m}|${clean}`;

@@ -79,18 +79,16 @@ describe('/api/visual cache', () => {
   const reply = () => new Response(JSON.stringify({ content: [{ type: 'text', text: SNIP }] }), { status: 200 });
   const post = (body: Record<string, unknown>, h: Record<string, string> = { 'x-saathi-key-anthropic': 'k' }) =>
     visualPOST(new Request('http://x/api/visual', { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) }));
-  test('the key includes explain; a hit still needs a key and names the provider', async () => {
+  test('one drawing per provider + language + idea (changed: explain is not part of the key, so the lesson turn\'s early start and the browser share it); a hit still needs a key and names the provider', async () => {
     const f = vi.fn(async () => reply());
     vi.stubGlobal('fetch', f);
     const base = { idea: 'lever cache test', title: 'Lever', lang: 'hi' };
     await post({ ...base, explain: 'one' });
-    const hit = await (await post({ ...base, explain: 'one' })).json();
+    const hit = await (await post({ ...base, explain: 'two' })).json();
     expect(f).toHaveBeenCalledTimes(1);
-    expect(hit).toMatchObject({ html: SNIP, cached: true, provider: 'anthropic' });
-    await post({ ...base, explain: 'two' });
-    expect(f).toHaveBeenCalledTimes(2);
+    expect(hit).toMatchObject({ html: SNIP, provider: 'anthropic' });
     await post({ ...base, explain: 'one', lang: 'ta' });
-    expect(f).toHaveBeenCalledTimes(3);
+    expect(f).toHaveBeenCalledTimes(2);
     expect((await post({ ...base, explain: 'one' }, {})).status).toBe(503);
   });
 });

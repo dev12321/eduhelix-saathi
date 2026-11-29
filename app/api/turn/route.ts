@@ -7,6 +7,7 @@ import { resolve } from '@/lib/plugins/registry';
 import { json, runPlugin } from '@/lib/server/run-plugin';
 import { rateLimited } from '@/lib/server/rate-limit';
 import { has, prefetchKey, remember, take } from '@/lib/server/prefetch';
+import { visualJob } from '@/lib/server/visual-jobs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -70,5 +71,8 @@ export async function POST(req: Request) {
       remember(key, runPlugin('llm', req.headers, (p, ctx) => p.makeLesson(title, lang, ctx, { confidence: 1, chosen: true }), { lang }).then((x) => x.value));
     }
   }
+  // A lesson with an AI simulation: start drawing it now, while Saathi talks.
+  const v = out.show.visual;
+  if (r.plugin && v && v.kind === 'custom') visualJob(req.headers, v.idea, { title: out.show.title ?? '', explain: out.say.slice(0, 600) }, s.lang);
   return json({ sessionId: s.id, ...out, ...(llm ? { providers: { llm } } : {}) });
 }

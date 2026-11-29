@@ -120,7 +120,7 @@ export function visualSystemPrompt(lang: Lang): string {
 }
 
 export function visualUserPrompt(idea: string, ctx: { title?: string; explain?: string }): string {
-  return `Topic: ${String(ctx.title || '').slice(0, 80)}\nWhat Saathi explained: ${String(ctx.explain || '').slice(0, 600)}\nDraw this: ${String(idea).slice(0, 200)}`;
+  return `Topic: ${String(ctx.title || '').slice(0, 80)}\nWhat Saathi explained: ${String(ctx.explain || '').slice(0, 600)}\nDraw this: ${String(idea).slice(0, 400)}`;
 }
 
 const MAX_VISUAL_BYTES = 40000; // room for a real animated simulation

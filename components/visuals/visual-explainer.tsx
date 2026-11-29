@@ -7,8 +7,9 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/engine/types';
 import type { Visual } from '@/lib/engine/visuals';
-import { toHeaders, type ByokSettings } from '@/lib/client/keys';
+import type { ByokSettings } from '@/lib/client/keys';
 import { customCaption, visualToShow } from './caption';
+import { visual as visualApi } from '@/lib/client/api';
 import { buildSandboxDoc, diagramHeight } from '@/lib/client/sandbox';
 import { LANGUAGES } from '@/lib/lang/registry';
 import type { UiStrings } from '@/lib/client/i18n';
@@ -289,13 +290,10 @@ function Custom({ v, context }: { v: Extract<Visual, { kind: 'custom' }>; contex
   const { title, explain, lang, settings, t } = context;
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch('/api/visual', {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', ...toHeaders(settings) },
-      body: JSON.stringify({ idea: v.idea, title, explain, lang }),
-    })
-      .then(async (r) => (r.ok ? setState({ html: ((await r.json()) as { html: string }).html }) : setState({ failed: true })))
-      .catch((e) => { if ((e as Error).name !== 'AbortError') setState({ failed: true }); });
+    // A rich simulation can take a minute or two: the server draws it in the background
+    // (often started when the lesson began) and this waits for it, showing the pencil meanwhile.
+    visualApi({ idea: v.idea, title, explain, lang }, settings, { signal: ctrl.signal })
+      .then((html) => { if (!ctrl.signal.aborted) setState(html ? { html } : { failed: true }); });
     return () => ctrl.abort();
     // Settings and text are read once per idea; a new idea remounts this component.
     // eslint-disable-next-line react-hooks/exhaustive-deps

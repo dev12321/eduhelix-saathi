@@ -84,3 +84,37 @@ export async function stt(audio: Blob, lang: Lang, s: ByokSettings, onRejected?:
     return null;
   }
 }
+
+/**
+ * An AI-drawn simulation. The server answers 200 with the HTML, or 202 while it is
+ * still being drawn (it can take a minute or two); then poll until ready.
+ * Null when there is no AI key, it failed, or it took too long.
+ */
+export async function visual(
+  req: { idea: string; title?: string | null; explain?: string; lang: Lang },
+  s: ByokSettings,
+  o: { pollMs?: number; maxMs?: number; signal?: AbortSignal } = {},
+): Promise<string | null> {
+  const pollMs = o.pollMs ?? 3000;
+  const until = Date.now() + (o.maxMs ?? 240_000);
+  const read = async (res: Response): Promise<{ html?: string; id?: string } | null> => {
+    if (res.status === 200) return { html: ((await res.json()) as { html?: string }).html };
+    if (res.status === 202) return { id: ((await res.json()) as { id?: string }).id };
+    return null;
+  };
+  try {
+    let r = await read(await fetch('/api/visual', {
+      method: 'POST', signal: o.signal,
+      headers: { 'content-type': 'application/json', ...toHeaders(s) },
+      body: JSON.stringify({ idea: req.idea, title: req.title ?? '', explain: req.explain ?? '', lang: req.lang }),
+    }));
+    while (r && !r.html && r.id && Date.now() < until) {
+      await new Promise((ok) => setTimeout(ok, pollMs));
+      if (o.signal?.aborted) return null;
+      r = await read(await fetch(`/api/visual?id=${encodeURIComponent(r.id)}`, { signal: o.signal, cache: 'no-store' }));
+    }
+    return r?.html ?? null;
+  } catch {
+    return null;
+  }
+}

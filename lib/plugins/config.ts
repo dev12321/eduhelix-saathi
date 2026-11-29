@@ -43,7 +43,7 @@ export const TASKS: Record<Task, { timeoutMs: number; maxTokens: number }> = {
   lesson: { timeoutMs: 75_000, maxTokens: 6000 },
   clarify: { timeoutMs: 25_000, maxTokens: 1200 },
   // A rich animated simulation is a lot of SVG and script.
-  visual: { timeoutMs: 180_000, maxTokens: 16000 },
+  visual: { timeoutMs: 240_000, maxTokens: 24000 },
 };
 
 /** Speech calls: one short clip or one line of speech. */

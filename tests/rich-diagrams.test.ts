@@ -53,3 +53,11 @@ test('the photosynthesis fallback flow is in the lesson language', () => {
   if (v.kind !== 'custom' || v.fallback?.kind !== 'flow') throw new Error('expected a flow fallback');
   expect(v.fallback.steps.some((s) => /[஀-௿]/.test(s.label))).toBe(true);
 });
+
+test('the drawing prompt sets a compact size budget so a rich scene fits the output limit', () => {
+  const p = visualSystemPrompt('hi');
+  expect(p).toMatch(/8-15 KB/);
+  expect(p).toMatch(/compact/i);
+  expect(TASKS.visual.maxTokens).toBeGreaterThanOrEqual(24000);
+  expect(TASKS.visual.timeoutMs).toBeGreaterThanOrEqual(240_000);
+});

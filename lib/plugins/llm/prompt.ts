@@ -112,7 +112,8 @@ Rules:
 - An SVG viewBox about 360x260 that scales to the phone's width; big touch targets; labels at least 12px.
 - Use the CSS variables --ink (lines and text), --accent (highlights), --paper (background) for the chrome; colour the scene naturally. Font: inherit.
 - ALL visible text (labels, the live caption, button text) in LANGUAGE, written in SCRIPT. A technical term may follow in brackets in English only after the everyday word (Hinglish: "Aane wali kiran (incident ray)", "Darpan (mirror)"). Labels short. Numbers as digits.
-- Never touch window.parent, top, opener, location, cookies, storage or the network. Keep the code simple and robust. Under 30 KB.`;
+- Never touch window.parent, top, opener, location, cookies, storage or the network.
+- Size budget: aim for 8-15 KB, never over 25 KB. Write compact code: reuse small helper functions and loops to draw repeated parts, short names, no comments, no long path data.`;
 
 export function visualSystemPrompt(lang: Lang): string {
   const l = specOf(lang);

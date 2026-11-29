@@ -13,8 +13,8 @@ import * as nlu from './nlu';
 import { matchDoubt, sameTitle, similarTopics } from './matcher';
 import { lessonFor, lessonsFor } from './knowledge';
 import { makePolicy, type TutorPolicy } from './policy';
-import { graphemes, scriptOf, truncate } from './text';
-import { toLatin } from './translit';
+import { fuzzyHit, graphemes, levenshtein, scriptOf, truncate } from './text';
+import { skeleton, toLatin } from './translit';
 import { checkVisual, parseVisual } from './visuals';
 import type { Answer, Card, Clarify, Lang, Lesson, Mood, Question, Session, TurnDeps, TurnInput, TurnOutput } from './types';
 
@@ -389,6 +389,33 @@ function aiLesson(c: Ctx, lesson: Lesson, heard: string, confidence: number): Tu
 }
 
 /** Build the AI lesson for a topic the child picked. */
+/**
+ * Which shown option did the child say? Scores each option by its distinctive words
+ * (words the other options don't share: "Reflection" vs "Refraction", not "light"),
+ * matched exactly, as a near-miss, or across scripts ("रिफ्लेक्शन" ~ "reflection").
+ * Null when nothing, or more than one option, matches best.
+ */
+function pickOption(c: Ctx, text: string, titles: string[]): number | null {
+  const { s, P } = c;
+  if (!titles.length) return null;
+  const said = nlu.tokens(text, s.lang);
+  const words = titles.map((t) => nlu.tokens(t, s.lang).filter((w) => graphemes(w).length >= 3));
+  const scores = words.map((ws, i) => {
+    const distinct = ws.filter((w) => !words.some((o, j) => j !== i && o.includes(w)));
+    // An exact word outweighs a near-miss ("reflection" is one option exactly and only near the other);
+    // between near-misses the closer one wins (by sound skeleton, so it works across scripts).
+    return distinct.reduce((n, w) => n + Math.max(0, ...said.map((t) => {
+      if (t === w) return 2;
+      if (!fuzzyHit(t, w, P.fuzzyTopic, P.fuzzyCrossScript)) return 0;
+      const a = skeleton(scriptOf(t) === 'Latn' ? t : toLatin(t)), b = skeleton(scriptOf(w) === 'Latn' ? w : toLatin(w));
+      return 1 + (1 - levenshtein(a, b) / Math.max(a.length, b.length, 1)) * 0.9;
+    })), 0);
+  });
+  const best = Math.max(...scores);
+  if (best <= 0 || scores.filter((x) => x === best).length > 1) return null;
+  return scores.indexOf(best);
+}
+
 async function aiLessonFor(c: Ctx, title: string, deps: TurnDeps): Promise<TurnOutput> {
   const { s, L } = c;
   const reply = deps.makeLesson ? await deps.makeLesson(truncate(title, 80), s.lang, { confidence: 1, chosen: true }).catch(() => null) : null;
@@ -533,19 +560,19 @@ export async function turn(s: Session, input: TurnInput, deps: TurnDeps = {}): P
       if (card && card.startsWith('topic:')) chosen = s.candidates.find((t) => 'topic:' + t.id === card) || lessonFor(card.slice(6), s.lang);
       if (!chosen && text) {
         if (nlu.isSomethingElse(text, s.lang) || nlu.yesNo(text, s.lang) === false) return askForDoubt(c);
-        const toks = nlu.tokens(text, s.lang);
-        const aiPick = (s.aiOptions || []).find((o) => nlu.hasPhrase(toks.join(' '), o, s.lang) || toks.some((t) => graphemes(t).length >= 5 && nlu.levenshtein(t, nlu.normalize(o, s.lang)) <= 2));
-        if (aiPick) return aiLessonFor(c, aiPick, deps);
-        const m = s.candidates.length ? matchDoubt(text, s.candidates, 1, { lang: s.lang, policy: P }) : { kind: 'none' as const };
-        if (m.kind === 'one') chosen = m.topic;
-        else {
-          // "the first one" counts over every card shown: offline topics, then AI options.
-          const i = nlu.ordinal(text, s.lang);
-          if (i !== null) {
-            if (i < s.candidates.length) chosen = s.candidates[i];
-            else { const ai = (s.aiOptions || [])[i - s.candidates.length]; if (ai) return aiLessonFor(c, ai, deps); }
-          }
+        // Every card shown, in order: offline topics, then AI options.
+        const titles = [...s.candidates.map((t) => t.title), ...(s.aiOptions || [])];
+        let i = nlu.ordinal(text, s.lang);
+        if (i === null || i >= titles.length) i = pickOption(c, text, titles);
+        if (i !== null) {
+          if (i < s.candidates.length) chosen = s.candidates[i];
+          else return aiLessonFor(c, titles[i], deps);
         }
+      }
+      if (!chosen && text) {
+        // Not one of the options: treat it as what the child wants to know. With an AI
+        // tutor that goes to the AI; it never loops on "tap a card".
+        if (deps.makeLesson || ++s.heardFails >= P.failuresBeforePicker) { s.heardFails = 0; return handleDoubt(c, text, confidence); }
       }
       if (!chosen) return respond(c, L.msg.chooseCard, { heard: text, cards: s.last ? s.last.show.cards : [] });
       return startLesson(c, chosen);

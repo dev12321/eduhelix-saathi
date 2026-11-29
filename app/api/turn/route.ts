@@ -6,6 +6,7 @@ import { DEFAULT_LANG, isLang } from '@/lib/lang/registry';
 import { resolve } from '@/lib/plugins/registry';
 import { json, runPlugin } from '@/lib/server/run-plugin';
 import { rateLimited } from '@/lib/server/rate-limit';
+import { has, prefetchKey, remember, take } from '@/lib/server/prefetch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
   let s = typeof body.sessionId === 'string' ? getSession(body.sessionId) : undefined;
   if (!s) s = newSession({ id: crypto.randomUUID(), lang: lang ?? DEFAULT_LANG, demo: body.demo === true });
   if (lang) setLanguage(s, lang); // keeps an ongoing lesson, rebuilt in the new language
+  const sid = s.id;
 
   let llm: { id: string | null; state: string | null; reason?: string } | null = null;
   const r = resolve('llm', req.headers, process.env, s.lang);
@@ -36,6 +38,12 @@ export async function POST(req: Request) {
   const deps: TurnDeps = r.plugin
     ? {
         makeLesson: async (doubt, l, opts) => {
+          // A picked AI option: use the lesson already written in the background.
+          const pending = opts?.chosen ? take(prefetchKey(sid, l, doubt)) : undefined;
+          if (pending) {
+            const ready = await pending;
+            if (ready && !('kind' in ready && ready.kind === 'clarify')) return ready;
+          }
           const run = await runPlugin('llm', req.headers, (p, ctx) => p.makeLesson(doubt, l, ctx, opts), { lang: l });
           llm = { id: run.provider, state: run.state, ...(run.error && run.error !== 'auth' && !run.value ? { reason: run.error } : {}) };
           return run.value;
@@ -51,5 +59,16 @@ export async function POST(req: Request) {
     action: ACTIONS.includes(body.action as TurnAction) ? (body.action as TurnAction) : null,
   }, deps);
   putSession(s);
+  // AI options on screen: start writing each option's lesson now (not awaited).
+  if (r.plugin) {
+    for (const card of out.show.cards) {
+      if (!card.value.startsWith('ai:')) continue;
+      const title = card.value.slice(3);
+      const key = prefetchKey(sid, s.lang, title);
+      if (has(key)) continue;
+      const lang = s.lang;
+      remember(key, runPlugin('llm', req.headers, (p, ctx) => p.makeLesson(title, lang, ctx, { confidence: 1, chosen: true }), { lang }).then((x) => x.value));
+    }
+  }
   return json({ sessionId: s.id, ...out, ...(llm ? { providers: { llm } } : {}) });
 }

@@ -93,3 +93,11 @@ describe('number grammar (Hinglish locale)', () => {
     expect(q('2, 4 aur 6')).toEqual([2, 4, 6]);
   });
 });
+
+test('skeleton: English -tion/-sion sounds like -shan (रिफ्लेक्शन ~ reflection, फ्रिक्शन ~ friction)', async () => {
+  const { skeleton, toLatin } = await import('@/lib/engine/translit');
+  const { levenshtein } = await import('@/lib/engine/text');
+  expect(levenshtein(skeleton(toLatin('रिफ्लेक्शन')), skeleton('reflection'))).toBeLessThanOrEqual(1);
+  expect(levenshtein(skeleton(toLatin('फ्रिक्शन')), skeleton('friction'))).toBeLessThanOrEqual(1);
+  expect(skeleton('television')).toBe(skeleton('televishan'));
+});

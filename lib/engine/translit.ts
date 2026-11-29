@@ -69,6 +69,7 @@ export function skeleton(latin: string): string {
   return latin
     .toLowerCase()
     .replace(/[^a-z]/g, '')
+    .replace(/[ts]ion/g, 'shan').replace(/[ts]ian/g, 'shan') // Indian English "-shan": reflection ~ रिफ्लेक्शन
     .replace(/ph/g, 'f').replace(/([kgcjtdbs])h/g, '$1')
     .replace(/q/g, 'k').replace(/x/g, 'ks').replace(/z/g, 'j').replace(/w/g, 'v').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k')
     .replace(/ee/g, 'i').replace(/oo/g, 'u')

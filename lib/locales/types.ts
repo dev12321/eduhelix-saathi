@@ -24,6 +24,8 @@ export interface Messages {
   askDoubt: string; // "Ask your question. Maths or science, anything. Mix languages, that's fine."
   sorryMisheard: string; // "Sorry, I understood wrong. " (followed by askDoubt)
   confirm: (topic: string) => string; // "You're asking: what is {topic}, right?"
+  /** Optional. Confirming an AI lesson's restated doubt: "You're asking: {doubt}, right?" (falls back to confirm(title)). */
+  confirmRestated?: (doubt: string) => string;
   letsLearn: (topic: string) => string; // "Let's understand {topic}. " (followed by the explanation)
   nowYou: string; // "Now you tell me." (between explanation and first question)
   praise: string[]; // 3-4 short praises: "Well done!", "Exactly right!"
@@ -84,6 +86,13 @@ export interface Lexicon {
   offTopic: string[]; // clearly non-school asks: movie, game, song …
   /** Phrases that contain a topic word but are not that topic ("prime minister"). */
   notTopic: string[];
+  /**
+   * Optional. Where a negation word usually sits relative to the word it negates, used when it
+   * stands between two answer words: 'after' ("kam NAHI zyada": kam is negated; most Indian
+   * languages) or 'before' (English "NOT less, more"). Default 'after'. A negation next to only
+   * one answer word always negates that word.
+   */
+  negationPosition?: 'after' | 'before';
 }
 
 export interface NumberWords {
@@ -102,6 +111,10 @@ export interface NumberWords {
   outOf: string[];
   /** Words that are numbers only next to other numbers (Hindi "do" also means "give"). */
   ambiguous?: Record<string, number>;
+  /** Optional. Decimal point words: "do POINT paanch" = 2.5. */
+  decimal?: string[];
+  /** Optional. "N and a half" prefix words: Hindi "SAADHE teen" = 3.5. */
+  plusHalf?: string[];
 }
 
 export interface QuestionText {
@@ -116,11 +129,18 @@ export interface QuestionText {
 
 export interface TopicText {
   title: string; // "Fraction" in this language (keep the English term if that's what children say)
+  /** Optional. A second name shown with the title, e.g. the native-script term ("भिन्न"). */
+  altTitle?: string;
   keywords: string[]; // how a child would name this topic: native + Roman + the English term
   explain: string; // at most 3 short sentences, one everyday Indian example
   explainAlt: string; // a different explanation with a different example
   questions: [QuestionText, QuestionText, QuestionText];
   next: string; // what to practise next, a few words
+  /**
+   * Optional. Words drawn on this topic's pictures, by label id (ids in lib/engine/knowledge.ts,
+   * e.g. { ice: 'barf', 'rub-hands': 'haath ragdo' }). Missing ids fall back to English, then Hinglish.
+   */
+  labels?: Record<string, string>;
 }
 
 /** Interface text (buttons, hints, labels). */
@@ -275,4 +295,6 @@ export interface Locale {
   topics: Record<TopicId, TopicText>;
   ui: UiStrings;
   demo: DemoLines;
+  /** Optional. Extra spelling folds applied before matching, as [from, to] pairs (e.g. chandrabindu to anusvara). */
+  fold?: [string, string][];
 }

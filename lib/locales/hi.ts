@@ -11,6 +11,7 @@ export const hi: Locale = {
     askDoubt: 'Apna sawal bolo. Maths ya science, kuch bhi. Hindi, English, dono mila ke bolo, chalega.',
     sorryMisheard: 'Sorry, main galat samjha. ',
     confirm: (topic) => `Aap pooch rahe ho: ${topic} kya hota hai, sahi?`,
+    confirmRestated: (doubt) => `Aap pooch rahe ho: ${doubt}, sahi?`,
     letsLearn: (topic) => `Chalo, ${topic} samajhte hain. `,
     nowYou: 'Ab tum batao.',
     praise: ['Shabaash!', 'Bahut badhiya!', 'Ekdum sahi!', 'Wah, kamaal!'],
@@ -50,7 +51,7 @@ export const hi: Locale = {
     },
   },
   lex: {
-    yes: ['haan', 'haa', 'han', 'ha', 'hanji', 'haanji', 'हां', 'हाँ', 'हा', 'हान', 'yes', 'yeah', 'yep', 'ji', 'जी', 'bilkul', 'बिल्कुल', 'ok', 'okay', 'ओके', 'theek', 'ठीक', 'correct', 'right'],
+    yes: ['haan', 'haa', 'han', 'ha', 'hanji', 'haanji', 'हां', 'हाँ', 'हा', 'हान', 'yes', 'yeah', 'yep', 'ji', 'जी', 'bilkul', 'बिल्कुल', 'ok', 'okay', 'ओके', 'theek', 'ठीक', 'sahi', 'सही', 'correct', 'right'],
     no: ['nahi', 'nahin', 'nai', 'nhi', 'नहीं', 'नही', 'no', 'nope', 'galat', 'गलत', 'na', 'ना', 'wrong'],
     negation: ['nahi', 'nahin', 'nai', 'nhi', 'नहीं', 'नही', 'not', 'no', 'na', 'ना', 'mat'],
     dontKnow: ['pata nahi', 'pta nahi', 'pata nahin', 'नहीं पता', 'पता नहीं', 'nahi pata', 'nahin pata', "don't know", 'dont know', 'i don t know', 'maloom nahi', 'मालूम नहीं', 'nahi aata', 'नहीं आता'],
@@ -64,6 +65,7 @@ export const hi: Locale = {
     nameFillers: ['mera', 'meri', 'naam', 'name', 'is', 'my', 'hai', 'he', 'h', 'main', 'mai', 'hoon', 'hun', 'i', 'am', 'im', 'ji', 'मेरा', 'नाम', 'है', 'मैं', 'हूं', 'हूँ', 'जी', 'namaste', 'नमस्ते', 'hello', 'hi', 'saathi', 'साथी', 'mujhe', 'log', 'kehte', 'bulate', 'मुझे', 'कहते', 'बुलाते', 'लोग'],
     offTopic: ['movie', 'film', 'game', 'pubg', 'free fire', 'freefire', 'gaana', 'गाना', 'फिल्म', 'गेम', 'cartoon', 'girlfriend', 'boyfriend', 'instagram', 'reel', 'reels'],
     notTopic: ['prime minister', 'प्राइम मिनिस्टर', 'pradhan mantri', 'प्रधानमंत्री', 'amazon prime', 'prime video', 'prime time'],
+    negationPosition: 'after',
   },
   num: {
     words: {
@@ -92,10 +94,13 @@ export const hi: Locale = {
     // "do" is also "give", "saath" is also "with", "sat" "che" "char" are ordinary words:
     // only numbers when next to another number word.
     ambiguous: { do: 2, saath: 60, sat: 7, che: 6 },
+    decimal: ['point', 'पॉइंट', 'dashamlav', 'दशमलव'],
+    plusHalf: ['saadhe', 'sadhe', 'साढ़े', 'साढे'],
   },
   topics: {
     fractions: {
       title: "Fraction",
+      altTitle: "भिन्न",
       keywords: ["fraction", "fractions", "फ्रैक्शन", "फ्रेक्शन", "फ्रैक्शंस", "भिन्न", "bhinn", "bhinna", "numerator", "denominator", "अंश"],
       explain: "Fraction matlab kisi poori cheez ka ek hissa. Socho ek roti ke 4 barabar tukde. Ek tukda hai 1 by 4, yaani ek-chauthai.",
       explainAlt: "Cricket ka ek over 6 balls ka hota hai. 3 balls ho gayi, toh aadha over hua, yaani 3 by 6, jo 1 by 2 ke barabar hai.",
@@ -108,6 +113,7 @@ export const hi: Locale = {
     },
     friction: {
       title: "Friction",
+      altTitle: "घर्षण",
       keywords: ["friction", "फ्रिक्शन", "घर्षण", "gharshan", "gharshan bal", "घर्षण बल"],
       explain: "Friction ek rokne wali force hai, jo do cheezon ke ragadne par lagti hai. Isi ki wajah se chappal zameen par nahi fisalti. Chikni zameen par friction kam hota hai, isliye hum fisal jaate hain.",
       explainAlt: "Apni dono hatheliyan zor se ragdo. Garam ho gayi na? Wahi friction hai, jo ragadne se paida hota hai.",
@@ -117,9 +123,11 @@ export const hi: Locale = {
         { q: "Cycle ke brake kis force se cycle rokte hain?", say: "friction", hint: "Wahi force jiske baare mein abhi seekha. F se shuru hoti hai.", accept: ["friction", "फ्रिक्शन", "घर्षण", "gharshan", "frikshan", "fricton"], reject: [] },
       ],
       next: "friction badhane aur ghatane ke tareeke",
+      labels: { "rub-hands": "haath ragdo", friction: "friction", heat: "garmi", "press-brake": "brake dabao", "wheel-rubs": "pahiya ragde", "cycle-stops": "cycle ruke", ice: "barf", floor: "farsh", rug: "dari" },
     },
     photosynthesis: {
       title: "Photosynthesis",
+      altTitle: "प्रकाश संश्लेषण",
       keywords: ["photosynthesis", "फोटोसिंथेसिस", "फोटोसिंथेसिस", "photo synthesis", "फोटो सिंथेसिस", "प्रकाश संश्लेषण", "prakash sanshleshan", "paudhe khana", "पौधे खाना", "plants food", "chlorophyll", "क्लोरोफिल"],
       explain: "Photosynthesis mein paudhe apna khana khud banate hain. Iske liye unhe dhoop, paani aur hawa ki carbon dioxide chahiye. Patte ka hara rang, chlorophyll, dhoop ko pakadta hai.",
       explainAlt: "Socho patta ek chhoti si rasoi hai. Dhoop chulha hai, paani aur hawa saamaan hain, aur jo khana banta hai use glucose kehte hain.",
@@ -129,9 +137,11 @@ export const hi: Locale = {
         { q: "Photosynthesis mein paudhe hawa se kaunsi gas lete hain?", say: "carbon dioxide", hint: "Hum saans chhodte waqt jo gas bahar nikaalte hain, wahi.", accept: ["carbon dioxide", "co2", "co 2", "कार्बन डाइऑक्साइड", "कार्बन डाइऑक्साइड", "carbon", "कार्बन", "karban"], reject: ["oxygen", "ऑक्सीजन", "आक्सीजन", "nitrogen"] },
       ],
       next: "paudhon mein saans lena (respiration)",
+      labels: { sunlight: "dhoop", water: "paani", co2: "carbon dioxide", leaf: "patta (chlorophyll)", glucose: "glucose + oxygen" },
     },
     percentage: {
       title: "Percentage",
+      altTitle: "प्रतिशत",
       keywords: ["percentage", "percent", "percentages", "परसेंटेज", "परसेंट", "प्रतिशत", "pratishat"],
       explain: "Percent matlab har sau mein se kitna. Agar 100 mein se 50 aaye, toh 50 percent, yaani aadha.",
       explainAlt: "Socho 100 toffee ka dabba hai. Usme se 25 toffee khatti hain. Toh 25 percent toffee khatti hain. Sau mein se jitne, utne percent.",
@@ -144,6 +154,7 @@ export const hi: Locale = {
     },
     area: {
       title: "Area of a rectangle",
+      altTitle: "आयत का क्षेत्रफल",
       keywords: ["area", "एरिया", "क्षेत्रफल", "kshetrafal", "chhetrafal", "rectangle", "रेक्टेंगल", "आयत"],
       explain: "Area matlab kisi jagah ko dhakne mein kitni jagah lagti hai. Rectangle ka area hota hai lambai guna chaudai. Jaise 4 meter lamba aur 3 meter chauda kamra, toh area 12 square meter.",
       explainAlt: "Ek chocolate bar socho jisme 4 line hain, aur har line mein 3 tukde. Kul tukde 4 guna 3, yaani 12. Yahi area hai.",
@@ -156,6 +167,7 @@ export const hi: Locale = {
     },
     prime: {
       title: "Prime numbers",
+      altTitle: "अभाज्य संख्या",
       keywords: ["prime", "prime number", "prime numbers", "प्राइम", "प्राइम नंबर", "अभाज्य", "abhajya", "abhajy"],
       explain: "Prime number sirf do numbers se poora katta hai: 1 se aur khud se. Jaise 7, jise sirf 1 aur 7 hi poora baant sakte hain.",
       explainAlt: "Socho 6 laddoo hain. Unhe 2 ya 3 bachchon mein barabar baant sakte ho, toh 6 prime nahi. Par 5 laddoo sirf 1 ya 5 bachchon mein barabar bantte hain, toh 5 prime hai.",
@@ -288,6 +300,7 @@ export const hi: Locale = {
       },
     },
   },
+  fold: [['ँ', 'ं']], // chandrabindu and anusvara are spelt either way: हाँ = हां
   demo: {
     childName: 'Riya',
     nameLine: 'Mera naam Riya hai', // Hinglish is written in Roman script

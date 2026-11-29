@@ -51,6 +51,7 @@ interface Extra { mood?: Mood; listen?: boolean; rate?: number; emoji?: string; 
 function respond(s: Session, say: string, extra: Extra = {}): TurnOutput {
   const out: TurnOutput = {
     say,
+    lang: s.lang,
     mood: extra.mood || 'warm',
     state: s.state,
     listen: extra.listen !== false,
@@ -58,6 +59,7 @@ function respond(s: Session, say: string, extra: Extra = {}): TurnOutput {
     show: {
       title: s.topic ? s.topic.title : null,
       titleHi: s.topic ? s.topic.titleHi ?? null : null,
+      subtitle: s.topic ? s.topic.titleHi ?? null : null,
       emoji: extra.emoji || (s.topic ? s.topic.emoji ?? null : null),
       subject: s.topic ? s.topic.subject ?? null : null,
       cards: extra.cards || [],

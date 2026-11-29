@@ -114,7 +114,7 @@ export function TutorApp() {
     try {
       r = await api.turn({ ...payload, sessionId: sessionId.current, lang: live.current.lang, ...(isDemo ? { demo: true } : {}) }, live.current.settings);
     } catch {
-      r = { say: strings(live.current.lang).network, mood: 'calm', listen: false, rate: 1, state: 'ask', event: null, sessionId: sessionId.current || '', show: { title: null, titleHi: null, emoji: '📶', subject: null, cards: [], stars: 0, progress: null, heard: null, name: null, visual: null } } as api.TurnResponse;
+      r = { say: strings(live.current.lang).network, lang: live.current.lang, mood: 'calm', listen: false, rate: 1, state: 'ask', event: null, sessionId: sessionId.current || '', show: { title: null, titleHi: null, subtitle: null, emoji: '📶', subject: null, cards: [], stars: 0, progress: null, heard: null, name: null, visual: null } } as api.TurnResponse;
     }
     if (!guard.isCurrent(t)) return null;
     if (r.sessionId) sessionId.current = r.sessionId;

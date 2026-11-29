@@ -47,6 +47,8 @@ export interface Card {
 
 export interface TurnOutput {
   say: string;
+  /** Language of `say` (pick the voice from this, not from the UI setting). */
+  lang: Lang;
   mood: Mood;
   state: State;
   listen: boolean;
@@ -54,6 +56,8 @@ export interface TurnOutput {
   show: {
     title: string | null;
     titleHi: string | null;
+    /** Second name for the topic shown under the title (e.g. the English term); null if none. */
+    subtitle: string | null;
     emoji: string | null;
     subject: string | null;
     cards: Card[];

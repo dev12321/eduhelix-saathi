@@ -86,8 +86,9 @@ export const hi: Locale = {
     threeQuarter: ['pauna', 'पौना', 'three quarter', 'three quarters'],
     oneAndHalf: ['dedh', 'डेढ़', 'डेढ'],
     twoAndHalf: ['dhai', 'ढाई'],
-    fractionJoiners: ['/', 'by', 'बटा', 'बटे', 'बाय', 'bata', 'bate', 'upon', 'over', 'ओवर'],
-    outOf: ['mein se', 'में से', 'out of'],
+    // "2 out of 4" puts the part first, so it is a joiner; "chaar mein se do" puts the whole first.
+    fractionJoiners: ['/', 'by', 'बटा', 'बटे', 'बाय', 'bata', 'bate', 'upon', 'over', 'ओवर', 'out of'],
+    outOf: ['mein se', 'में से'],
     // "do" is also "give", "saath" is also "with", "sat" "che" "char" are ordinary words:
     // only numbers when next to another number word.
     ambiguous: { do: 2, saath: 60, sat: 7, che: 6 },
@@ -289,7 +290,7 @@ export const hi: Locale = {
   },
   demo: {
     childName: 'Riya',
-    nameLine: 'मेरा नाम रिया है',
+    nameLine: 'Mera naam Riya hai', // Hinglish is written in Roman script
     fractionDoubt: 'फ्रैक्शन क्या होता है?',
     fractionAnswers: ['2 बटा 4', '3 बटा 8', '1 बटा 2 बड़ा है'],
     percentDoubt: 'percentage kaise nikalte hain',

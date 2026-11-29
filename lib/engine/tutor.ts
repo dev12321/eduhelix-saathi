@@ -296,22 +296,32 @@ function unclear(c: Ctx, text: string | null): TurnOutput {
 }
 
 /** A different doubt said in the middle of a lesson ("mujhe photosynthesis samjhao"). */
+/**
+ * Not an answer: is it a new doubt? Any real input (a question cue, or two or more
+ * content words) may be: "mujhe digestive system samjhao", "2 aur 3 ko kaise jodte
+ * hain", "photosynthesis". A stray "haan" or "umm" is not. About the topic being
+ * taught ("fraction samajh nahi aaya") → explain it another way instead.
+ */
 async function newDoubtMidLesson(c: Ctx, text: string, confidence: number): Promise<TurnOutput | null> {
   const { s, L, P, deps } = c;
+  if (nlu.isDontKnow(text, s.lang)) return null;
   const cue = nlu.hasQuestionCue(text, s.lang);
-  if (!cue) return null;
+  const words = nlu.contentTokens(text, s.lang).length;
   const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
-  if (m.kind === 'one' && m.exact && m.topic.id !== s.topic?.id) {
-    s.pending = text;
-    return m.sure ? startLesson(c, m.topic, L.msg.letsLearn(m.topic.title)) : confirmTopic(c, m.topic, text);
+  const namesTopic = m.kind === 'one' && m.exact;
+  if (!cue && words < 2 && !namesTopic) return null;
+  if (namesTopic && m.topic.id === s.topic?.id) {
+    const t = s.topic as Lesson;
+    const q = t.questions[s.qIndex];
+    return respond(c, `${L.msg.anotherWay} ${t.explainAlt} ${L.msg.nowYou} ${q ? q.q : ''}`.trim(), { heard: text, mood: 'encouraging', emoji: '💡' });
   }
-  // Outside the offline lessons: only a real sentence, without numbers, goes to the AI tutor.
-  if (m.kind !== 'none' || !deps.makeLesson || nlu.extractQuantities(text, s.lang).length) return null;
-  if (nlu.isDontKnow(text, s.lang) || nlu.contentTokens(text, s.lang).length < 3) return null;
-  const reply = await deps.makeLesson(text, s.lang, { confidence }).catch(() => null);
-  if (!reply) return null;
-  if ('kind' in reply && reply.kind === 'clarify') return offerAiChoices(c, reply, text);
-  return aiLesson(c, reply as Lesson, text, confidence);
+  if (namesTopic || deps.makeLesson) {
+    const out = await handleDoubt(c, text, confidence);
+    // The doubt couldn't be answered after all: stay with the current question.
+    if (s.state === 'question' && s.topic && out.say === L.msg.notUnderstood) return null;
+    return out;
+  }
+  return null;
 }
 
 async function handleAnswer(c: Ctx, text: string, confidence: number): Promise<TurnOutput> {
@@ -331,6 +341,11 @@ async function handleAnswer(c: Ctx, text: string, confidence: number): Promise<T
     const switched = await newDoubtMidLesson(c, text, confidence);
     if (switched) return switched;
     return unclear(c, text);
+  }
+  // Numbers in a question ("2 aur 3 ko kaise jodte hain") look like a wrong answer: ask first.
+  if (!verdict && !dontKnow && nlu.hasQuestionCue(text, s.lang)) {
+    const switched = await newDoubtMidLesson(c, text, confidence);
+    if (switched) return switched;
   }
   if (!verdict) return miss(c, text, dontKnow);
 
@@ -583,6 +598,14 @@ export async function turn(s: Session, input: TurnInput, deps: TurnDeps = {}): P
       if (card === 'yes') yes = true;
       else if (card === 'no') yes = false;
       else yes = nlu.yesNo(text, s.lang);
+      // Not a plain yes/no but a whole new doubt ("nahi, mujhe digestive system ke baare mein
+      // jaanna hai", or just asking something else): take it as that doubt.
+      const words = text ? nlu.contentTokens(text, s.lang).length : 0;
+      if (yes !== true && text && (words >= 3 || (yes === null && (words >= 2 || nlu.hasQuestionCue(text, s.lang))))) {
+        const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
+        const sameAsChecked = m.kind === 'one' && m.topic.id === s.candidates[0]?.id;
+        if (!sameAsChecked && (deps.makeLesson || (m.kind === 'one' && m.exact))) return handleDoubt(c, text, confidence);
+      }
       if (yes === null) {
         // Maybe the child just restated the doubt.
         const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });

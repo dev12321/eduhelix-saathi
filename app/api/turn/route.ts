@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { newSession, turn } from '@/lib/engine/tutor';
+import { newSession, turn, setLanguage } from '@/lib/engine/tutor';
 import { getSession, putSession } from '@/lib/engine/store';
 import type { TurnAction, TurnDeps } from '@/lib/engine/types';
 import { DEFAULT_LANG, isLang } from '@/lib/lang/registry';
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const lang = isLang(body.lang) ? body.lang : null;
   let s = typeof body.sessionId === 'string' ? getSession(body.sessionId) : undefined;
   if (!s) s = newSession({ id: crypto.randomUUID(), lang: lang ?? DEFAULT_LANG, demo: body.demo === true });
-  if (lang) s.lang = lang;
+  if (lang) setLanguage(s, lang); // keeps an ongoing lesson, rebuilt in the new language
 
   let llm: { id: string | null; state: string | null; reason?: string } | null = null;
   const r = resolve('llm', req.headers, process.env, s.lang);

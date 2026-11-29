@@ -12,6 +12,7 @@ import { createVad } from './vad';
 
 const SILENCE_MS = 1500;
 const SHY_MS = 7000;
+const BUSY_MS = 20_000;
 const MAX_RECORD_MS = 15000; // a long doubt, said slowly, fits
 
 /** `confidence: null` means unknown (the provider gave none): send the turn without one. */
@@ -41,6 +42,8 @@ const recognitionCtor = (): RecCtor | null => {
 export class Listener {
   serverOn = false;
   failed = false;
+  /** Until this time the server is rate-limiting: listen in the browser meanwhile. */
+  busyUntil = 0;
   private stopFn: (() => void) | null = null;
 
   constructor(private meter: LevelMeter, private ctx: () => { settings: ByokSettings; lang: Lang }, private onRejected: api.Rejected, private onFallback: () => void) {}
@@ -49,7 +52,7 @@ export class Listener {
     return chooseInputMode({
       hasWebSpeech: Boolean(recognitionCtor()),
       hasMediaRecorder: typeof window !== 'undefined' && 'MediaRecorder' in window,
-      serverStt: this.serverOn,
+      serverStt: this.serverOn && Date.now() >= this.busyUntil,
       sttFailed: this.failed,
     });
   }
@@ -109,6 +112,11 @@ export class Listener {
     h.onInterim?.('…');
     const { settings, lang } = this.ctx();
     const heard = await api.stt(blob, lang, settings, this.onRejected);
+    if (heard === 'busy') {
+      // Rate-limited right now: ask the child again, and listen in the browser for a short while.
+      this.busyUntil = Date.now() + BUSY_MS;
+      return { text: '', confidence: 0 };
+    }
     if (!heard) return 'failed';
     return heard.text ? heard : { text: '', confidence: 0 };
   }

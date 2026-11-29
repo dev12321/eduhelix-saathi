@@ -331,7 +331,7 @@ export function TutorApp() {
           <span className="stars" role="img" aria-label={t.stars(stars)}><span aria-hidden="true">⭐</span> <b aria-hidden="true">{stars}</b></span>
           <label className="lang">
             <span className="sr-only">{t.language}</span>
-            <select name="lang" value={lang} onChange={(e) => { const l = readSavedLang(e.target.value, langs); setLang(l); saveLang(l); }}>
+            <select name="lang" value={lang} onChange={(e) => { const l = readSavedLang(e.target.value, langs); if (l !== lang && !demo.current) { interrupt(); setUi('idle'); } setLang(l); saveLang(l); }}>
               {langs.map((code) => <option key={code} value={code} lang={LANGUAGES[code].htmlLang}>{LANGUAGES[code].label}</option>)}
             </select>
           </label>

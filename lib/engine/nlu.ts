@@ -154,9 +154,26 @@ export function extractFirstName(text: string, lang?: LangCode, policy: TutorPol
   const d = langData(lang);
   const toks = d.toks(text);
   const skip = covered([...findPhrases(toks, d.lex.nameFillers), ...findPhrases(toks, d.lex.yes), ...findPhrases(toks, d.lex.questionWords)]);
-  const w = toks.find((t, i) => !skip.has(i) && /\p{L}/u.test(t) && !/^\d/.test(t));
+  const i = toks.findIndex((t, k) => !skip.has(k) && /\p{L}/u.test(t) && !/^\d/.test(t));
+  const w = toks[i];
   if (!w || graphemes(w).length > policy.maxNameLength) return null;
-  return capitalise(stripNameSuffix(w, d.lex.nameSuffixes.map((p) => p.join(''))));
+  const stripped = stripNameSuffix(w, d.lex.nameSuffixes.map((p) => p.join('')));
+  // Matching ran on folded text (nukta removed, lowercased); return the child's own spelling.
+  const orig = originalTokens(text);
+  if (orig.length === toks.length && orig[i]) {
+    const cut = graphemes(w).length - graphemes(stripped).length;
+    const g = graphemes(orig[i]);
+    return capitalise(g.slice(0, g.length - cut).join(''));
+  }
+  return capitalise(stripped);
+}
+
+/** Tokens split the same way as normalize(), but keeping the original letters (NFC). */
+function originalTokens(text: string): string[] {
+  return String(text ?? '').normalize('NFC').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/\//g, ' / ').replace(/%/g, ' % ')
+    .replace(/[^\p{L}\p{M}\p{N}/.%\s]/gu, ' ').replace(/(?<!\d)\.|\.(?!\d)/g, ' ')
+    .split(/\s+/).filter(Boolean);
 }
 
 /** "లక్ష్మిని" -> "లక్ష్మి" when the locale lists "ని" as a name suffix (a name keeps at least 2 letters). */

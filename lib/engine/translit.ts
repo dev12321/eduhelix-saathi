@@ -33,6 +33,10 @@ function offset(ch: string): number | null {
   return null;
 }
 
+const NUKTA_OFFSET = 0x3c;
+/** A nukta changes the sound: ज़ = z, फ़ = f, ड़ = r, ढ़ = rh, क़ = q, ख़ = kh, ग़ = g, য় = y. */
+const NUKTA_SOUND: Record<string, string> = { j: 'z', ph: 'f', d: 'r', dh: 'rh', k: 'q', kh: 'kh', g: 'g', y: 'y' };
+
 /** One word (or several) in any Brahmic script to lowercase Roman; other characters pass through. */
 export function toLatin(text: string): string {
   return text.normalize('NFC').split(/(\s+)/).map(word).join('');
@@ -42,11 +46,13 @@ function word(w: string): string {
   if (!w.trim()) return w;
   let out = '';
   let pendingA = false; // a consonant's inherent "a", dropped before a sign or virama
+  let lastCons = -1; // where the last consonant starts in `out`, for a following nukta
   const chars = [...w];
   for (let i = 0; i < chars.length; i++) {
     const o = offset(chars[i]);
     if (o === null) { if (pendingA) out += 'a'; pendingA = false; out += chars[i]; continue; }
-    if (o in CONSONANTS) { if (pendingA) out += 'a'; out += CONSONANTS[o]; pendingA = true; continue; }
+    if (o in CONSONANTS) { if (pendingA) out += 'a'; lastCons = out.length; out += CONSONANTS[o]; pendingA = true; continue; }
+    if (o === NUKTA_OFFSET && lastCons >= 0) { out = out.slice(0, lastCons) + (NUKTA_SOUND[out.slice(lastCons)] ?? out.slice(lastCons)); continue; }
     if (o in SIGNS) { out += SIGNS[o]; pendingA = false; continue; }
     if (o === VIRAMA) { pendingA = false; continue; }
     if (o in VOWELS) { if (pendingA) out += 'a'; out += VOWELS[o]; pendingA = false; continue; }

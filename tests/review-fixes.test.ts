@@ -44,8 +44,9 @@ describe('BYOK ElevenLabs key never gets the server-only Saathi voice', () => {
 describe('client stt: a provider failure on one clip is a failed hear, not a reason to give up', () => {
   const blob = new Blob([new Uint8Array([1, 2])], { type: 'audio/webm' });
   const settings = { keys: {}, choice: {}, remember: false };
-  test('502 stt-failed → empty text with confidence 0', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"stt-failed"}', { status: 502 })));
+  test('502 stt-failed for an unusable clip (bad-request) → empty text with confidence 0', async () => {
+    // Changed with the final review: only "bad-request" is a failed hear; outages fall back to the browser.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"stt-failed","reason":"bad-request"}', { status: 502 })));
     expect(await api.stt(blob, 'hi', settings)).toEqual({ text: '', confidence: 0 });
   });
   test('503 key-not-set → null (switch to the browser)', async () => {

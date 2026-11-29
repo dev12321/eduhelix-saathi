@@ -3,13 +3,18 @@
 // a multi-instance deployment would need a shared store.
 //   RATE_LIMIT_TURN / _STT / _TTS / _VISUAL : requests per window per IP (0 = off)
 //   RATE_LIMIT_WINDOW_MS                    : window length (default 60000)
+//   RATE_LIMIT_IP_HEADER                    : a header set by a trusted proxy that holds the client IP
+//                                             (e.g. cf-connecting-ip behind a Cloudflare tunnel)
 //   TRUST_PROXY_HOPS                        : reverse proxies in front of Saathi that append to
-//                                             X-Forwarded-For (default 0: use the right-most entry)
+//                                             X-Forwarded-For. Default 0: X-Forwarded-For is NOT trusted
+//                                             (Next.js keeps a client-sent one), all clients share a bucket.
 import type { Env } from '@/lib/plugins/config';
 import { json } from './run-plugin';
 
 export type Limited = 'turn' | 'stt' | 'tts' | 'visual';
-const DEFAULTS: Record<Limited, number> = { turn: 60, stt: 60, tts: 120, visual: 10 };
+/** Per IP per minute. A whole class usually shares one school IP, so these are generous. */
+export const DEFAULT_LIMITS: Record<Limited, number> = { turn: 300, stt: 300, tts: 600, visual: 30 };
+const DEFAULTS = DEFAULT_LIMITS;
 const MAX_BUCKETS = 10_000;
 
 const buckets = new Map<string, { start: number; count: number }>();
@@ -22,10 +27,19 @@ const num = (v: string | undefined, d: number) => {
 
 /** The client's address. X-Forwarded-For entries left of our own proxies can be forged, so count from the right. */
 export function clientIp(req: Request, env: Env = process.env): string {
-  const xff = (req.headers.get('x-forwarded-for') || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const named = (env.RATE_LIMIT_IP_HEADER || '').trim().toLowerCase();
+  if (named) {
+    const v = req.headers.get(named)?.split(',')[0].trim();
+    if (v) return v;
+  }
   const hops = Math.floor(num(env.TRUST_PROXY_HOPS, 0));
-  if (xff.length) return xff[Math.max(0, xff.length - 1 - hops)];
-  return req.headers.get('x-real-ip')?.trim() || 'unknown';
+  if (hops > 0) {
+    // Each trusted proxy appends the address it saw; the client is `hops` entries from the right.
+    const xff = (req.headers.get('x-forwarded-for') || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (xff.length) return xff[Math.max(0, xff.length - hops)];
+  }
+  // No trusted proxy: a client can write any X-Forwarded-For, so it can't pick its own bucket.
+  return 'direct';
 }
 
 export function checkRate(route: Limited, req: Request, env: Env = process.env, now = Date.now()): { ok: boolean; retryAfter: number } {

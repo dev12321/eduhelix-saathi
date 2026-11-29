@@ -199,11 +199,11 @@ export interface UiStrings {
   micHelp: string;
   noMic: string;
   /** Optional (UI falls back to English): the recogniser could not use the mic (Android "audio-capture": another app holds it). */
-  micBusy?: string; // "Another app is using the mic. Close it, then tap the mic again. Or type here."
+  micBusy: string; // "Another app is using the mic. Close it, then tap the mic again. Or type here."
   /** Optional: this phone's speech recognition doesn't know this language. */
-  langNotSupported?: string; // "This phone can't listen in this language yet. Type here, or install Google voice typing for it."
+  langNotSupported: string; // "This phone can't listen in this language yet. Type here, or install Google voice typing for it."
   /** Optional: the recogniser heard nothing at all. */
-  noSpeech?: string; // "I couldn't hear anything. Tap the mic and speak a little louder."
+  noSpeech: string; // "I couldn't hear anything. Tap the mic and speak a little louder."
   // visuals
   fractionCaption: (n: number, parts: number) => string;
   fractionPart: (i: number) => string; // screen-reader label for one slice

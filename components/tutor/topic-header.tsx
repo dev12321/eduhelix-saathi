@@ -5,7 +5,9 @@ export function TopicHeader({ show, t }: { show: TurnOutput['show'] | null; t: U
   if (!show || (!show.title && !show.emoji)) return null;
   const p = show.progress;
   // The engine fills `subtitle` with the topic's second name in this language (or null).
-  const sub = show.subtitle && show.subtitle !== show.title ? show.subtitle : null;
+  // Fall back to titleHi (offline Hinglish lessons: "भिन्न"; AI lessons: the English name).
+  const second = show.subtitle || show.titleHi;
+  const sub = second && second !== show.title ? second : null;
   return (
     <div className="topic">
       <span className="topic-emoji" aria-hidden="true">{show.emoji}</span>

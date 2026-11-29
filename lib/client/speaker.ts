@@ -43,9 +43,11 @@ export class Speaker {
       const { settings } = this.ctx();
       const blob = await api.tts(text, o.mood || 'warm', lang, settings, this.onRejected);
       if (my !== this.gen) return;
-      if (blob) return this.play(blob, o.rate || 1);
-      this.failed = true;
-      this.onFallback();
+      if (blob instanceof Blob) return this.play(blob, o.rate || 1);
+      if (blob !== 'busy') { // busy = rate-limited right now: browser voice for this line only
+        this.failed = true;
+        this.onFallback();
+      }
     }
     return this.browser(text, { ...o, lang }, my);
   }

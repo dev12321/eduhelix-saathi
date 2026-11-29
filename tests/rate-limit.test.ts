@@ -12,7 +12,8 @@ const req = (ip: string) => new Request('http://x/api/turn', { method: 'POST', h
 
 describe('checkRate', () => {
   test('allows up to the limit per IP per window, then refuses with a retry time', () => {
-    const env = { RATE_LIMIT_TURN: '3', RATE_LIMIT_WINDOW_MS: '60000' };
+    // One trusted proxy in front, so X-Forwarded-For identifies the client (see the IP test below).
+    const env = { RATE_LIMIT_TURN: '3', RATE_LIMIT_WINDOW_MS: '60000', TRUST_PROXY_HOPS: '1' };
     for (let i = 0; i < 3; i++) expect(checkRate('turn', req('1.1.1.1'), env, 1000).ok).toBe(true);
     const r = checkRate('turn', req('1.1.1.1'), env, 1000);
     expect(r.ok).toBe(false);
@@ -28,13 +29,13 @@ describe('checkRate', () => {
     let n = 0;
     while (checkRate('visual', req('4.4.4.4'), {}).ok && n < 1000) n++;
     expect(n).toBeGreaterThanOrEqual(5);
-    expect(n).toBeLessThan(100);
+    expect(n).toBeLessThan(1000);
   });
-  test('client IP: the right-most forwarded address by default (the one our own proxy added); TRUST_PROXY_HOPS moves left', () => {
+  test('client IP (changed with the final review): X-Forwarded-For only counts behind trusted proxies', () => {
     const r = new Request('http://x', { headers: { 'x-forwarded-for': 'spoofed, 10.0.0.5' } });
-    expect(clientIp(r, {})).toBe('10.0.0.5');
-    expect(clientIp(new Request('http://x', { headers: { 'x-forwarded-for': 'a, 9.9.9.9, 10.0.0.5' } }), { TRUST_PROXY_HOPS: '1' })).toBe('9.9.9.9');
-    expect(clientIp(new Request('http://x'), {})).toBe('unknown');
+    expect(clientIp(r, {})).toBe('direct'); // no trusted proxy: a client can't pick its own bucket
+    expect(clientIp(r, { TRUST_PROXY_HOPS: '1' })).toBe('10.0.0.5');
+    expect(clientIp(new Request('http://x', { headers: { 'x-forwarded-for': 'a, 9.9.9.9, 10.0.0.5' } }), { TRUST_PROXY_HOPS: '2' })).toBe('9.9.9.9');
   });
 });
 

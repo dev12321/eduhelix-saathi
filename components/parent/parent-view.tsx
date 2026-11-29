@@ -24,11 +24,11 @@ export function ParentView() {
   useEffect(() => { document.documentElement.lang = htmlLang(lang); ensureFont(lang); }, [lang]);
 
   useEffect(() => {
-    fetch('/api/report', { cache: 'no-store' }).then((r) => r.json()).then((d: { children: ChildReport[] }) => {
+    fetch(`/api/report?lang=${encodeURIComponent(lang)}`, { cache: 'no-store' }).then((r) => r.json()).then((d: { children: ChildReport[] }) => {
       setChildren(d.children);
       setSelected((s) => s || d.children[0]?.name || null);
     }).catch(() => setChildren([]));
-  }, []);
+  }, [lang]); // re-fetch once the saved language is known, so summaries are in it
 
   useEffect(() => {
     if (settings) api.status(settings).then((s) => { speaker.serverOn = Boolean(s && s.capabilities.tts.active !== 'browser'); });
@@ -45,7 +45,7 @@ export function ParentView() {
     if (!child) return;
     if (playing) { speaker.stop(); setPlaying(false); return; }
     setPlaying(true);
-    await speaker.speak(child.summary, { mood: 'warm' });
+    await speaker.speak(child.summary, { mood: 'warm', lang }); // the summary was written in this language
     setPlaying(false);
   };
 

@@ -173,9 +173,23 @@ function finishLesson(c: Ctx, lead: string): TurnOutput {
     source: t.source || 'offline',
   });
   s.state = 'ask';
-  const out = respond(c, `${lead} ${L.msg.recap({ name: s.name, topic: t.title, correct, total })}`, { mood: 'excited', emoji: '⭐', event: 'recap' });
+  const out = respond(c, `${lead ? lead + ' ' : ''}${L.msg.recap({ name: s.name, topic: t.title, correct, total })}`, { mood: 'excited', emoji: '⭐', event: 'recap' });
   s.topic = null;
   return out;
+}
+
+/**
+ * The child switched language: carry on in the new one. An offline lesson in
+ * progress is rebuilt in the new language at the same question; offered topic
+ * cards are rebuilt too. AI lessons stay as they were written.
+ */
+export function setLanguage(s: Session, lang: Lang): void {
+  if (s.lang === lang) return;
+  s.lang = lang;
+  const rebuild = (t: Lesson): Lesson => (t.source === 'ai' || t.id.startsWith('ai-') ? t : lessonFor(t.id, lang) || t);
+  if (s.topic) s.topic = rebuild(s.topic);
+  s.candidates = s.candidates.map(rebuild);
+  s.last = null; // a replay must not repeat the old language
 }
 
 /** Is this spoken answer right? null when no answer could be found in it. */
@@ -325,7 +339,7 @@ async function handleAnswer(c: Ctx, text: string, confidence: number): Promise<T
   s.qIndex += 1;
   s.attempts = 0;
   s.unparsed = 0;
-  if (s.qIndex >= lessonLength(t, P)) return finishLesson(c, praise);
+  if (s.qIndex >= lessonLength(t, P)) return finishLesson(c, ''); // the recap itself praises
   const next = t.questions[s.qIndex];
   const harder = (next.level ?? 0) > (q.level ?? 0) ? L.msg.harder : L.msg.nextQuestion;
   return respond(c, `${praise} ${harder} ${next.q}`, { heard: text, mood: 'excited', emoji: '✅' });

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Saathi</title>
+  <meta name="description" content="Saathi: a voice-first tutor for Class 6-8 students. Ask maths and science doubts aloud in Hindi, English or both.">
+  <meta name="theme-color" content="#FAFCF8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1F2D27" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&family=Kalam:wght@400&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-state="idle">
+  <a class="skip" href="#notebook">Skip to lesson</a>
+
+  <header class="bar">
+    <a class="brand" href="/" translate="no" aria-label="Saathi home">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="var(--haldi)"/><path d="M11 13.5a2 2 0 1 1 4 0M17 13.5a2 2 0 1 1 4 0M10.5 19c2.8 3.4 8.2 3.4 11 0" fill="none" stroke="var(--ink-on-haldi)" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Saathi</span><span class="brand-hi">साथी</span>
+    </a>
+    <div class="bar-right">
+      <span class="stars" id="stars" aria-label="Stars earned: 0"><span aria-hidden="true">⭐</span> <b id="starCount">0</b></span>
+      <label class="lang">
+        <span class="sr-only">Bolne ki bhasha (language)</span>
+        <select id="lang" name="lang">
+          <option value="hi">हिंदी + English</option>
+          <option value="mr">मराठी</option>
+          <option value="ta">தமிழ்</option>
+          <option value="bn">বাংলা</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main id="notebook" class="notebook" tabindex="-1">
+    <div class="topic" id="topic" hidden>
+      <span class="topic-emoji" id="topicEmoji" aria-hidden="true"></span>
+      <h1 class="topic-title"><span id="topicTitle"></span> <span class="topic-hi" id="topicHi"></span></h1>
+      <ol class="progress" id="progress" aria-label="Sawal"></ol>
+    </div>
+
+    <p class="saathi" id="saathi" aria-live="polite">Mic dabao, aur Saathi se baat karo.</p>
+
+    <p class="heard" id="heard" hidden><span class="sr-only">Tumne kaha: </span><span id="heardText"></span></p>
+
+    <div class="cards" id="cards" role="group" aria-label="Chuno"></div>
+
+    <form class="typebox" id="typebox" hidden>
+      <label for="typed" class="typebox-label" id="typeLabel">Bol nahi pa rahe? Yahan likho:</label>
+      <div class="typebox-row">
+        <input id="typed" name="doubt" type="text" autocomplete="off" enterkeyhint="send" placeholder="fraction kya hota hai…">
+        <button type="submit" class="btn">Bhejo</button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="dock">
+    <p class="hint" id="hint" aria-live="polite">Mic dabao aur bolo</p>
+    <div class="mic-wrap">
+      <canvas id="wave" class="wave" width="240" height="240" aria-hidden="true"></canvas>
+      <button class="mic" id="mic" type="button" aria-label="Bolna shuru karo (start speaking)">
+        <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5M8.5 20.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="tools">
+      <button type="button" class="btn ghost" id="repeat" disabled><span aria-hidden="true">🔁</span> Phir se bolo</button>
+      <button type="button" class="btn ghost" id="slower" disabled><span aria-hidden="true">🐢</span> Dheere bolo</button>
+      <button type="button" class="btn ghost icon" id="keyboard" aria-label="Likh kar poocho (type instead)" aria-pressed="false"><span aria-hidden="true">⌨️</span></button>
+    </div>
+    <nav class="foot-links" aria-label="More">
+      <button type="button" class="link" id="demoOpen">Demo dekho</button>
+      <a class="link" href="/parent">Parents &amp; teachers</a>
+      <span class="status" id="status"></span>
+    </nav>
+  </footer>
+
+  <dialog class="sheet" id="demoSheet" aria-labelledby="demoTitle">
+    <form method="dialog">
+      <h2 id="demoTitle">Demo: Saathi khud chalega</h2>
+      <p>Teen chhoti baatcheet. Bachche ki awaaz bhi chalegi, taaki aap poora flow dekh sakein.</p>
+      <div class="demo-list">
+        <button type="button" class="btn demo" data-demo="clean"><b>Saaf Hindi sawal</b><span>Riya fraction poochti hai, teeno jawab sahi</span></button>
+        <button type="button" class="btn demo" data-demo="noisy"><b>Hinglish, shor aur galat suna</b><span>Aman ki awaaz shor mein dab jaati hai, phir “fraction ya friction?”</span></button>
+        <button type="button" class="btn demo" data-demo="recover"><b>Galat jawab se seekhna</b><span>Priya percentage mein atakti hai, Saathi dusre tareeke se samjhata hai</span></button>
+      </div>
+      <button class="btn ghost" value="close">Band karo</button>
+    </form>
+  </dialog>
+
+  <button type="button" class="demo-stop" id="demoStop" hidden>Demo roko</button>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

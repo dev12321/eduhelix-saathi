@@ -1,0 +1,205 @@
+/* Saathi: a school "copy" notebook by day, a chalk blackboard by night.
+   Saathi writes in fountain-pen ink; the child's words appear in pencil handwriting.
+   The one loud element is the haldi-yellow mic. */
+:root {
+  --paper: #FAFCF8;
+  --rule: #CFE0F1;
+  --margin: #E2574C;
+  --ink: #1F3C88;
+  --ink-soft: #4F63A0;
+  --pencil: #45464A;
+  --haldi: #F2A516;
+  --haldi-deep: #B96F00;
+  --ink-on-haldi: #2A1C00;
+  --leaf: #2E7D4F;
+  --card: #FFFFFF;
+  --line-h: 2.25rem; /* text sits on the ruled lines */
+  --gutter: 3.25rem; /* left of the red margin line */
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1F2D27; --rule: #2C3F36; --margin: #B9544C; --ink: #F1F4EC; --ink-soft: #B8C7BE;
+    --pencil: #D5E0D9; --haldi: #F5B83D; --haldi-deep: #F5B83D; --ink-on-haldi: #2A1C00; --leaf: #7CD6A0; --card: #26372F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1F2D27; --rule: #2C3F36; --margin: #B9544C; --ink: #F1F4EC; --ink-soft: #B8C7BE;
+  --pencil: #D5E0D9; --haldi: #F5B83D; --haldi-deep: #F5B83D; --ink-on-haldi: #2A1C00; --leaf: #7CD6A0; --card: #26372F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 "Baloo 2", "Noto Sans Devanagari", system-ui, sans-serif;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -3rem; background: var(--haldi); color: var(--ink-on-haldi); padding: .5rem .75rem; border-radius: .5rem; z-index: 10; }
+.skip:focus-visible { top: 1rem; }
+:focus-visible { outline: 3px solid var(--haldi-deep); outline-offset: 3px; border-radius: .4rem; }
+
+/* ---------- top bar ---------- */
+.bar {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: calc(.6rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) .6rem calc(1rem + env(safe-area-inset-left));
+  border-bottom: 2px solid var(--rule);
+}
+.brand { display: inline-flex; align-items: center; gap: .45rem; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 1.35rem; }
+.brand-hi { font-weight: 600; color: var(--ink-soft); font-size: 1.05rem; }
+.bar-right { display: flex; align-items: center; gap: .6rem; }
+.stars { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.lang select {
+  font: inherit; font-size: .95rem; color: var(--ink); background-color: var(--paper);
+  border: 2px solid var(--rule); border-radius: .6rem; padding: .25rem .5rem; min-height: 2.5rem;
+}
+
+/* ---------- the notebook page ---------- */
+.notebook {
+  position: relative;
+  padding: .75rem calc(1rem + env(safe-area-inset-right)) 1.5rem calc(var(--gutter) + env(safe-area-inset-left));
+  background:
+    linear-gradient(90deg, transparent calc(var(--gutter) - 1.1rem), var(--margin) calc(var(--gutter) - 1.1rem), var(--margin) calc(var(--gutter) - 1rem), transparent calc(var(--gutter) - 1rem)),
+    repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--line-h) - 1px), var(--rule) calc(var(--line-h) - 1px), var(--rule) var(--line-h));
+  background-position: 0 0, 0 .75rem;
+  outline: none;
+  max-width: 44rem; width: 100%; margin: 0 auto;
+}
+.topic { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; align-items: center; min-height: var(--line-h); }
+.topic-emoji { font-size: 2rem; line-height: 1; grid-row: span 2; }
+.topic-title { margin: 0; font-size: 1.25rem; line-height: var(--line-h); font-weight: 700; text-wrap: balance; }
+.topic-hi { font-weight: 600; color: var(--ink-soft); }
+.progress { display: flex; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.progress li { width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid var(--ink-soft); }
+.progress li.done { background: var(--leaf); border-color: var(--leaf); }
+.progress li.now { border-color: var(--haldi-deep); background: var(--haldi); }
+
+.saathi {
+  margin: var(--line-h) 0 0;
+  font-size: clamp(1.3rem, 4.6vw, 1.6rem);
+  line-height: var(--line-h);
+  font-weight: 600;
+  color: var(--ink);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  max-width: 34ch;
+}
+.heard {
+  margin: var(--line-h) 0 0;
+  font-family: "Kalam", "Baloo 2", cursive;
+  font-size: 1.45rem;
+  line-height: var(--line-h);
+  color: var(--pencil);
+  overflow-wrap: anywhere;
+  transform: rotate(-.6deg);
+  transform-origin: left center;
+}
+.heard::before { content: "✎ "; color: var(--ink-soft); }
+body[data-state="listening"] .heard #heardText:empty::after { content: "…"; }
+
+.cards { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: var(--line-h); }
+.cards:empty { display: none; }
+.choice {
+  display: inline-flex; align-items: center; gap: .6rem; min-height: 4rem; min-width: 8.5rem;
+  padding: .6rem 1.1rem; font: inherit; font-size: 1.25rem; font-weight: 700; color: var(--ink);
+  background: var(--card); border: 2.5px solid var(--ink); border-radius: 1rem 1rem 1rem .35rem;
+  box-shadow: 3px 3px 0 var(--ink); cursor: pointer;
+  transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+}
+.choice .em { font-size: 1.8rem; line-height: 1; }
+.choice small { display: block; font-size: .9rem; font-weight: 600; color: var(--ink-soft); }
+.choice:hover { background-color: color-mix(in srgb, var(--haldi) 22%, var(--card)); }
+.choice:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.cards.picker .choice { flex: 1 1 calc(50% - .75rem); min-width: 0; }
+
+.typebox { margin-top: var(--line-h); }
+.typebox-label { display: block; font-weight: 600; color: var(--ink-soft); }
+.typebox-row { display: flex; gap: .5rem; margin-top: .35rem; }
+.typebox input {
+  flex: 1; min-width: 0; font: inherit; font-size: 1.15rem; color: var(--ink); background: var(--card);
+  border: 2px solid var(--ink-soft); border-radius: .7rem; padding: .55rem .8rem;
+}
+
+/* ---------- the dock with the mic ---------- */
+.dock {
+  display: grid; justify-items: center; gap: .35rem;
+  padding: .5rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--rule);
+  background: var(--paper);
+  position: sticky; bottom: 0;
+}
+.hint { margin: 0; min-height: 1.6rem; font-weight: 600; color: var(--ink-soft); }
+.mic-wrap { position: relative; width: 8.5rem; height: 8.5rem; display: grid; place-items: center; }
+.wave { position: absolute; inset: -1.25rem; width: calc(100% + 2.5rem); height: calc(100% + 2.5rem); pointer-events: none; }
+.mic {
+  position: relative; width: 6.75rem; height: 6.75rem; border-radius: 50%;
+  border: 0; background: var(--haldi); color: var(--ink-on-haldi); cursor: pointer;
+  box-shadow: 0 6px 0 var(--haldi-deep), 0 0 0 6px color-mix(in srgb, var(--haldi) 25%, transparent);
+  transition: transform .15s ease, box-shadow .15s ease, background-color .2s ease;
+}
+.mic:hover { background-color: color-mix(in srgb, var(--haldi) 88%, white); }
+.mic:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--haldi-deep); }
+.mic:focus-visible { outline-offset: 8px; border-radius: 50%; }
+body[data-state="idle"] .mic { animation: breathe 2.8s ease-in-out infinite; }
+body[data-state="listening"] .mic { background: var(--margin); color: #fff; box-shadow: 0 6px 0 #9d2f27; }
+body[data-state="thinking"] .mic, body[data-state="speaking"] .mic { opacity: .85; }
+body[data-state="thinking"] .mic svg { animation: think 1s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.045); } }
+@keyframes think { 50% { opacity: .35; } }
+
+.tools { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+.btn {
+  font: inherit; font-weight: 700; font-size: 1rem; color: var(--ink); background: var(--card);
+  border: 2px solid var(--ink); border-radius: .8rem; padding: .45rem .9rem; min-height: 2.75rem; cursor: pointer;
+  transition: background-color .12s ease, transform .12s ease;
+}
+.btn:hover { background-color: color-mix(in srgb, var(--haldi) 22%, var(--card)); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: transparent; border-color: var(--rule); }
+.btn.ghost:hover:not(:disabled) { border-color: var(--ink-soft); }
+.btn.icon { min-width: 2.75rem; padding: .45rem; }
+.btn[aria-pressed="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--haldi) 30%, transparent); }
+
+.foot-links { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; justify-content: center; font-size: .92rem; }
+.link { font: inherit; color: var(--ink-soft); background: none; border: 0; padding: .25rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link:hover { color: var(--ink); }
+.status { color: var(--ink-soft); }
+
+/* ---------- demo sheet ---------- */
+.sheet {
+  border: 2px solid var(--ink); border-radius: 1.1rem; padding: 1.25rem; max-width: 30rem; width: calc(100% - 2rem);
+  background: var(--paper); color: var(--ink); overscroll-behavior: contain;
+}
+.sheet::backdrop { background: rgb(20 30 25 / .45); }
+.sheet h2 { margin: 0 0 .25rem; font-size: 1.35rem; text-wrap: balance; }
+.sheet p { margin: 0 0 1rem; color: var(--ink-soft); }
+.demo-list { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.btn.demo { display: grid; text-align: left; gap: .1rem; padding: .7rem .9rem; }
+.btn.demo span { font-weight: 400; color: var(--ink-soft); font-size: .95rem; }
+.demo-stop {
+  position: fixed; top: calc(4rem + env(safe-area-inset-top)); right: 1rem; z-index: 5;
+  font: inherit; font-weight: 700; background: var(--margin); color: #fff; border: 0; border-radius: 2rem; padding: .45rem 1rem; cursor: pointer;
+}
+
+/* ---------- the child's words being "written" during a demo ---------- */
+.heard.writing #heardText { border-right: 2px solid var(--pencil); }
+
+@media (min-width: 48rem) {
+  .notebook { padding-top: 1.5rem; }
+  .saathi { font-size: 1.75rem; line-height: 2.5rem; }
+  :root { --line-h: 2.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
+}

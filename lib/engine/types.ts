@@ -2,6 +2,7 @@ import type { Visual } from './visuals';
 export type { Visual } from './visuals';
 
 import type { LangCode } from '@/lib/lang/registry';
+import type { TutorPolicy } from './policy';
 /** A supported language code (see lib/lang/registry.ts). */
 export type Lang = LangCode;
 
@@ -17,12 +18,17 @@ export interface Question {
   say: string;
   hint: string;
   visual?: Visual;
+  /** Difficulty 1-3 (offline lessons); Saathi says "a harder one" only when it rises. */
+  level?: number;
 }
 
 export interface Lesson {
   id: string;
   title: string;
+  /** Second name shown with the title (offline lessons: the locale's altTitle, e.g. "भिन्न"). */
   titleHi?: string;
+  /** The topic's English title, shown as a subtitle in other languages. */
+  titleEn?: string;
   subject?: string;
   emoji?: string;
   keywords?: string[];
@@ -103,6 +109,10 @@ export interface Session {
   qIndex: number;
   attempts: number;
   heardFails: number;
+  /** Answers in a row to the current question that could not be understood. */
+  unparsed?: number;
+  /** How many times the current lesson was re-explained (alternates the two explanations). */
+  reexplained?: number;
   lessonResults: { q: string; correct: boolean; attempts: number }[];
   lessons: LessonRecord[];
   unsure: UnsureDoubt[];
@@ -131,4 +141,6 @@ export interface TurnDeps {
    * when the doubt is unclear. Null when no AI is available or it failed.
    */
   makeLesson?: (doubt: string, lang: Lang, opts?: { confidence?: number; notAbout?: string; chosen?: boolean }) => Promise<Lesson | Clarify | null>;
+  /** Overrides of the tutor's thresholds (see lib/engine/policy.ts). */
+  policy?: Partial<TutorPolicy>;
 }

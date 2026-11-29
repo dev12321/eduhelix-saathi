@@ -2,23 +2,29 @@
 //
 //   name -> ask -> (disambiguate | pick) -> confirm -> question <-> question ... -> recap -> ask
 //
-// Every turn returns what Saathi says aloud plus what the screen shows. The
-// engine never answers a guessed question silently: it always confirms what it
-// heard first, offers cards when two topics sound alike, and falls back to a
-// picture topic picker after two failed attempts.
+// Every turn returns what Saathi says aloud plus what the screen shows. Every word
+// comes from the session language's locale (lib/locales), every threshold from the
+// TutorPolicy (lib/engine/policy.ts). The engine never answers a guessed question
+// silently: it confirms what it heard when unsure, offers cards when two topics
+// sound alike, and falls back to a picture topic picker after repeated failures.
+import { langSpec } from '@/lib/lang/registry';
+import { getLocale, type Locale } from '@/lib/locales';
 import * as nlu from './nlu';
-import { matchDoubt, similarTopics, SURE_CONFIDENCE } from './matcher';
-import { TOPICS, byId } from './knowledge';
-import type { Answer, Card, Clarify, Lang, Lesson, Mood, Session, TurnDeps, TurnInput, TurnOutput } from './types';
+import { matchDoubt, sameTitle, similarTopics } from './matcher';
+import { lessonFor, lessonsFor } from './knowledge';
+import { makePolicy, type TutorPolicy } from './policy';
+import { graphemes, scriptOf, truncate } from './text';
+import { toLatin } from './translit';
+import { checkVisual, parseVisual } from './visuals';
+import type { Answer, Card, Clarify, Lang, Lesson, Mood, Question, Session, TurnDeps, TurnInput, TurnOutput } from './types';
 
-const LOW_CONFIDENCE = 0.45; // below this the recogniser is mostly guessing
-export const QUESTIONS_PER_TOPIC = 3;
-const OFF_TOPIC = ['movie', 'film', 'game', 'pubg', 'free fire', 'freefire', 'song', 'gaana', 'गाना', 'फिल्म', 'गेम', 'cartoon', 'girlfriend', 'boyfriend', 'instagram', 'reel', 'reels'];
-const PRAISE = ['Shabaash!', 'Bahut badhiya!', 'Ekdum sahi!', 'Wah, kamaal!'];
-const YES_NO_CARDS: Card[] = [{ label: 'Haan', emoji: '👍', value: 'yes' }, { label: 'Nahi', emoji: '✋', value: 'no' }];
+/** @deprecated read DEFAULT_POLICY.questionsPerTopic */
+export const QUESTIONS_PER_TOPIC = makePolicy().questionsPerTopic;
 
 const pick = <T,>(arr: T[], i: number): T => arr[i % arr.length];
 const now = () => new Date().toISOString();
+
+interface Ctx { s: Session; L: Locale; P: TutorPolicy; deps: TurnDeps }
 
 export function newSession({ id, lang = 'hi', demo = false }: { id: string; lang?: Lang; demo?: boolean }): Session {
   return {
@@ -31,6 +37,8 @@ export function newSession({ id, lang = 'hi', demo = false }: { id: string; lang
     qIndex: 0,
     attempts: 0,
     heardFails: 0,
+    unparsed: 0,
+    reexplained: 0,
     lessonResults: [],
     lessons: [],
     unsure: [],
@@ -42,32 +50,49 @@ export function newSession({ id, lang = 'hi', demo = false }: { id: string; lang
   };
 }
 
-function pickerCards(): Card[] {
-  return TOPICS.map((t) => ({ label: t.title, sub: t.titleHi, emoji: t.emoji, value: 'topic:' + t.id }));
+const lessonLength = (t: Lesson, P: TutorPolicy) => Math.min(P.questionsPerTopic, t.questions.length);
+
+/** The English title under the topic name, in languages other than English (null when it would repeat the title). */
+function subtitle(s: Session, t: Lesson): string | null {
+  if (s.lang === 'en' || !t.titleEn) return null;
+  return sameTitle(t.titleEn, t.title, s.lang) && t.titleEn.toLowerCase() === t.title.toLowerCase() ? null : t.titleEn;
 }
+
+function topicCard(s: Session, t: Lesson): Card {
+  return { label: t.title, sub: subtitle(s, t) ?? t.titleHi, emoji: t.emoji, value: 'topic:' + t.id };
+}
+
+function pickerCards(c: Ctx): Card[] {
+  return lessonsFor(c.s.lang).map((t) => topicCard(c.s, t));
+}
+
+const yesNoCards = (L: Locale): Card[] => [{ label: L.msg.yes, emoji: '👍', value: 'yes' }, { label: L.msg.no, emoji: '✋', value: 'no' }];
+const retryCard = (L: Locale): Card => ({ label: L.msg.somethingElse, emoji: '🔁', value: 'retry' });
 
 interface Extra { mood?: Mood; listen?: boolean; rate?: number; emoji?: string; cards?: Card[]; heard?: string | null; event?: 'recap' }
 
-function respond(s: Session, say: string, extra: Extra = {}): TurnOutput {
+function respond(c: Ctx, say: string, extra: Extra = {}): TurnOutput {
+  const { s, P } = c;
+  const t = s.topic;
   const out: TurnOutput = {
-    say,
+    say: say.replace(/\s+/g, ' ').trim(),
     lang: s.lang,
     mood: extra.mood || 'warm',
     state: s.state,
     listen: extra.listen !== false,
     rate: extra.rate || 1,
     show: {
-      title: s.topic ? s.topic.title : null,
-      titleHi: s.topic ? s.topic.titleHi ?? null : null,
-      subtitle: s.topic ? s.topic.titleHi ?? null : null,
-      emoji: extra.emoji || (s.topic ? s.topic.emoji ?? null : null),
-      subject: s.topic ? s.topic.subject ?? null : null,
+      title: t ? t.title : null,
+      titleHi: t ? t.titleHi ?? null : null,
+      subtitle: t ? subtitle(s, t) : null,
+      emoji: extra.emoji || (t ? t.emoji ?? null : null),
+      subject: t ? t.subject ?? null : null,
       cards: extra.cards || [],
       stars: s.stars,
-      progress: s.topic && s.state === 'question' ? { done: s.qIndex, total: s.topic.questions.length } : null,
+      progress: t && s.state === 'question' ? { done: s.qIndex, total: lessonLength(t, P) } : null,
       heard: extra.heard || null,
       name: s.name,
-      visual: s.topic && s.state === 'question' ? s.topic.questions[s.qIndex]?.visual || s.topic.visual || null : null,
+      visual: t && s.state === 'question' ? t.questions[s.qIndex]?.visual || t.visual || null : null,
     },
     event: extra.event || null,
   };
@@ -76,70 +101,94 @@ function respond(s: Session, say: string, extra: Extra = {}): TurnOutput {
   return out;
 }
 
-function greet(s: Session): TurnOutput {
-  s.state = 'name';
-  return respond(s, 'Namaste! Main Saathi hoon, tumhara padhai ka dost. Pehle batao, tumhara naam kya hai?', { mood: 'cheerful', emoji: '🙏' });
+function greet(c: Ctx): TurnOutput {
+  c.s.state = 'name';
+  return respond(c, c.L.msg.greet, { mood: 'cheerful', emoji: '🙏' });
 }
 
-function askForDoubt(s: Session, prefix = ''): TurnOutput {
+function askForDoubt(c: Ctx, prefix = ''): TurnOutput {
+  const { s } = c;
   s.state = 'ask';
   s.topic = null;
   s.candidates = [];
   s.pending = null;
-  return respond(s, `${prefix}Apna sawal bolo. Maths ya science, kuch bhi. Hindi, English, dono mila ke bolo, chalega.`.trim(), { emoji: '🎤' });
+  return respond(c, `${prefix} ${c.L.msg.askDoubt}`, { emoji: '🎤' });
 }
 
-function showPicker(s: Session, prefix: string): TurnOutput {
-  s.state = 'pick';
-  s.topic = null;
-  return respond(s, `${prefix} Koi baat nahi. Neeche se ek topic chuno, ya uska naam bolo.`, { cards: pickerCards(), emoji: '👇' });
+function showPicker(c: Ctx, prefix: string): TurnOutput {
+  c.s.state = 'pick';
+  c.s.topic = null;
+  return respond(c, `${prefix} ${c.L.msg.pickTopic}`, { cards: pickerCards(c), emoji: '👇' });
 }
 
-function confirmTopic(s: Session, topic: Lesson, heard: string): TurnOutput {
-  s.state = 'confirm';
-  s.candidates = [topic];
-  return respond(s, `Aap pooch rahe ho: ${topic.title} kya hota hai, sahi?`, { heard, emoji: topic.emoji, cards: YES_NO_CARDS });
+function confirmTopic(c: Ctx, topic: Lesson, heard: string): TurnOutput {
+  c.s.state = 'confirm';
+  c.s.candidates = [topic];
+  return respond(c, c.L.msg.confirm(topic.title), { heard, emoji: topic.emoji, cards: yesNoCards(c.L) });
 }
 
-function startLesson(s: Session, topic: Lesson, prefix = ''): TurnOutput {
-  s.topic = topic;
+/** AI lessons arrive from outside: keep only usable questions, drop pictures that would be drawn wrong. */
+function sanitize(t: Lesson): Lesson {
+  if (t.source === 'offline') return t;
+  const ok = (v: unknown, a?: Answer) => (v && !checkVisual(v, a) ? parseVisual(v) ?? undefined : undefined);
+  const questions: Question[] = (t.questions || [])
+    .filter((q) => q && typeof q.q === 'string' && q.q.trim() && q.answer && typeof q.answer === 'object')
+    .map((q) => ({ ...q, visual: ok(q.visual, q.answer) }));
+  return { ...t, questions, visual: ok(t.visual) };
+}
+
+function startLesson(c: Ctx, raw: Lesson, prefix = ''): TurnOutput {
+  const { s, L } = c;
+  const topic = sanitize(raw);
   s.aiOptions = undefined;
-  s.state = 'question';
   s.qIndex = 0;
   s.attempts = 0;
   s.heardFails = 0;
+  s.unparsed = 0;
+  s.reexplained = 0;
   s.lessonResults = [];
-  return respond(s, `${prefix}${topic.explain} Ab tum batao. ${topic.questions[0].q}`, { mood: 'calm' });
+  if (!topic.questions.length) {
+    // Nothing to ask: explain, then take the next doubt.
+    s.topic = null;
+    s.state = 'ask';
+    s.candidates = [];
+    return respond(c, `${prefix} ${topic.explain} ${L.msg.askDoubt}`, { mood: 'calm', emoji: topic.emoji });
+  }
+  s.topic = topic;
+  s.state = 'question';
+  return respond(c, `${prefix} ${topic.explain} ${L.msg.nowYou} ${topic.questions[0].q}`, { mood: 'calm' });
 }
 
-function finishLesson(s: Session): TurnOutput {
+function finishLesson(c: Ctx, lead: string): TurnOutput {
+  const { s, L, P } = c;
   const t = s.topic as Lesson;
   const correct = s.lessonResults.filter((r) => r.correct).length;
-  s.stars += 1;
-  const lesson = {
+  if (correct >= P.starMinCorrect) s.stars += 1;
+  const total = s.lessonResults.length;
+  s.lessons.push({
     topicId: t.id, title: t.title, subject: t.subject, emoji: t.emoji, next: t.next,
-    correct, total: s.lessonResults.length,
+    correct, total,
     missed: s.lessonResults.filter((r) => !r.correct).map((r) => r.q),
     at: now(),
     source: t.source || 'offline',
-  } as const;
-  s.lessons.push({ ...lesson, missed: [...lesson.missed] });
-  const name = s.name ? `${s.name}, ` : '';
-  const say = `Shabaash ${name}aaj tumne ${t.title} seekha! ${lesson.total} mein se ${correct} sahi. Ye lo ek star! Aur koi sawal hai? Bolo.`;
+  });
   s.state = 'ask';
-  const out = respond(s, say, { mood: 'excited', emoji: '⭐', event: 'recap' });
+  const out = respond(c, `${lead} ${L.msg.recap({ name: s.name, topic: t.title, correct, total })}`, { mood: 'excited', emoji: '⭐', event: 'recap' });
   s.topic = null;
-  out.show.title = t.title;
   return out;
 }
 
-export function evaluate(answer: Answer, text: string): boolean | null {
-  const quantities = nlu.extractQuantities(text);
+/** Is this spoken answer right? null when no answer could be found in it. */
+export function evaluate(answer: Answer, text: string, lang?: Lang, ctx: { question?: string; policy?: TutorPolicy } = {}): boolean | null {
+  const quantities = nlu.extractQuantities(text, lang);
   const choose = <T,>(list: T[]): T | undefined => ('pick' in answer && answer.pick === 'first' ? list[0] : list[list.length - 1]);
   switch (answer.kind) {
     case 'number': {
-      const got = choose(quantities.filter((x) => x.type === 'number'));
-      return got ? got.value === answer.value : null;
+      let nums = quantities.filter((x) => x.type === 'number').map((x) => x.value);
+      // "100 mein se 30" to "how many percent?": only a part-of-whole was said; its part is the number.
+      if (!nums.length) nums = quantities.filter((x): x is Extract<typeof x, { type: 'fraction' }> => x.type === 'fraction' && Boolean(x.of)).map((x) => x.n);
+      const got = choose(nums);
+      return got === undefined ? null : Math.abs(got - answer.value) < 1e-9;
     }
     case 'fraction': {
       const got = choose(quantities.filter((x): x is Extract<typeof x, { type: 'fraction' }> => x.type === 'fraction'));
@@ -147,258 +196,380 @@ export function evaluate(answer: Answer, text: string): boolean | null {
       return got.n * answer.d === answer.n * got.d;
     }
     case 'yesno': {
-      const yn = nlu.yesNo(text);
-      return yn === null ? null : yn === answer.value;
+      const yn = nlu.yesNo(text, lang);
+      if (yn !== null) return yn === answer.value;
+      const st = ctx.question ? nlu.statementVerdict(text, ctx.question, lang) : null;
+      return st === null ? null : st === answer.value;
     }
-    case 'words': {
-      const norm = nlu.normalize(text);
-      const toks = nlu.tokens(text);
-      const hit = (list: string[]) => list.some((w) => nlu.hasPhrase(norm, w) || toks.some((t) => t.length >= 5 && nlu.levenshtein(t, nlu.normalize(w)) === 1));
-      if (hit(answer.accept)) return true;
-      if (hit(answer.reject || [])) return false;
-      return null;
-    }
+    case 'words':
+      return nlu.wordsVerdict(answer.accept, answer.reject || [], text, lang, ctx.policy);
     default:
       return null;
   }
 }
 
-function handleAnswer(s: Session, text: string): TurnOutput {
+/** Answer cards for a question whose spoken answers could not be understood; [] when cards would give the answer away. */
+function answerCards(c: Ctx, q: Question): Card[] {
+  const card = (label: string, text: string): Card => ({ label, value: 'answer:' + text });
+  const a = q.answer;
+  switch (a.kind) {
+    case 'yesno':
+      return [card(c.L.msg.yes, c.L.lex.yes[0]), card(c.L.msg.no, c.L.lex.no[0])];
+    case 'words': {
+      const right = a.accept[0], wrong = (a.reject || [])[0];
+      if (!right || !wrong) return [];
+      const both = [card(right, right), card(wrong, wrong)];
+      return c.s.qIndex % 2 ? both.reverse() : both;
+    }
+    case 'number': {
+      const seen = new Set<number>([a.value]);
+      for (const x of nlu.extractQuantities(q.q, c.s.lang)) {
+        if (x.type === 'number') seen.add(x.value);
+        else { seen.add(x.n); seen.add(x.d); }
+      }
+      if (seen.size < 2) { seen.add(a.value * 2); if (a.value > 1) seen.add(a.value - 1); }
+      return [...seen].filter((n) => Number.isFinite(n) && n >= 0).slice(0, 4).sort((x, y) => x - y).map((n) => card(String(n), String(n)));
+    }
+    case 'fraction': {
+      const opts = new Map<string, string>();
+      const add = (n: number, d: number) => { if (d > 0 && n >= 0) opts.set(`${n}/${d}`, `${n} / ${d}`); };
+      add(a.n, a.d);
+      add(a.d, a.n);
+      if (a.d - a.n > 0) add(a.d - a.n, a.d);
+      return [...opts].sort().map(([label, text]) => card(label, text));
+    }
+    default:
+      return [];
+  }
+}
+
+/** A wrong answer, "I don't know", or an answer that could not be understood too often. */
+function miss(c: Ctx, text: string, dontKnow: boolean): TurnOutput {
+  const { s, L, P } = c;
   const t = s.topic as Lesson;
   const q = t.questions[s.qIndex];
-  const dontKnow = nlu.isDontKnow(text);
-  const verdict = dontKnow ? false : evaluate(q.answer, text);
-  const total = Math.min(QUESTIONS_PER_TOPIC, t.questions.length);
-
-  if (verdict === null) {
-    // No answer found in what was said: ask again without counting a miss.
-    return respond(s, `Mujhe jawab samajh nahi aaya. ${q.q}`, { heard: text });
-  }
-
-  if (verdict) {
-    s.lessonResults.push({ q: q.q, correct: true, attempts: s.attempts + 1 });
-    const praise = pick(PRAISE, s.qIndex + s.turns);
-    s.qIndex += 1;
-    s.attempts = 0;
-    if (s.qIndex >= total) {
-      const out = finishLesson(s);
-      out.say = `${praise} ${out.say}`;
-      return out;
-    }
-    return respond(s, `${praise} Ab thoda mushkil wala. ${t.questions[s.qIndex].q}`, { heard: text, mood: 'excited', emoji: '✅' });
-  }
-
-  // Wrong or "pata nahi". Never say "galat".
   s.attempts += 1;
-  const opener = dontKnow ? 'Koi baat nahi!' : 'Achha try!';
-  if (s.attempts === 1) {
-    return respond(s, `${opener} Ek aur tareeke se samjhaata hoon. ${t.explainAlt} Ab batao. ${q.q}`, { heard: text, mood: 'encouraging', emoji: '💡' });
+  s.unparsed = 0;
+  const opener = dontKnow ? L.msg.noWorries : L.msg.tryAgain; // never "wrong"
+  const step = P.retryLadder[s.attempts - 1];
+  if (step === 'reexplain') {
+    // Alternate the two explanations so a child never hears the same one twice in a row.
+    const n = (s.reexplained = (s.reexplained || 0) + 1);
+    const again = n % 2 === 1 ? t.explainAlt : t.explain;
+    return respond(c, `${opener} ${L.msg.anotherWay} ${again} ${L.msg.tellMeNow} ${q.q}`, { heard: text, mood: 'encouraging', emoji: '💡' });
   }
-  if (s.attempts === 2) {
-    return respond(s, `${opener} Ek hint deta hoon. ${q.hint} Ab batao?`, { heard: text, mood: 'encouraging', emoji: '🔍' });
+  if (step === 'hint') {
+    return respond(c, `${opener} ${L.msg.hintIntro} ${q.hint} ${L.msg.tellMeNow}`, { heard: text, mood: 'encouraging', emoji: '🔍' });
   }
-  // Third miss: give the answer kindly and move on.
+  // Out of retries: give the answer kindly and move on.
   s.lessonResults.push({ q: q.q, correct: false, attempts: s.attempts });
   s.qIndex += 1;
   s.attempts = 0;
-  const reveal = `Jawab hai ${q.say}. Koi baat nahi, agli baar pakka!`;
-  if (s.qIndex >= total) {
-    const out = finishLesson(s);
-    out.say = `${reveal} ${out.say}`;
-    return out;
-  }
-  return respond(s, `${reveal} Chalo agla sawal. ${t.questions[s.qIndex].q}`, { heard: text, mood: 'calm', emoji: '🙂' });
+  const reveal = L.msg.reveal(q.say);
+  if (s.qIndex >= lessonLength(t, P)) return finishLesson(c, reveal);
+  return respond(c, `${reveal} ${L.msg.nextQuestion} ${t.questions[s.qIndex].q}`, { heard: text, mood: 'calm', emoji: '🙂' });
 }
 
-const RETRY_CARD: Card = { label: 'Kuch aur', emoji: '🔁', value: 'retry' };
+/** Could not understand the answer: ask again, then show answer cards, then count it as a miss. */
+function unclear(c: Ctx, text: string | null): TurnOutput {
+  const { s, L, P } = c;
+  const q = (s.topic as Lesson).questions[s.qIndex];
+  s.unparsed = (s.unparsed || 0) + 1;
+  if (s.unparsed < P.unparsedBeforeCards) return respond(c, `${L.msg.answerNotUnderstood} ${q.q}`, { heard: text });
+  const cards = s.unparsed === P.unparsedBeforeCards ? answerCards(c, q) : [];
+  if (cards.length) return respond(c, `${L.msg.answerNotUnderstood} ${L.msg.answerCards}`, { heard: text, cards, emoji: '👇' });
+  return miss(c, text || '', false);
+}
 
-/** Cards for topics that sound alike, plus "Kuch aur" to ask again. */
-function offerChoices(s: Session, topics: Lesson[], say: string, heard: string | null, ai: Clarify['options'] = []): TurnOutput {
+/** A different doubt said in the middle of a lesson ("mujhe photosynthesis samjhao"). */
+async function newDoubtMidLesson(c: Ctx, text: string, confidence: number): Promise<TurnOutput | null> {
+  const { s, L, P, deps } = c;
+  const cue = nlu.hasQuestionCue(text, s.lang);
+  if (!cue) return null;
+  const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
+  if (m.kind === 'one' && m.exact && m.topic.id !== s.topic?.id) {
+    s.pending = text;
+    return m.sure ? startLesson(c, m.topic, L.msg.letsLearn(m.topic.title)) : confirmTopic(c, m.topic, text);
+  }
+  // Outside the offline lessons: only a real sentence, without numbers, goes to the AI tutor.
+  if (m.kind !== 'none' || !deps.makeLesson || nlu.extractQuantities(text, s.lang).length) return null;
+  if (nlu.isDontKnow(text, s.lang) || nlu.contentTokens(text, s.lang).length < 3) return null;
+  const reply = await deps.makeLesson(text, s.lang, { confidence }).catch(() => null);
+  if (!reply) return null;
+  if ('kind' in reply && reply.kind === 'clarify') return offerAiChoices(c, reply, text);
+  return aiLesson(c, reply as Lesson, text, confidence);
+}
+
+async function handleAnswer(c: Ctx, text: string, confidence: number): Promise<TurnOutput> {
+  const { s, L, P } = c;
+  const t = s.topic as Lesson;
+  const q = t.questions[s.qIndex];
+  if (!q) return askForDoubt(c);
+
+  // A pure command ("phir se bolo", "ek baar aur") whose own words are not the answer.
+  const cmd = nlu.commandOf(text, s.lang, P);
+  if (cmd && evaluate(q.answer, cmd.rest, s.lang, { question: q.q, policy: P }) === null) return replay(c, cmd.cmd === 'slower' ? 0.75 : undefined);
+
+  const dontKnow = nlu.isDontKnow(text, s.lang);
+  const verdict = dontKnow ? false : evaluate(q.answer, text, s.lang, { question: q.q, policy: P });
+
+  if (verdict === null) {
+    const switched = await newDoubtMidLesson(c, text, confidence);
+    if (switched) return switched;
+    return unclear(c, text);
+  }
+  if (!verdict) return miss(c, text, dontKnow);
+
+  s.lessonResults.push({ q: q.q, correct: true, attempts: s.attempts + 1 });
+  const praise = pick(L.msg.praise, s.qIndex + s.turns);
+  s.qIndex += 1;
+  s.attempts = 0;
+  s.unparsed = 0;
+  if (s.qIndex >= lessonLength(t, P)) return finishLesson(c, praise);
+  const next = t.questions[s.qIndex];
+  const harder = (next.level ?? 0) > (q.level ?? 0) ? L.msg.harder : L.msg.nextQuestion;
+  return respond(c, `${praise} ${harder} ${next.q}`, { heard: text, mood: 'excited', emoji: '✅' });
+}
+
+/** Cards for topics that sound alike, plus "something else" to ask again. */
+function offerChoices(c: Ctx, topics: Lesson[], say: string, heard: string | null, ai: Clarify['options'] = []): TurnOutput {
+  const { s, L } = c;
   s.state = 'disambiguate';
   s.candidates = topics;
   s.aiOptions = ai.length ? ai.map((o) => o.title) : undefined;
-  return respond(s, say, {
+  return respond(c, say, {
     heard,
     emoji: '🤔',
     cards: [
-      ...topics.map((t) => ({ label: t.title, sub: t.titleHi, emoji: t.emoji, value: 'topic:' + t.id })),
+      ...topics.map((t) => topicCard(s, t)),
       ...ai.map((o) => ({ label: o.title, sub: o.titleHi, emoji: o.emoji, value: 'ai:' + o.title })),
-      RETRY_CARD,
+      retryCard(L),
     ],
   });
 }
 
 /** The AI said the doubt could mean different topics: show its options. */
-function offerAiChoices(s: Session, c: Clarify, heard: string): TurnOutput {
+function offerAiChoices(c: Ctx, cl: Clarify, heard: string): TurnOutput {
+  const { s, L } = c;
   s.state = 'disambiguate';
   s.candidates = [];
   s.pending = heard;
-  s.aiOptions = c.options.map((o) => o.title);
-  const names = c.options.map((o) => o.title).join(' ya ');
-  return respond(s, `${names}? Kaunsa poochna chahte ho?`, {
+  s.aiOptions = cl.options.map((o) => o.title);
+  return respond(c, L.msg.whichOne(cl.options.map((o) => o.title)), {
     heard,
     emoji: '🤔',
-    cards: [...c.options.map((o) => ({ label: o.title, sub: o.titleHi, emoji: o.emoji, value: 'ai:' + o.title })), RETRY_CARD],
+    cards: [...cl.options.map((o) => ({ label: o.title, sub: o.titleHi, emoji: o.emoji, value: 'ai:' + o.title })), retryCard(L)],
   });
 }
 
-/** Build the AI lesson for a topic the child picked. */
-async function aiLessonFor(s: Session, title: string, deps: TurnDeps): Promise<TurnOutput> {
-  const reply = deps.makeLesson ? await deps.makeLesson(title.slice(0, 80), s.lang, { confidence: 1, chosen: true }).catch(() => null) : null;
-  if (reply && !('kind' in reply && reply.kind === 'clarify')) return startLesson(s, reply as Lesson, `Chalo, ${(reply as Lesson).title} samajhte hain. `);
-  s.unsure.push({ doubt: title, at: now(), reason: deps.makeLesson ? 'ai-failed' : 'not-in-offline-lessons' });
-  return askForDoubt(s, 'Abhi ye lesson nahi bana paya. ');
+/** An AI lesson for a doubt: start it when the doubt was heard clearly, else check first. */
+function aiLesson(c: Ctx, lesson: Lesson, heard: string, confidence: number): TurnOutput {
+  const { s, L, P } = c;
+  s.pending = heard;
+  if (confidence >= P.sureConfidence) return startLesson(c, lesson, L.msg.letsLearn(lesson.title));
+  s.state = 'confirm';
+  s.candidates = [lesson];
+  const restated = (lesson.restated || '').replace(/[\s?.!।]+$/u, '');
+  const say = restated && L.msg.confirmRestated ? L.msg.confirmRestated(restated) : L.msg.confirm(lesson.title);
+  return respond(c, say, { heard, emoji: lesson.emoji, cards: yesNoCards(L) });
 }
 
-const replay = (s: Session, rate?: number): TurnOutput => (s.last ? { ...s.last, ...(rate ? { rate } : {}) } : greet(s));
+/** Build the AI lesson for a topic the child picked. */
+async function aiLessonFor(c: Ctx, title: string, deps: TurnDeps): Promise<TurnOutput> {
+  const { s, L } = c;
+  const reply = deps.makeLesson ? await deps.makeLesson(truncate(title, 80), s.lang, { confidence: 1, chosen: true }).catch(() => null) : null;
+  if (reply && !('kind' in reply && reply.kind === 'clarify')) return startLesson(c, reply as Lesson, L.msg.letsLearn((reply as Lesson).title));
+  s.unsure.push({ doubt: title, at: now(), reason: deps.makeLesson ? 'ai-failed' : 'not-in-offline-lessons' });
+  return askForDoubt(c, L.msg.lessonFailed);
+}
+
+function replay(c: Ctx, rate?: number): TurnOutput {
+  return c.s.last ? { ...c.s.last, ...(rate ? { rate } : {}) } : greet(c);
+}
+
+/** A doubt in the ask / pick state. */
+async function handleDoubt(c: Ctx, text: string, confidence: number): Promise<TurnOutput> {
+  const { s, L, P, deps } = c;
+  const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
+  if (m.kind === 'one') {
+    s.heardFails = 0;
+    s.pending = text;
+    if (m.sure) return startLesson(c, m.topic, L.msg.letsLearn(m.topic.title));
+    // Heard clearly, has the topic word, but says something more without asking about the topic
+    // ("fraction ka addition"): the AI tutor knows what is meant better than the intro lesson.
+    if (m.exact && !m.cue && !m.short && confidence >= P.sureConfidence && deps.makeLesson) {
+      const reply = await deps.makeLesson(text, s.lang, { confidence }).catch(() => null);
+      if (reply && 'kind' in reply && reply.kind === 'clarify') return offerAiChoices(c, reply, text);
+      if (reply) return aiLesson(c, reply as Lesson, text, confidence);
+    }
+    return confirmTopic(c, m.topic, text);
+  }
+  if (m.kind === 'ambiguous') {
+    s.heardFails = 0;
+    s.pending = text;
+    return offerChoices(c, m.topics, L.msg.whichOne(m.topics.map((t) => t.title)), text);
+  }
+  // A clearly non-school ask ("movie dikhao"); "film projector kaise kaam karta hai" is a real doubt.
+  const d = nlu.tokens(text, s.lang);
+  const offTopic = getLocale(s.lang).lex.offTopic.some((w) => nlu.hasPhrase(d.join(' '), w, s.lang)) || getLocale('en').lex.offTopic.some((w) => nlu.hasPhrase(d.join(' '), w, s.lang));
+  if (offTopic && !nlu.hasQuestionCue(text, s.lang)) {
+    return respond(c, L.msg.offTopic, { heard: text, mood: 'playful', emoji: '😄' });
+  }
+  // Not in the offline lesson bank: the AI tutor plugin builds a lesson, or asks
+  // which topic was meant when the (possibly misheard) doubt could mean several.
+  const reply = deps.makeLesson ? await deps.makeLesson(text, s.lang, { confidence }).catch(() => null) : null;
+  if (reply && 'kind' in reply && reply.kind === 'clarify') return offerAiChoices(c, reply, text);
+  if (reply) return aiLesson(c, reply as Lesson, text, confidence);
+  s.unsure.push({ doubt: text, at: now(), reason: deps.makeLesson ? 'ai-failed' : 'not-in-offline-lessons' });
+  s.heardFails += 1;
+  if (s.heardFails >= P.failuresBeforePicker) { s.heardFails = 0; return showPicker(c, L.msg.notInLessons); }
+  return respond(c, L.msg.notUnderstood, { heard: text, emoji: '🤔' });
+}
+
+/** A child's first name, written in the script Saathi speaks (Hinglish is Roman: रिया -> Riya). */
+function nameInSpokenScript(name: string, lang: Lang): string {
+  const target = langSpec(lang).script;
+  const from = scriptOf(name);
+  if (target === 'Latn' && from !== 'Latn' && from !== 'other') {
+    const latin = toLatin(name);
+    if (/^[a-z]+$/.test(latin)) return latin[0].toUpperCase() + latin.slice(1);
+  }
+  return name;
+}
 
 /** One conversational turn. Mutates the session. */
 export async function turn(s: Session, input: TurnInput, deps: TurnDeps = {}): Promise<TurnOutput> {
+  const c: Ctx = { s, L: getLocale(s.lang), P: makePolicy(deps.policy), deps };
+  const { L, P } = c;
   s.turns += 1;
   switch (input.action) {
-    case 'start': return greet(s);
-    case 'repeat': return replay(s);
-    case 'slower': return replay(s, 0.75);
-    case 'new-doubt': return askForDoubt(s);
-    case 'silence': return respond(s, 'Koi baat nahi, aaram se bolo. Main sun raha hoon.', { mood: 'calm' });
+    case 'start': return greet(c);
+    case 'repeat': return replay(c);
+    case 'slower': return replay(c, 0.75);
+    case 'new-doubt': return askForDoubt(c);
+    case 'silence': return respond(c, L.msg.silence, { mood: 'calm' });
     default: break;
   }
 
-  const text = String(input.text || '').trim();
-  const confidence = typeof input.confidence === 'number' ? input.confidence : 1;
-  const card = input.card || null;
+  let card = input.card || null;
+  let text = String(input.text || '').trim();
+  // A missing confidence means "unknown", not "certain" (typed input sends 1).
+  let confidence = typeof input.confidence === 'number' ? input.confidence : P.unknownConfidence;
+  // An answer card is the child saying that answer.
+  if (card && card.startsWith('answer:')) { text = card.slice(7); confidence = 1; card = null; }
 
-  // Voice shortcuts work in every state.
-  if (!card && text && nlu.isSlowerRequest(text)) return replay(s, 0.75);
-  if (!card && text && nlu.isRepeatRequest(text)) return replay(s);
+  // Voice shortcuts, only when the whole utterance is the command. In a question the
+  // answer is checked first (handleAnswer), so "friction se slow hota hai" is an answer.
+  if (!card && text && s.state !== 'question') {
+    const cmd = nlu.commandOf(text, s.lang, P);
+    if (cmd) return replay(c, cmd.cmd === 'slower' ? 0.75 : undefined);
+  }
 
   // Too noisy or too little to work with.
-  if (!card && (!text || (confidence < LOW_CONFIDENCE && s.state !== 'name'))) {
+  if (!card && (!text || (confidence < P.lowConfidence && s.state !== 'name'))) {
     s.heardFails += 1;
-    if (s.heardFails >= 2 && (s.state === 'ask' || s.state === 'pick')) {
-      s.heardFails = 0;
-      return showPicker(s, 'Thoda shor lag raha hai.');
+    if (s.heardFails >= P.failuresBeforePicker) {
+      if (s.state === 'ask' || s.state === 'pick') { s.heardFails = 0; return showPicker(c, L.msg.noisyPicker); }
+      if (s.state === 'question') {
+        // Repeated noise in a question: show the answer cards now (or count a miss).
+        s.heardFails = 0;
+        s.unparsed = Math.max(s.unparsed || 0, P.unparsedBeforeCards - 1);
+        return unclear(c, text || null);
+      }
     }
-    return respond(s, 'Thoda shor hai, phir se bolo? Ho sake toh kisi shaant jagah se.', { heard: text || null, mood: 'calm', emoji: '🔇' });
+    return respond(c, L.msg.noisy, { heard: text || null, mood: 'calm', emoji: '🔇', cards: s.last?.state === s.state ? s.last.show.cards : [] });
   }
 
   switch (s.state) {
     case 'name': {
       // A child who skips the name and asks a doubt straight away: treat it as the doubt.
-      if (matchDoubt(text, TOPICS, confidence).kind !== 'none' || nlu.looksLikeQuestion(text)) {
+      // "mera naam Aayat hai" is a name even though आयत is also a topic word.
+      const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
+      if (nlu.looksLikeQuestion(text, s.lang) || (m.kind !== 'none' && !nlu.hasNameFiller(text, s.lang))) {
         s.state = 'ask';
-        return turn(s, { text, confidence }, deps);
+        return handleDoubt(c, text, confidence);
       }
-      const name = nlu.extractFirstName(text);
-      if (!name) return respond(s, 'Mujhe naam sunai nahi diya. Apna pehla naam bolo?', { heard: text });
-      s.name = name; // first name only, nothing else is stored about the child
-      return askForDoubt(s, `Achha ${name}! Milke khushi hui. `);
+      const name = nlu.extractFirstName(text, s.lang, P);
+      if (!name) return respond(c, L.msg.askName, { heard: text });
+      s.name = nameInSpokenScript(name, s.lang); // first name only, nothing else is stored about the child
+      return askForDoubt(c, L.msg.niceToMeet(s.name));
     }
 
     case 'ask':
     case 'pick': {
-      if (card === 'retry') return askForDoubt(s);
+      if (card === 'retry') return askForDoubt(c);
       if (card && card.startsWith('topic:')) {
-        const t = byId[card.slice(6)];
-        if (t) return startLesson(s, t);
+        const t = lessonFor(card.slice(6), s.lang);
+        if (t) return startLesson(c, t);
       }
-      if (card && card.startsWith('ai:')) return aiLessonFor(s, card.slice(3), deps);
-      const m = matchDoubt(text, TOPICS, confidence);
-      if (m.kind === 'one') {
-        s.heardFails = 0;
-        s.pending = text;
-        // Clear (exact topic word, heard with confidence, or typed): no need to ask.
-        if (m.sure) return startLesson(s, m.topic, `Chalo, ${m.topic.title} samajhte hain. `);
-        return confirmTopic(s, m.topic, text);
-      }
-      if (m.kind === 'ambiguous') {
-        s.heardFails = 0;
-        s.pending = text;
-        return offerChoices(s, m.topics, `${m.topics[0].title} ya ${m.topics[1].title}? Kaunsa poochna chahte ho?`, text);
-      }
-      const norm = nlu.normalize(text);
-      if (OFF_TOPIC.some((w) => nlu.hasPhrase(norm, w))) {
-        return respond(s, 'Ye toh school ka sawal nahi lagta! Chalo, maths ya science ka koi sawal poocho.', { heard: text, mood: 'playful', emoji: '😄' });
-      }
-      // Not in the offline lesson bank: the AI tutor plugin builds a lesson, or asks
-      // which topic was meant when the (possibly misheard) doubt could mean several.
-      const reply = deps.makeLesson ? await deps.makeLesson(text, s.lang, { confidence }).catch(() => null) : null;
-      if (reply && 'kind' in reply && reply.kind === 'clarify') return offerAiChoices(s, reply, text);
-      if (reply) {
-        const lesson = reply as Lesson;
-        s.pending = text;
-        if (confidence >= SURE_CONFIDENCE) return startLesson(s, lesson, `Chalo, ${lesson.title} samajhte hain. `);
-        s.state = 'confirm';
-        s.candidates = [lesson];
-        return respond(s, `Aap pooch rahe ho: ${(lesson.restated || lesson.title).replace(/[\s?.!।]+$/u, '')}, sahi?`, { heard: text, emoji: lesson.emoji, cards: YES_NO_CARDS });
-      }
-      s.unsure.push({ doubt: text, at: now(), reason: deps.makeLesson ? 'ai-failed' : 'not-in-offline-lessons' });
-      s.heardFails += 1;
-      if (s.heardFails >= 2) { s.heardFails = 0; return showPicker(s, 'Ye sawal abhi mere paas nahi hai.'); }
-      return respond(s, 'Hmm, ye sawal mujhe samajh nahi aaya. Ek baar aur, thoda alag tareeke se bolo?', { heard: text, emoji: '🤔' });
+      if (card && card.startsWith('ai:')) return aiLessonFor(c, card.slice(3), deps);
+      if (!text) return askForDoubt(c);
+      return handleDoubt(c, text, confidence);
     }
 
     case 'disambiguate': {
-      if (card === 'retry') return askForDoubt(s);
-      if (card && card.startsWith('ai:')) return aiLessonFor(s, card.slice(3), deps);
+      if (card === 'retry') return askForDoubt(c);
+      if (card && card.startsWith('ai:')) return aiLessonFor(c, card.slice(3), deps);
       let chosen: Lesson | undefined;
-      if (card && card.startsWith('topic:')) chosen = s.candidates.find((t) => 'topic:' + t.id === card) || byId[card.slice(6)];
+      if (card && card.startsWith('topic:')) chosen = s.candidates.find((t) => 'topic:' + t.id === card) || lessonFor(card.slice(6), s.lang);
       if (!chosen && text) {
-        const norm = nlu.normalize(text);
-        if (['kuch aur', 'कुछ और', 'something else', 'koi aur', 'dusra sawal'].some((w) => nlu.hasPhrase(norm, w)) || nlu.yesNo(text) === false) return askForDoubt(s);
-        const aiPick = (s.aiOptions || []).find((o) => nlu.hasPhrase(norm, o) || nlu.tokens(text).some((t) => t.length >= 5 && nlu.levenshtein(t, nlu.normalize(o)) <= 2));
-        if (aiPick) return aiLessonFor(s, aiPick, deps);
-        const m = s.candidates.length ? matchDoubt(text, s.candidates, 1) : { kind: 'none' as const };
+        if (nlu.isSomethingElse(text, s.lang) || nlu.yesNo(text, s.lang) === false) return askForDoubt(c);
+        const toks = nlu.tokens(text, s.lang);
+        const aiPick = (s.aiOptions || []).find((o) => nlu.hasPhrase(toks.join(' '), o, s.lang) || toks.some((t) => graphemes(t).length >= 5 && nlu.levenshtein(t, nlu.normalize(o, s.lang)) <= 2));
+        if (aiPick) return aiLessonFor(c, aiPick, deps);
+        const m = s.candidates.length ? matchDoubt(text, s.candidates, 1, { lang: s.lang, policy: P }) : { kind: 'none' as const };
         if (m.kind === 'one') chosen = m.topic;
         else {
-          const options = s.candidates.length ? s.candidates : [];
-          if (['pehla', 'pehle', 'पहला', 'पहले', 'first', 'ek'].some((w) => nlu.hasPhrase(norm, w))) chosen = options[0];
-          if (['doosra', 'dusra', 'दूसरा', 'second'].some((w) => nlu.hasPhrase(norm, w))) chosen = options[1];
+          // "the first one" counts over every card shown: offline topics, then AI options.
+          const i = nlu.ordinal(text, s.lang);
+          if (i !== null) {
+            if (i < s.candidates.length) chosen = s.candidates[i];
+            else { const ai = (s.aiOptions || [])[i - s.candidates.length]; if (ai) return aiLessonFor(c, ai, deps); }
+          }
         }
       }
-      if (!chosen) return respond(s, 'Card dabao, ya topic ka naam bolo.', { heard: text, cards: s.last ? s.last.show.cards : [] });
-      return startLesson(s, chosen);
+      if (!chosen) return respond(c, L.msg.chooseCard, { heard: text, cards: s.last ? s.last.show.cards : [] });
+      return startLesson(c, chosen);
     }
 
     case 'confirm': {
       let yes: boolean | null;
       if (card === 'yes') yes = true;
       else if (card === 'no') yes = false;
-      else yes = nlu.yesNo(text);
+      else yes = nlu.yesNo(text, s.lang);
       if (yes === null) {
         // Maybe the child just restated the doubt.
-        const m = matchDoubt(text, TOPICS, confidence);
-        if (m.kind === 'one' && m.topic !== s.candidates[0]) return confirmTopic(s, m.topic, text);
-        return respond(s, 'Haan ya nahi bolo, ya neeche button dabao.', { heard: text, cards: YES_NO_CARDS });
+        const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
+        if (m.kind === 'one' && m.topic.id !== s.candidates[0]?.id) return m.sure ? startLesson(c, m.topic, L.msg.letsLearn(m.topic.title)) : confirmTopic(c, m.topic, text);
+        return respond(c, L.msg.sayYesNo, { heard: text, cards: yesNoCards(L) });
       }
-      if (yes) return startLesson(s, s.candidates[0]);
-      // "Nahi": offer topics that sound like what was heard, worked out from the words.
+      if (yes) return startLesson(c, s.candidates[0]);
+      // "No": offer topics that sound like what was heard, worked out from the words.
       const rejected = s.candidates[0];
-      const alike = similarTopics(s.pending || '', TOPICS, rejected ? [rejected.id] : []);
+      const alike = similarTopics(s.pending || '', lessonsFor(s.lang), rejected ? [rejected.id] : [], 3, s.lang);
       // With an AI tutor, also ask what the child may really have said (the recogniser may have misheard).
       let ai: Clarify['options'] = [];
       if (deps.makeLesson && s.pending && rejected) {
         const reply = await deps.makeLesson(s.pending, s.lang, { confidence: 0.3, notAbout: rejected.title }).catch(() => null);
         if (reply && 'kind' in reply && reply.kind === 'clarify') {
           // Drop what's already shown and near-copies of the rejected topic ("Fractions").
-          const taken = [rejected.title, ...alike.map((t) => t.title)].map((x) => nlu.normalize(x));
-          const same = (a: string, b: string) => a === b || a === b + 's' || b === a + 's' || a === b + 'es' || b === a + 'es' || nlu.levenshtein(a, b) <= 1;
-          ai = reply.options.filter((o) => !taken.some((t) => same(nlu.normalize(o.title), t))).slice(0, 3);
+          const taken = [rejected.title, ...alike.map((t) => t.title)];
+          ai = reply.options.filter((o) => !taken.some((t) => sameTitle(o.title, t, s.lang))).slice(0, 3);
         }
       }
       if (alike.length || ai.length) {
-        const names = [...alike.map((t) => t.title), ...ai.map((o) => o.title)].join(' ya ');
-        return offerChoices(s, alike, `Achha. Kya tum ${names} poochna chahte the? Ya kuch aur?`, s.pending, ai);
+        return offerChoices(c, alike, L.msg.didYouMean([...alike.map((t) => t.title), ...ai.map((o) => o.title)]), s.pending, ai);
       }
       s.heardFails += 1;
-      if (s.heardFails >= 2) { s.heardFails = 0; return showPicker(s, 'Lagta hai main theek se sun nahi pa raha.'); }
-      return askForDoubt(s, 'Sorry, main galat samjha. ');
+      if (s.heardFails >= P.failuresBeforePicker) { s.heardFails = 0; return showPicker(c, L.msg.cantHear); }
+      return askForDoubt(c, L.msg.sorryMisheard);
     }
 
     case 'question':
-      return handleAnswer(s, text);
+      if (card) return respond(c, `${L.msg.answerCards}`, { cards: s.last?.show.cards || [] });
+      return handleAnswer(c, text, confidence);
 
     default:
-      return askForDoubt(s);
+      return askForDoubt(c);
   }
 }

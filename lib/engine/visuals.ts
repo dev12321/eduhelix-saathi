@@ -16,12 +16,16 @@ export type Visual =
 
 export const VISUAL_KINDS = ['fraction', 'percent', 'area', 'share', 'number-line', 'flow', 'slide', 'custom'] as const;
 
+import { truncate } from './text';
+import type { Answer } from './types';
+
 type Obj = Record<string, unknown>;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const int = (x: number, lo: number, hi: number) => clamp(Math.round(x), lo, hi);
+// Cut by graphemes, so an Indic letter never loses its vowel sign or virama.
 const text = (x: unknown, max: number, fallback = ''): string =>
-  typeof x === 'string' ? x.replace(/[<>{}]/g, '').trim().slice(0, max) || fallback : fallback;
+  typeof x === 'string' ? truncate(x.replace(/[<>{}]/g, '').trim(), max) || fallback : fallback;
 const emoji = (x: unknown, fallback: string): string => {
   const s = typeof x === 'string' ? x.trim() : '';
   return s && [...s].length <= 4 && !/[<>{}a-z0-9]/i.test(s) ? s : fallback;
@@ -76,6 +80,40 @@ export function parseVisual(v: unknown): Visual | null {
     default:
       return null;
   }
+}
+
+/** Drawing limits parseVisual clamps to. */
+export const VISUAL_LIMITS = { fractionParts: 12, areaSide: 10, shareTotal: 24, shareGroups: 12 } as const;
+
+/**
+ * Why a visual would be drawn wrong, or null if it is fine: a number outside the
+ * drawing limits (parseVisual would clamp it, e.g. a 12x5 room drawn 10x5), or a
+ * picture that does not match the question's answer. Lessons drop such visuals
+ * rather than show a wrong picture.
+ */
+export function checkVisual(v: unknown, answer?: Answer): string | null {
+  if (!v || typeof v !== 'object') return 'not a visual';
+  const x = v as Obj;
+  const over = (name: string, val: unknown, lo: number, hi: number) =>
+    isNum(val) && (val < lo || val > hi) ? `${name} ${val} is outside ${lo}-${hi}` : null;
+  let why: string | null = null;
+  switch (x.kind) {
+    case 'fraction': why = over('parts', x.parts, 1, VISUAL_LIMITS.fractionParts) || (isNum(x.parts) ? over('shaded', x.shaded, 0, x.parts) : null); break;
+    case 'percent': why = over('shaded', x.shaded, 0, 100); break;
+    case 'area': why = over('w', x.w, 1, VISUAL_LIMITS.areaSide) || over('h', x.h, 1, VISUAL_LIMITS.areaSide); break;
+    case 'share': why = over('total', x.total, 1, VISUAL_LIMITS.shareTotal) || over('groups', x.groups, 1, VISUAL_LIMITS.shareGroups); break;
+    case 'number-line':
+      if (isNum(x.min) && isNum(x.max) && Array.isArray(x.marks)) {
+        const bad = (x.marks as Obj[]).find((m) => m && isNum(m.value) && ((m.value as number) < (x.min as number) || (m.value as number) > (x.max as number)));
+        if (bad) why = `mark ${bad.value} is outside ${x.min}-${x.max}`;
+      }
+      break;
+    default: break;
+  }
+  if (why || !parseVisual(v)) return why || 'not a valid visual';
+  if (answer?.kind === 'number' && x.kind === 'area' && (x.w as number) * (x.h as number) !== answer.value) return `area ${x.w}x${x.h} does not match the answer ${answer.value}`;
+  if (answer?.kind === 'fraction' && x.kind === 'fraction' && (x.shaded as number) * answer.d !== answer.n * (x.parts as number)) return `fraction ${x.shaded}/${x.parts} does not match the answer ${answer.n}/${answer.d}`;
+  return null;
 }
 
 /** Describes the visual kinds for the LLM prompt. */

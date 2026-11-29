@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
-    env: { DATA_DIR: path.join(os.tmpdir(), 'saathi-test-data') },
+    // A fresh folder per run: the database (progress, simulation library) never leaks between runs.
+    env: { DATA_DIR: path.join(os.tmpdir(), `saathi-test-${process.pid}-${Date.now()}`) },
   },
 });

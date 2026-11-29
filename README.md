@@ -66,6 +66,8 @@ recap + ⭐ → next doubt
 
 Each language is one file in `lib/locales/` (spoken lines, word lists, number words, lesson text, interface text, demo lines) and one entry in `lib/lang/registry.ts`. `tests/locales.test.ts` runs every language's demos through the real tutor, so a new language must work before it ships.
 
+**Progress and a growing simulation library.** Progress (first names, lessons, stars, doubts for teachers) is saved in a SQLite database (`DATA_DIR/saathi.db`, Node's built-in `node:sqlite`, no extra packages). Every AI-drawn simulation is saved too, per language, and reused when a later lesson asks for the same thing, even worded differently. The first time a topic is drawn takes a minute or more; after that it is instant, and it even works without an AI key. `GET /api/simulations` lists the library.
+
 **Parents & teachers** (`/parent`): a summary you can play aloud, strengths, weak spots, lesson history, and the doubts Saathi couldn't answer, for the teacher to review.
 
 ## Tech

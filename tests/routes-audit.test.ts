@@ -89,6 +89,8 @@ describe('/api/visual cache', () => {
     expect(hit).toMatchObject({ html: SNIP, provider: 'anthropic' });
     await post({ ...base, explain: 'one', lang: 'ta' });
     expect(f).toHaveBeenCalledTimes(2);
-    expect((await post({ ...base, explain: 'one' }, {})).status).toBe(503);
+    // Changed with the simulation library: an already-drawn simulation is served even without a key.
+    expect((await post({ ...base, explain: 'one' }, {})).status).toBe(200);
+    expect((await post({ ...base, idea: 'an idea never drawn before' }, {})).status).toBe(503);
   });
 });

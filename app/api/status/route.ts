@@ -3,6 +3,7 @@ import { describeProviders } from '@/lib/plugins/registry';
 import { TOPICS } from '@/lib/engine/knowledge';
 import { isLang, LANG_CODES } from '@/lib/lang/registry';
 import { json } from '@/lib/server/run-plugin';
+import { countSimulations } from '@/lib/server/simulations';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,5 +16,10 @@ export async function GET(req: Request) {
     capabilities: describeProviders(req.headers, process.env, isLang(lang) ? lang : undefined),
     topics: TOPICS.map((t) => ({ id: t.id, title: t.title, titleHi: t.titleHi, emoji: t.emoji, subject: t.subject })),
     languages: LANG_CODES,
+    library: { simulations: safeCount() },
   });
+}
+
+function safeCount(): number {
+  try { return countSimulations(); } catch { return 0; }
 }

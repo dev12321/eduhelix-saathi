@@ -8,6 +8,7 @@ import { resolve } from '@/lib/plugins/registry';
 import { failure, json } from '@/lib/server/run-plugin';
 import { rateLimited } from '@/lib/server/rate-limit';
 import { visualJob, visualJobById, type VisualJob } from '@/lib/server/visual-jobs';
+import { findSimulation } from '@/lib/server/simulations';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,11 @@ export async function POST(req: Request) {
   const explain = typeof body.explain === 'string' ? body.explain.slice(0, 600) : '';
   const lang = body.lang ?? DEFAULT_LANG;
   if (!isLang(lang)) return json({ error: 'unsupported-lang' }, 400);
+
+  // From the library: instant, and works even without an AI key (it is already drawn).
+  let saved = null;
+  try { saved = findSimulation({ lang, title, idea }); } catch (err) { console.warn('[library] lookup failed:', (err as Error).message); }
+  if (saved) return json({ html: saved.html, provider: saved.provider, library: true });
 
   const job = visualJob(req.headers, idea, { title, explain }, lang);
   if (!job) {

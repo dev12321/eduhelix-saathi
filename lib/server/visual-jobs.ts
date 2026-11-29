@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import type { Lang } from '@/lib/engine/types';
 import { resolve } from '@/lib/plugins/registry';
 import { runPlugin, type PluginRun } from './run-plugin';
+import { findSimulation, saveSimulation } from './simulations';
 
 export interface VisualJob {
   id: string;
@@ -44,9 +45,20 @@ export function visualJob(headers: Headers, idea: string, ctx: { title?: string;
   const existing = byKey.get(key);
   if (existing && existing.status !== 'failed' && now - existing.at <= TTL_MS) return existing;
   const job: VisualJob = { id: crypto.randomUUID(), status: 'pending', html: null, run: null, at: now, done: Promise.resolve() };
-  job.done = runPlugin('llm', headers, (p, c) => p.makeVisual(idea, ctx, lang, c), { lang })
-    .then((run) => { job.run = run; job.html = run.value; job.status = run.value ? 'done' : 'failed'; })
-    .catch(() => { job.status = 'failed'; });
+  // Already in the library: nothing to draw.
+  const saved = safeFind({ lang, title: ctx.title || '', idea });
+  if (saved) {
+    job.status = 'done';
+    job.html = saved.html;
+    job.run = { value: saved.html, provider: (saved.provider as PluginRun<string>['provider']) ?? null, state: null };
+  } else {
+    job.done = runPlugin('llm', headers, (p, c) => p.makeVisual(idea, ctx, lang, c), { lang })
+      .then((run) => {
+        job.run = run; job.html = run.value; job.status = run.value ? 'done' : 'failed';
+        if (run.value) safeSave({ lang, title: ctx.title || '', idea, html: run.value, provider: run.provider });
+      })
+      .catch(() => { job.status = 'failed'; });
+  }
   byKey.set(key, job);
   byId.set(job.id, job);
   prune(now);
@@ -54,3 +66,11 @@ export function visualJob(headers: Headers, idea: string, ctx: { title?: string;
 }
 
 export const visualJobById = (id: string): VisualJob | undefined => byId.get(id);
+
+// The library must never break drawing: a database problem only means no reuse.
+function safeFind(q: { lang: string; title: string; idea: string }) {
+  try { return findSimulation(q, { count: false }); } catch (err) { console.warn('[library] lookup failed:', (err as Error).message); return null; }
+}
+function safeSave(s: { lang: string; title: string; idea: string; html: string; provider: string | null }) {
+  try { saveSimulation(s); } catch (err) { console.warn('[library] save failed:', (err as Error).message); }
+}

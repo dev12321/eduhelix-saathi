@@ -1,39 +1,56 @@
-// Session store: in memory, mirrored to a JSON file so the parent page survives
-// restarts. Only the child's first name and lesson results are kept.
+// Progress store: every session (first name, language, lessons, stars, doubts for
+// the teacher) is saved in the database (lib/server/db.ts). An old
+// DATA_DIR/sessions.json from before the database is imported once.
 import fs from 'node:fs';
 import path from 'node:path';
+import { dataDir, db } from '@/lib/server/db';
 import type { Session } from './types';
 
-const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
-const FILE = path.join(DATA_DIR, 'sessions.json');
+const imported = new Set<string>();
 
-// Survive Next.js dev hot reloads by keeping the map on globalThis.
-const g = globalThis as unknown as { __saathiSessions?: Map<string, Session>; __saathiSaveTimer?: NodeJS.Timeout };
-const sessions: Map<string, Session> = g.__saathiSessions ?? (g.__saathiSessions = load());
-
-function load(): Map<string, Session> {
-  const map = new Map<string, Session>();
+/** One-time import of the pre-database JSON file (renamed afterwards, never deleted). */
+function importLegacy(): void {
+  const dir = dataDir();
+  if (imported.has(dir)) return;
+  imported.add(dir);
+  const file = path.join(dir, 'sessions.json');
+  if (!fs.existsSync(file)) return;
   try {
-    const list = JSON.parse(fs.readFileSync(FILE, 'utf8')) as Session[];
-    for (const s of list) map.set(s.id, { ...s, demo: s.demo ?? false });
-  } catch { /* first run or unreadable file: start empty */ }
-  return map;
+    const list = JSON.parse(fs.readFileSync(file, 'utf8')) as Session[];
+    for (const s of list) if (s && s.id) write({ ...s, demo: s.demo ?? false, lessons: s.lessons ?? [], unsure: s.unsure ?? [] } as Session, true);
+    fs.renameSync(file, file + '.imported');
+  } catch (err) {
+    console.warn('[store] could not import sessions.json:', (err as Error).message);
+  }
 }
 
-function save() {
-  clearTimeout(g.__saathiSaveTimer);
-  g.__saathiSaveTimer = setTimeout(() => {
-    try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      const list = [...sessions.values()].slice(-500);
-      fs.writeFileSync(FILE + '.tmp', JSON.stringify(list));
-      fs.renameSync(FILE + '.tmp', FILE);
-    } catch (err) {
-      console.warn('[store] could not save:', (err as Error).message);
-    }
-  }, 300);
+function write(s: Session, keepExisting = false): void {
+  const sql = keepExisting
+    ? 'INSERT OR IGNORE INTO sessions (id, name, lang, demo, data, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+    : `INSERT INTO sessions (id, name, lang, demo, data, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET name = excluded.name, lang = excluded.lang, demo = excluded.demo, data = excluded.data, updated_at = excluded.updated_at`;
+  db().prepare(sql).run(s.id, s.name ?? null, s.lang ?? null, s.demo ? 1 : 0, JSON.stringify(s), s.updatedAt || new Date().toISOString());
 }
 
-export const getSession = (id: string): Session | undefined => sessions.get(id);
-export const putSession = (s: Session): void => { sessions.set(s.id, s); save(); };
-export const allSessions = (): Session[] => [...sessions.values()];
+const parse = (row: { data: string } | undefined): Session | undefined => {
+  if (!row) return undefined;
+  const s = JSON.parse(row.data) as Session;
+  return { ...s, demo: s.demo ?? false };
+};
+
+export function getSession(id: string): Session | undefined {
+  importLegacy();
+  return parse(db().prepare('SELECT data FROM sessions WHERE id = ?').get(id) as { data: string } | undefined);
+}
+
+export function putSession(s: Session): void {
+  importLegacy();
+  write(s);
+}
+
+/** Recent sessions (the parent page groups them by child). */
+export function allSessions(limit = 5000): Session[] {
+  importLegacy();
+  const rows = db().prepare('SELECT data FROM sessions ORDER BY updated_at DESC LIMIT ?').all(limit) as { data: string }[];
+  return rows.map((r) => parse(r) as Session).reverse();
+}

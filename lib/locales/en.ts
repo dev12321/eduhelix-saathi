@@ -50,6 +50,7 @@ export const en: Locale = {
     },
   },
   lex: {
+    negationPosition: 'before', // "not hot": the negation comes before the word
     yes: ['yes', 'yeah', 'yep', 'ya', 'yaa', 'yes sir', 'haan', 'haa', 'han', 'ok', 'okay', 'correct', 'right', 'sure', 'of course'],
     no: ['no', 'nope', 'nah', 'not', 'nahi', 'nahin', 'wrong'],
     negation: ['not', 'no', 'never', 'nahi', "isn't", 'isnt', "doesn't", 'doesnt', "don't"],

@@ -12,7 +12,7 @@ export type Visual =
   | { kind: 'flow'; steps: { emoji: string; label: string }[] }
   | { kind: 'slide'; surfaces: { label: string; emoji: string; friction: number }[] }
   /** Anything else: Claude draws an interactive diagram on the fly from this idea. */
-  | { kind: 'custom'; idea: string };
+  | { kind: 'custom'; idea: string; caption?: string };
 
 export const VISUAL_KINDS = ['fraction', 'percent', 'area', 'share', 'number-line', 'flow', 'slide', 'custom'] as const;
 
@@ -74,8 +74,11 @@ export function parseVisual(v: unknown): Visual | null {
       return surfaces.length >= 2 ? { kind: 'slide', surfaces } : null;
     }
     case 'custom': {
-      const idea = text(x.idea, 200);
-      return idea ? { kind: 'custom', idea } : null;
+      // idea: the drawing instruction for the diagram model (may be English, never shown);
+      // caption: one short line for the child, in the lesson's language.
+      const idea = text(x.idea, 400);
+      const caption = text(x.caption, 140);
+      return idea ? { kind: 'custom', idea, ...(caption ? { caption } : {}) } : null;
     }
     default:
       return null;
@@ -125,5 +128,5 @@ export const VISUAL_PROMPT = `"visual": ONE picture that makes the idea visible,
  {"kind":"number-line","min":A,"max":B,"marks":[{"value":X,"label":"short"}]} |
  {"kind":"flow","steps":[{"emoji":"☀️","label":"2-3 words"}, ... 2 to 5 steps]} (a process or cause and effect) |
  {"kind":"slide","surfaces":[{"label":"ice","emoji":"🧊","friction":0.1}, ... 2 to 4]} (motion and friction) |
- {"kind":"custom","idea":"one sentence describing an interactive diagram to draw"} ONLY when none of the above fits (e.g. a magnet and iron filings with a distance slider, the water cycle, a lever).
+ {"kind":"custom","idea":"one sentence in English describing an interactive diagram to draw","caption":"one short sentence for the child about what to try, in the SAME language and script as the lesson"} ONLY when none of the above fits (e.g. a magnet and iron filings with a distance slider, the water cycle, a lever).
 Each question may also have its own "visual" in the same format.`;

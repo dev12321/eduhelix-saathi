@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/engine/types';
 import type { Visual } from '@/lib/engine/visuals';
 import { toHeaders, type ByokSettings } from '@/lib/client/keys';
+import { customCaption } from './caption';
 import { buildSandboxDoc, diagramHeight } from '@/lib/client/sandbox';
 import { LANGUAGES } from '@/lib/lang/registry';
 import type { UiStrings } from '@/lib/client/i18n';
@@ -322,12 +323,12 @@ function Custom({ v, context }: { v: Extract<Visual, { kind: 'custom' }>; contex
   return (
     <>
       {doc ? (
-        <iframe ref={frame} className="visual-frame" title={t.diagramTitle(v.idea)} sandbox="allow-scripts" srcDoc={doc} referrerPolicy="no-referrer" loading="lazy"
+        <iframe ref={frame} className="visual-frame" title={t.diagramTitle(customCaption(v) || t.drawing)} sandbox="allow-scripts" srcDoc={doc} referrerPolicy="no-referrer" loading="lazy"
           style={height ? { height, aspectRatio: 'auto' } : undefined} />
       ) : (
         <div className="visual-drawing" role="status"><span aria-hidden="true">✏️</span> {t.drawing}</div>
       )}
-      <figcaption><span>{v.idea}</span></figcaption>
+      {customCaption(v) ? <figcaption><span>{customCaption(v)}</span></figcaption> : null}
     </>
   );
 }

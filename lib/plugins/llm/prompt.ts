@@ -107,7 +107,7 @@ Rules:
 - Must be interactive: a slider, buttons or tappable parts that change the drawing, with a one-line live caption.
 - Fits 320x220 CSS px, scales with viewBox, readable on a phone. Big touch targets.
 - Use the CSS variables --ink (lines and text), --accent (highlights), --paper (background). Font: inherit.
-- Labels short, in LANGUAGE, written in SCRIPT. Numbers as digits.
+- ALL visible text (labels, the live caption, button text) in LANGUAGE, written in SCRIPT. A technical term may follow in brackets in English only after the everyday word (Hinglish: "Aane wali kiran (incident ray)", "Darpan (mirror)"). Labels short. Numbers as digits.
 - Never touch window.parent, top, opener, location, cookies, storage or the network. Under 12 KB.`;
 
 export function visualSystemPrompt(lang: Lang): string {

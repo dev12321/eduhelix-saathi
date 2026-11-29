@@ -143,6 +143,7 @@ body {
 .wave { position: absolute; inset: -1.25rem; width: calc(100% + 2.5rem); height: calc(100% + 2.5rem); pointer-events: none; }
 .mic {
   position: relative; width: 6.75rem; height: 6.75rem; border-radius: 50%;
+  display: grid; place-items: center; padding: 0; /* centre the block-level icon */
   border: 0; background: var(--haldi); color: var(--ink-on-haldi); cursor: pointer;
   box-shadow: 0 6px 0 var(--haldi-deep), 0 0 0 6px color-mix(in srgb, var(--haldi) 25%, transparent);
   transition: transform .15s ease, box-shadow .15s ease, background-color .2s ease;

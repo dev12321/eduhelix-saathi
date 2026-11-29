@@ -14,7 +14,8 @@ const SNIPPET = '<svg viewBox="0 0 200 100"><circle id="c" cx="50" cy="50" r="20
 describe('custom visual spec', () => {
   test('custom kind keeps a short idea', () => {
     expect(parseVisual({ kind: 'custom', idea: 'magnet pulling iron filings with a distance slider' })).toEqual({ kind: 'custom', idea: 'magnet pulling iron filings with a distance slider' });
-    expect((parseVisual({ kind: 'custom', idea: 'x'.repeat(500) }) as { idea: string }).idea.length).toBeLessThanOrEqual(200);
+    // The instruction may be longer now (it is never shown); the child sees a separate short caption.
+    expect((parseVisual({ kind: 'custom', idea: 'x'.repeat(500) }) as { idea: string }).idea.length).toBeLessThanOrEqual(400);
     expect(parseVisual({ kind: 'custom', idea: '' })).toBeNull();
   });
 });

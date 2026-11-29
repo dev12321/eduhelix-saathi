@@ -7,7 +7,7 @@ import { DEFAULT_LANG, isLang } from '@/lib/lang/registry';
 import { resolve } from '@/lib/plugins/registry';
 import { failure, json } from '@/lib/server/run-plugin';
 import { rateLimited } from '@/lib/server/rate-limit';
-import { visualJob, visualJobById, type VisualJob } from '@/lib/server/visual-jobs';
+import { normalizeIdea, visualJob, visualJobById, type VisualJob } from '@/lib/server/visual-jobs';
 import { findSimulation } from '@/lib/server/simulations';
 
 export const runtime = 'nodejs';
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   let body: { idea?: unknown; title?: unknown; explain?: unknown; lang?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'invalid-json' }, 400); }
-  const idea = typeof body.idea === 'string' ? body.idea.trim().slice(0, 400) : '';
+  const idea = typeof body.idea === 'string' ? normalizeIdea(body.idea) : '';
   if (!idea) return json({ error: 'missing-idea' }, 400);
   const title = typeof body.title === 'string' ? body.title.slice(0, 80) : '';
   const explain = typeof body.explain === 'string' ? body.explain.slice(0, 600) : '';

@@ -39,6 +39,7 @@ function prune(now: number) {
  * browser's request share one drawing.
  */
 export function visualJob(headers: Headers, idea: string, ctx: { title?: string; explain?: string }, lang: Lang, now = Date.now()): VisualJob | null {
+  idea = normalizeIdea(idea); // one form for every caller, so they share the job and the library row
   const r = resolve('llm', headers, process.env, lang);
   if (!r.plugin) return null;
   const key = JSON.stringify([r.plugin.id, lang, idea]);
@@ -66,6 +67,9 @@ export function visualJob(headers: Headers, idea: string, ctx: { title?: string;
 }
 
 export const visualJobById = (id: string): VisualJob | undefined => byId.get(id);
+
+/** The drawing instruction as stored and keyed everywhere: trimmed, at most 400 characters. */
+export const normalizeIdea = (idea: string): string => String(idea).trim().slice(0, 400);
 
 // The library must never break drawing: a database problem only means no reuse.
 function safeFind(q: { lang: string; title: string; idea: string }) {

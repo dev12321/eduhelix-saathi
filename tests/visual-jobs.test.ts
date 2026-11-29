@@ -91,3 +91,17 @@ describe('the browser waits for a pending drawing', () => {
     expect(await api.visual({ idea: 'x', lang: 'hi' }, { keys: {}, choice: {}, remember: false }, { pollMs: 5, maxMs: 40 })).toBeNull();
   });
 });
+
+test('a long instruction (over 400 characters) is still one shared drawing for the lesson and the browser', async () => {
+  const { vi } = await import('vitest');
+  vi.stubEnv('VISUAL_WAIT_MS', '2000');
+  const c = { n: 0 };
+  vi.stubGlobal('fetch', vi.fn(async () => { c.n += 1; await new Promise((r) => setTimeout(r, 30)); return new Response(JSON.stringify({ content: [{ type: 'text', text: SNIPPET }], stop_reason: 'end_turn' }), { status: 200 }); }));
+  const { visualJob } = await import('@/lib/server/visual-jobs');
+  const { POST } = await import('@/app/api/visual/route');
+  const idea = 'L'.repeat(380) + ' plant sun water roots leaves bubbles slider ' + Math.random();
+  visualJob(new Headers(H), idea, { title: 'Photosynthesis' }, 'hi'); // the lesson's early start (full text)
+  const res = await POST(new Request('http://x/api/visual', { method: 'POST', headers: H, body: JSON.stringify({ idea, title: 'Photosynthesis', lang: 'hi' }) }));
+  expect(res.status).toBe(200);
+  expect(c.n).toBe(1);
+});

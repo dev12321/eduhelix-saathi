@@ -9,6 +9,7 @@
 import type { LangCode } from '@/lib/lang/registry';
 import type { NumberWords } from '@/lib/locales/types';
 import { langData } from './lang';
+import { graphemes } from './text';
 
 export type Quantity =
   | { type: 'number'; value: number; index: number }
@@ -25,7 +26,9 @@ type Tag =
   | { t: 'point' }
   | { t: 'plusHalf' };
 
-interface Grammar { table: Map<string, Tag>; maxLen: number }
+interface Grammar { table: Map<string, Tag>; maxLen: number; suffixes: string[] }
+/** Token standing for an out-of marker split off a number ("நான்கில்" = நான்கு + OUTOF). */
+const OUTOF_MARK = '\u0001of';
 const grammars = new Map<string, Grammar>();
 
 function grammar(lang: LangCode | undefined): Grammar {
@@ -58,19 +61,61 @@ function grammar(lang: LangCode | undefined): Grammar {
   for (const num of sources) for (const [w, v] of Object.entries(num.words)) add(w, { t: 'n', v, word: true });
   for (const num of sources) for (const [w, v] of Object.entries(num.ambiguous || {})) add(w, { t: 'amb', v });
   add('/', { t: 'join' });
-  g = { table, maxLen };
+  table.set(OUTOF_MARK, { t: 'outof' });
+  // Out-of markers children fuse onto the number ("నాలుగులో", "4ರಲ್ಲಿ", "100ல"): every one-word
+  // outOf entry plus the locale's optional outOfSuffixes, longest first.
+  const suffixes = [...new Set(sources.flatMap((num) => [...num.outOf, ...(num.outOfSuffixes || [])]).map((w) => d.norm(w)).filter((w) => w && !w.includes(' ')))]
+    .sort((a, b) => b.length - a.length);
+  g = { table, maxLen, suffixes };
   grammars.set(d.code, g);
   return g;
 }
 
 interface Lexeme { tag: Tag; start: number; end: number }
 
+/** "నాలుగులో" -> "నాలుగు" + OUTOF when the part before a known out-of suffix is a number. */
+function splitSuffixes(toks: string[], g: Grammar): string[] {
+  if (!g.suffixes.length) return toks;
+  const out: string[] = [];
+  for (const t of toks) {
+    const known = g.table.get(t);
+    // A known word is split only when it is a number with the suffix on it ("நான்கில்" listed as 4).
+    if ((known && known.t !== 'n') || /^\d+(\.\d+)?$/.test(t)) { out.push(t); continue; }
+    let split: string | null = null;
+    for (const suf of g.suffixes) {
+      if (t.length <= suf.length || !t.endsWith(suf)) continue;
+      const stem = numberStem(t.slice(0, -suf.length), g);
+      if (!stem) continue;
+      const v = /^\d/.test(stem) ? Number(stem) : (g.table.get(stem) as { v: number }).v;
+      if (!known || (known.t === 'n' && known.v === v)) { split = stem; break; }
+    }
+    if (split) out.push(split, OUTOF_MARK);
+    else out.push(t);
+  }
+  return out;
+}
+
+/** The number word a stem stands for: digits, a number word, or a number word whose last letter changed before the suffix (நான்கு -> நான்கி-ல்). */
+function numberStem(stem: string, g: Grammar): string | null {
+  if (/^\d+(\.\d+)?$/.test(stem)) return stem;
+  const tag = g.table.get(stem);
+  if (tag && (tag.t === 'n' || tag.t === 'amb')) return stem;
+  const gs = graphemes(stem);
+  if (gs.length < 2) return null;
+  for (const [w, tg] of g.table) {
+    if (tg.t !== 'n' || w.includes(' ')) continue;
+    const gw = graphemes(w);
+    if (gw.length === gs.length && gw.slice(0, -1).every((x, i) => x === gs[i]) && gw[gw.length - 1] !== gs[gs.length - 1]) return w;
+  }
+  return null;
+}
+
 const isNumeric = (t: Tag) => t.t !== 'amb';
 
 /** Numbers and fractions in a transcript, in spoken order. */
 export function extractQuantities(text: string, lang?: LangCode): Quantity[] {
   const g = grammar(lang);
-  const toks = langData(lang).toks(text);
+  const toks = splitSuffixes(langData(lang).toks(text), g);
 
   // 1. Lexemes: longest phrase first; digits ("10", "2.5") are numbers.
   const lex: Lexeme[] = [];
@@ -85,8 +130,12 @@ export function extractQuantities(text: string, lang?: LangCode): Quantity[] {
   }
 
   // 2. Ambiguous words are numbers only next to a definite number word (or when said alone).
+  //    Half / quarter words are fractions only when a number is said too, or as a short answer
+  //    on their own (Tamil கால் is also "leg").
+  const definite = lex.some((l) => l.tag.t === 'n' || l.tag.t === 'val' || l.tag.t === 'mul');
   const resolved: Lexeme[] = [];
   lex.forEach((l, k) => {
+    if (l.tag.t === 'frac' && !definite && toks.length > 2) return;
     if (l.tag.t !== 'amb') { resolved.push(l); return; }
     const prev = lex[k - 1], next = lex[k + 1];
     const near = (prev && prev.end === l.start - 1 && isNumeric(prev.tag)) || (next && next.start === l.end + 1 && isNumeric(next.tag));

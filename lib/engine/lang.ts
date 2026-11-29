@@ -7,7 +7,7 @@ import { DEFAULT_LANG, isLang, type LangCode } from '@/lib/lang/registry';
 import { normalize, tokens, type Fold } from './text';
 
 type LexKey = Exclude<keyof Lexicon, 'negationPosition'>;
-const LEX_KEYS: LexKey[] = ['yes', 'no', 'negation', 'dontKnow', 'repeat', 'slower', 'somethingElse', 'first', 'second', 'third', 'questionWords', 'nameFillers', 'offTopic', 'notTopic'];
+const LEX_KEYS: LexKey[] = ['yes', 'no', 'negation', 'dontKnow', 'repeat', 'slower', 'somethingElse', 'first', 'second', 'third', 'questionWords', 'nameFillers', 'offTopic', 'notTopic', 'nameSuffixes'];
 
 /** A word list ready for matching: each entry as its normalised tokens, longest first. */
 export type Phrases = string[][];
@@ -52,7 +52,7 @@ export function langData(lang: LangCode | undefined): LangData {
   const lex = {} as Record<LexKey, Phrases>;
   const words = {} as Record<LexKey, Set<string>>;
   for (const k of LEX_KEYS) {
-    lex[k] = phrases(uniq([...(L.lex[k] || []), ...(en === L ? [] : en.lex[k] || [])]));
+    lex[k] = phrases(uniq([...(L.lex[k] || []), ...(en === L || k === 'nameSuffixes' ? [] : en.lex[k] || [])]));
     words[k] = new Set(lex[k].filter((p) => p.length === 1).map((p) => p[0]));
   }
   d = { code, L, en, fold, lex, words, negationPosition: L.lex.negationPosition || 'after', norm, toks, phrases };

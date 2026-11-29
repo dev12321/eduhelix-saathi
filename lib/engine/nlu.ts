@@ -156,6 +156,18 @@ export function extractFirstName(text: string, lang?: LangCode, policy: TutorPol
   const skip = covered([...findPhrases(toks, d.lex.nameFillers), ...findPhrases(toks, d.lex.yes), ...findPhrases(toks, d.lex.questionWords)]);
   const w = toks.find((t, i) => !skip.has(i) && /\p{L}/u.test(t) && !/^\d/.test(t));
   if (!w || graphemes(w).length > policy.maxNameLength) return null;
+  return capitalise(stripNameSuffix(w, d.lex.nameSuffixes.map((p) => p.join(''))));
+}
+
+/** "లక్ష్మిని" -> "లక్ష్మి" when the locale lists "ని" as a name suffix (a name keeps at least 2 letters). */
+function stripNameSuffix(w: string, suffixes: string[]): string {
+  for (const suf of [...suffixes].sort((a, b) => b.length - a.length)) {
+    if (suf && w.endsWith(suf) && graphemes(w.slice(0, -suf.length)).length >= 2) return w.slice(0, -suf.length);
+  }
+  return w;
+}
+
+function capitalise(w: string): string {
   return /^[a-z]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w;
 }
 

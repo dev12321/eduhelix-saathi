@@ -93,6 +93,8 @@ export interface Lexicon {
    * one answer word always negates that word.
    */
   negationPosition?: 'after' | 'before';
+  /** Optional. Case suffixes fused onto a name that are not part of it (Telugu "లక్ష్మిని" = Lakshmi + ని). */
+  nameSuffixes?: string[];
 }
 
 export interface NumberWords {
@@ -115,6 +117,12 @@ export interface NumberWords {
   decimal?: string[];
   /** Optional. "N and a half" prefix words: Hindi "SAADHE teen" = 3.5. */
   plusHalf?: string[];
+  /**
+   * Optional. Out-of markers that are fused onto the number as a case suffix (Tamil "நான்கில்",
+   * Telugu "నాలుగులో", Kannada "4ರಲ್ಲಿ"). One-word outOf entries are already tried as suffixes;
+   * list extra suffix-only forms here.
+   */
+  outOfSuffixes?: string[];
 }
 
 export interface QuestionText {

@@ -11,8 +11,10 @@ export function limits(opts: CompleteOpts): { maxTokens: number; timeoutMs: numb
 }
 
 /** Log when a reply was cut off by the token limit (it will usually fail to parse). Never logs content or keys. */
-export function noteStop(provider: ProviderId, task: Task, stop: string | undefined, truncated: boolean): void {
+/** Logs a cut-off reply; returns true when it was cut off. */
+export function noteStop(provider: ProviderId, task: Task, stop: string | undefined, truncated: boolean): boolean {
   if (truncated) console.warn(`[llm:${provider}] reply truncated for task "${task}" (stop reason: ${stop}); raise TASKS.${task}.maxTokens if this repeats`);
+  return truncated;
 }
 
 export async function lessonVia(p: LLMPlugin, doubt: string, lang: Lang, ctx: Ctx, opts: { confidence?: number; notAbout?: string; chosen?: boolean } = {}): Promise<Lesson | Clarify | null> {

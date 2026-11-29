@@ -101,6 +101,7 @@ export function parseLesson(text: string): Lesson | null {
 // ---------- on-the-fly interactive diagrams ----------
 
 const VISUAL_SYSTEM = `You build ONE small animated, interactive SIMULATION that lets a Class 6-8 child in India SEE a school idea happen. Not a flowchart: no boxes joined by arrows.
+HARD LIMIT: your whole reply must be under 12,000 characters. Draw with simple shapes (circles, ellipses, rounded rectangles, short paths); if the scene is complex, simplify it rather than detail it.
 Reply with ONLY an HTML snippet (no <html>, <head> or <body>): inline <svg> plus at most one <script> and one <style>.
 Make it rich and alive:
 - Draw the real scene with simple illustrated shapes, colours and gradients (photosynthesis: the sun, a plant with leaves, stem and roots in the soil; digestion: a child's body outline with mouth, food pipe, stomach, small and large intestine; a circuit: battery, wires, bulb, switch).
@@ -113,7 +114,7 @@ Rules:
 - Use the CSS variables --ink (lines and text), --accent (highlights), --paper (background) for the chrome; colour the scene naturally. Font: inherit.
 - ALL visible text (labels, the live caption, button text) in LANGUAGE, written in SCRIPT. A technical term may follow in brackets in English only after the everyday word (Hinglish: "Aane wali kiran (incident ray)", "Darpan (mirror)"). Labels short. Numbers as digits.
 - Never touch window.parent, top, opener, location, cookies, storage or the network.
-- Size budget: aim for 8-15 KB, never over 25 KB. Write compact code: reuse small helper functions and loops to draw repeated parts, short names, no comments, no long path data.`;
+- Size budget: aim for 8-15 KB (under 12,000 characters). Write compact code: reuse small helper functions and loops to draw repeated parts, short names, no comments, no long path data.`;
 
 export function visualSystemPrompt(lang: Lang): string {
   const l = specOf(lang);

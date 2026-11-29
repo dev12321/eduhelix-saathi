@@ -18,7 +18,7 @@ export const anthropic: LLMPlugin = {
       body: JSON.stringify({ model: ctx.model || this.defaultModel, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
     }, ctx, timeoutMs);
     const data = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
-    noteStop('anthropic', task, data.stop_reason, data.stop_reason === 'max_tokens');
+    if (noteStop('anthropic', task, data.stop_reason, data.stop_reason === 'max_tokens') && task === 'visual') return null;
     return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text || '').join('');
   },
   makeLesson(doubt, lang, ctx, opts) { return lessonVia(this, doubt, lang, ctx, opts); },

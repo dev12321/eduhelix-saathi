@@ -61,3 +61,19 @@ test('the drawing prompt sets a compact size budget so a rich scene fits the out
   expect(TASKS.visual.maxTokens).toBeGreaterThanOrEqual(24000);
   expect(TASKS.visual.timeoutMs).toBeGreaterThanOrEqual(240_000);
 });
+
+test('a drawing cut off at the output limit is a failure, never a half-drawn fragment', async () => {
+  const { anthropic } = await import('@/lib/plugins/llm/anthropic');
+  const { vi } = await import('vitest');
+  const partial = '<div class="w"><style>.w{}</style><svg viewBox="0 0 10 10"></svg><div id="dc"></div><script>function draw(){';
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ content: [{ type: 'text', text: partial }], stop_reason: 'max_tokens' }), { status: 200 })));
+  expect(await anthropic.makeVisual('x', {}, 'hi', { key: 'k' })).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+test('the hard size limit is stated up front, with "simplify" guidance', () => {
+  const p = visualSystemPrompt('hi');
+  const firstLines = p.split('\n').slice(0, 3).join('\n');
+  expect(firstLines).toMatch(/12,000 characters/);
+  expect(p).toMatch(/simple shapes/i);
+});

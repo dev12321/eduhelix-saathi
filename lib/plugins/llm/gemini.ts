@@ -25,7 +25,7 @@ export const gemini: LLMPlugin = {
     }, ctx, timeoutMs);
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
     const stop = data.candidates?.[0]?.finishReason;
-    noteStop('gemini', task, stop, stop === 'MAX_TOKENS');
+    if (noteStop('gemini', task, stop, stop === 'MAX_TOKENS') && task === 'visual') return null;
     return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
   },
   makeLesson(doubt, lang, ctx, opts) { return lessonVia(this, doubt, lang, ctx, opts); },

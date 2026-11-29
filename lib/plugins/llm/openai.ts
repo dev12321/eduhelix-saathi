@@ -24,7 +24,7 @@ export const openai: LLMPlugin = {
     }, ctx, timeoutMs);
     const data = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
     const stop = data.choices?.[0]?.finish_reason;
-    noteStop('openai', task, stop, stop === 'length');
+    if (noteStop('openai', task, stop, stop === 'length') && task === 'visual') return null;
     return data.choices?.[0]?.message?.content || '';
   },
   makeLesson(doubt, lang, ctx, opts) { return lessonVia(this, doubt, lang, ctx, opts); },

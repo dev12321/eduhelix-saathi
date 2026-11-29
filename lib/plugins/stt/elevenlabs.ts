@@ -2,7 +2,7 @@ import { call } from '../http';
 import type { STTPlugin } from '../types';
 import { audioForm, result } from './form';
 
-const LANG3 = { hi: 'hin', mr: 'mar', ta: 'tam', bn: 'ben', en: 'eng' } as const;
+import { LANGUAGES } from '@/lib/lang/registry';
 
 export const elevenlabsStt: STTPlugin = {
   id: 'elevenlabs',
@@ -15,7 +15,7 @@ export const elevenlabsStt: STTPlugin = {
     const res = await call('elevenlabs', 'https://api.elevenlabs.io/v1/speech-to-text', {
       method: 'POST',
       headers: { 'xi-api-key': ctx.key },
-      body: audioForm(audio, mime, { model_id: ctx.model || this.defaultModel, language_code: LANG3[lang] || 'hin' }),
+      body: audioForm(audio, mime, { model_id: ctx.model || this.defaultModel, language_code: LANGUAGES[lang]?.stt.elevenlabs }),
     }, 20000, ctx.signal);
     if (!res) return null;
     const data = (await res.json()) as { text?: string; words?: { type?: string; logprob?: number }[] };

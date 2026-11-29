@@ -2,14 +2,9 @@
 // model's reply into a Lesson the tutor engine can run (same shape as the offline bank).
 import type { Answer, Clarify, Lang, Lesson } from '@/lib/engine/types';
 import { parseVisual, VISUAL_PROMPT } from '@/lib/engine/visuals';
+import { LANGUAGES } from '@/lib/lang/registry';
 
-export const LANG_NAMES: Record<Lang, string> = {
-  hi: 'Hinglish (Hindi written in Roman script, English technical terms kept)',
-  mr: 'Marathi in Roman script mixed with English terms',
-  ta: 'Tamil in Roman script mixed with English terms',
-  bn: 'Bengali in Roman script mixed with English terms',
-  en: 'simple Indian English',
-};
+export const LANG_NAMES = Object.fromEntries(Object.values(LANGUAGES).map((l) => [l.code, l.prompt.style])) as Record<Lang, string>;
 
 const SYSTEM = `You are Saathi, a patient older-brother tutor for Class 6-8 students in small-town India.
 A child asked a doubt by voice. Reply ONLY with one JSON object, no prose, in this shape:

@@ -1,10 +1,11 @@
 // Saathi's voice: the server voice plugin (ElevenLabs) when it's on, else the
 // browser's speechSynthesis. A server failure switches to the browser for the session.
+import { LANGUAGES } from '@/lib/lang/registry';
 import type { Lang, Mood } from '@/lib/engine/types';
 import * as api from './api';
 import type { ByokSettings } from './keys';
 
-const SPEECH_LANG: Record<Lang, string> = { hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN', bn: 'bn-IN', en: 'en-IN' };
+const SPEECH_LANG = Object.fromEntries(Object.values(LANGUAGES).map((l) => [l.code, l.bcp47])) as Record<Lang, string>;
 
 export interface SpeakOpts { mood?: Mood; rate?: number; who?: 'saathi' | 'child'; pitch?: number }
 

@@ -1,6 +1,7 @@
 // Listening to the child: the server speech plugin (record + voice activity
 // detection + /api/stt), or the browser's Web Speech recogniser. A server
 // failure switches to the browser for the rest of the session.
+import { LANGUAGES } from '@/lib/lang/registry';
 import type { Lang } from '@/lib/engine/types';
 import * as api from './api';
 import { chooseInputMode, type InputMode } from './input-mode';
@@ -8,7 +9,7 @@ import type { ByokSettings } from './keys';
 import type { LevelMeter } from './meter';
 import { createVad } from './vad';
 
-const SPEECH_LANG: Record<Lang, string> = { hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN', bn: 'bn-IN', en: 'en-IN' };
+const SPEECH_LANG = Object.fromEntries(Object.values(LANGUAGES).map((l) => [l.code, l.bcp47])) as Record<Lang, string>;
 const SILENCE_MS = 1500;
 const SHY_MS = 7000;
 const MAX_RECORD_MS = 10000;

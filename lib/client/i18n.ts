@@ -3,6 +3,7 @@
 // Saathi's own spoken lines come from the tutor engine (offline lessons are in
 // Hinglish; AI lessons follow the chosen language).
 import type { Lang } from '@/lib/engine/types';
+import { LANGUAGES } from '@/lib/lang/registry';
 
 export interface UiStrings {
   skip: string;
@@ -383,6 +384,6 @@ const bn: UiStrings = {
   diagramTitle: (idea) => `ছবি: ${idea}`,
 };
 
-export const STRINGS: Record<Lang, UiStrings> = { hi, en, mr, ta, bn };
-export const HTML_LANG: Record<Lang, string> = { hi: 'hi-Latn', en: 'en-IN', mr: 'mr', ta: 'ta', bn: 'bn' };
-export const strings = (lang: Lang): UiStrings => STRINGS[lang] || STRINGS.hi;
+export const STRINGS: Partial<Record<Lang, UiStrings>> = { hi, en, mr, ta, bn };
+export const HTML_LANG: Record<Lang, string> = Object.fromEntries(Object.values(LANGUAGES).map((l) => [l.code, l.htmlLang])) as Record<Lang, string>;
+export const strings = (lang: Lang): UiStrings => STRINGS[lang] || STRINGS.en || (STRINGS.hi as UiStrings);

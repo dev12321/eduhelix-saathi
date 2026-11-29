@@ -1,7 +1,9 @@
 import type { Visual } from './visuals';
 export type { Visual } from './visuals';
 
-export type Lang = 'hi' | 'mr' | 'ta' | 'bn' | 'en';
+import type { LangCode } from '@/lib/lang/registry';
+/** A supported language code (see lib/lang/registry.ts). */
+export type Lang = LangCode;
 
 export type Answer =
   | { kind: 'number'; value: number; pick?: 'first' | 'last' }

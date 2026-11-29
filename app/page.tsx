@@ -1,3 +1,5 @@
+import { TutorApp } from '@/components/tutor/tutor-app';
+
 export default function Home() {
-  return <h1>Saathi</h1>;
+  return <TutorApp />;
 }

@@ -240,6 +240,11 @@ export async function turn(s: Session, input: TurnInput, deps: TurnDeps = {}): P
 
   switch (s.state) {
     case 'name': {
+      // A child who skips the name and asks a doubt straight away: treat it as the doubt.
+      if (matchDoubt(text, TOPICS, confidence).kind !== 'none') {
+        s.state = 'ask';
+        return turn(s, { text, confidence }, deps);
+      }
       const name = nlu.extractFirstName(text);
       if (!name) return respond(s, 'Mujhe naam sunai nahi diya. Apna pehla naam bolo?', { heard: text });
       s.name = name; // first name only, nothing else is stored about the child

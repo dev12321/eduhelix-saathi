@@ -126,3 +126,12 @@ test('every offline question is answerable by its own spoken answer', () => {
     }
   }
 });
+
+test('a doubt asked instead of a name is treated as the doubt, not as a name', async () => {
+  const s = tutor.newSession({ id: 't6' });
+  await run(s, { action: 'start' });
+  const out = await run(s, 'fraction kya hota hai');
+  assert.equal(s.name, null);
+  assert.equal(out.state, 'confirm');
+  assert.match(out.say, /Fraction/);
+});

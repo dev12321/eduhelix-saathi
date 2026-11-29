@@ -2,7 +2,10 @@ import crypto from 'node:crypto';
 import { newSession, turn } from '@/lib/engine/tutor';
 import { getSession, putSession } from '@/lib/engine/store';
 import type { TurnAction, TurnDeps } from '@/lib/engine/types';
-import { asLang, hasProvider, json, runPlugin } from '@/lib/server/run-plugin';
+import { DEFAULT_LANG, isLang } from '@/lib/lang/registry';
+import { resolve } from '@/lib/plugins/registry';
+import { json, runPlugin } from '@/lib/server/run-plugin';
+import { rateLimited } from '@/lib/server/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +13,8 @@ export const dynamic = 'force-dynamic';
 const ACTIONS: TurnAction[] = ['start', 'repeat', 'slower', 'silence', 'new-doubt'];
 
 export async function POST(req: Request) {
+  const limited = rateLimited('turn', req);
+  if (limited) return limited;
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -18,23 +23,29 @@ export async function POST(req: Request) {
     return json({ error: 'invalid-json' }, 400);
   }
 
+  // An unknown language code is ignored (the session keeps its language), never mapped to another language.
+  const lang = isLang(body.lang) ? body.lang : null;
   let s = typeof body.sessionId === 'string' ? getSession(body.sessionId) : undefined;
-  if (!s) s = newSession({ id: crypto.randomUUID(), lang: asLang(body.lang), demo: body.demo === true });
-  if (body.lang) s.lang = asLang(body.lang);
+  if (!s) s = newSession({ id: crypto.randomUUID(), lang: lang ?? DEFAULT_LANG, demo: body.demo === true });
+  if (lang) s.lang = lang;
 
-  let llm: { id: string | null; state: string | null } | null = null;
-  const deps: TurnDeps = hasProvider('llm', req.headers)
+  let llm: { id: string | null; state: string | null; reason?: string } | null = null;
+  const r = resolve('llm', req.headers, process.env, s.lang);
+  // Only a known-rejected key: no AI this turn, but tell the UI.
+  if (!r.plugin && r.rejected.length) llm = { id: r.rejected[0], state: 'rejected' };
+  const deps: TurnDeps = r.plugin
     ? {
-        makeLesson: async (doubt, lang, opts) => {
-          const r = await runPlugin('llm', req.headers, (p, ctx) => p.makeLesson(doubt, lang, ctx, opts));
-          llm = { id: r.provider, state: r.state };
-          return r.value;
+        makeLesson: async (doubt, l, opts) => {
+          const run = await runPlugin('llm', req.headers, (p, ctx) => p.makeLesson(doubt, l, ctx, opts), { lang: l });
+          llm = { id: run.provider, state: run.state, ...(run.error && run.error !== 'auth' && !run.value ? { reason: run.error } : {}) };
+          return run.value;
         },
       }
     : {};
 
   const out = await turn(s, {
     text: typeof body.text === 'string' ? body.text.slice(0, 500) : '',
+    // null (the recogniser gave no score) is passed on as "unknown" (undefined).
     confidence: typeof body.confidence === 'number' ? body.confidence : undefined,
     card: typeof body.card === 'string' ? body.card.slice(0, 64) : null,
     action: ACTIONS.includes(body.action as TurnAction) ? (body.action as TurnAction) : null,

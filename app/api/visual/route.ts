@@ -1,32 +1,42 @@
 // Draws an interactive diagram on the fly for an idea Claude chose while teaching.
 // Returns a validated, self-contained HTML snippet; the client runs it in a
 // locked-down sandboxed iframe.
-import { asLang, json, runPlugin } from '@/lib/server/run-plugin';
+import { DEFAULT_LANG, isLang } from '@/lib/lang/registry';
+import { failure, json, runPlugin } from '@/lib/server/run-plugin';
+import { rateLimited } from '@/lib/server/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const cache = new Map<string, string>(); // idea|title|lang -> html, so a repeat costs nothing
+// provider|lang|idea|title|explain -> html. Only reached after a provider with a
+// usable key was resolved, so a cache hit never bypasses the key check.
+const cache = new Map<string, string>();
 const CACHE_MAX = 100;
 
 export async function POST(req: Request) {
+  const limited = rateLimited('visual', req);
+  if (limited) return limited;
   let body: { idea?: unknown; title?: unknown; explain?: unknown; lang?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'invalid-json' }, 400); }
   const idea = typeof body.idea === 'string' ? body.idea.trim().slice(0, 200) : '';
   if (!idea) return json({ error: 'missing-idea' }, 400);
   const title = typeof body.title === 'string' ? body.title.slice(0, 80) : '';
   const explain = typeof body.explain === 'string' ? body.explain.slice(0, 600) : '';
-  const lang = asLang(body.lang);
+  const lang = body.lang ?? DEFAULT_LANG;
+  if (!isLang(lang)) return json({ error: 'unsupported-lang' }, 400);
 
-  const key = `${idea}|${title}|${lang}`;
-  const hit = cache.get(key);
-  if (hit) return json({ html: hit, cached: true });
-
-  const r = await runPlugin('llm', req.headers, (p, ctx) => p.makeVisual(idea, { title, explain }, lang, ctx));
-  if (!r.provider) return json({ error: 'key-not-set' }, 503);
-  if (r.state === 'rejected') return json({ error: 'key-rejected', provider: r.provider }, 401);
-  if (!r.value) return json({ error: 'visual-failed', provider: r.provider }, 502);
-  cache.set(key, r.value);
-  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
-  return json({ html: r.value, provider: r.provider });
+  let cached = false;
+  const r = await runPlugin('llm', req.headers, async (p, ctx) => {
+    const key = JSON.stringify([p.id, lang, idea, title, explain]);
+    const hit = cache.get(key);
+    if (hit) { cached = true; return hit; }
+    const html = await p.makeVisual(idea, { title, explain }, lang, ctx);
+    if (html) {
+      cache.set(key, html);
+      if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
+    }
+    return html;
+  }, { lang });
+  if (!r.value) return failure(r, 'visual-failed');
+  return json({ html: r.value, provider: r.provider, ...(cached ? { cached: true } : {}) });
 }

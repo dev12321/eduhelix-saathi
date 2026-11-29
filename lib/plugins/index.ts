@@ -1,4 +1,5 @@
-// Registers every provider plugin. Order = "auto" preference order.
+// Registers every provider plugin. Registration order is the default "auto"
+// priority; registry.ts applies per-language defaults and <KIND>_ORDER env overrides.
 // To add a provider: write one file implementing the plugin interface and add it here.
 import { register } from './registry';
 import { anthropic } from './llm/anthropic';

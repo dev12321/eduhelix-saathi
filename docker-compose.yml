@@ -1,7 +1,9 @@
 # Start Saathi with:  docker compose up
 # Then open http://localhost:3000
-# No keys are needed. Every key below is optional; put them in a .env file
-# (see .env.example) or export them in your shell to switch on better providers.
+# No keys are needed and no .env file is needed. Every variable below is optional;
+# put them in a .env file (see .env.example) or export them in your shell to
+# switch on better providers. Empty means "not set"; defaults (models, limits)
+# live in lib/plugins/config.ts and lib/server/rate-limit.ts.
 services:
   saathi:
     build: .
@@ -9,7 +11,7 @@ services:
       - "3000:3000"
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
       OPENAI_STT_MODEL: ${OPENAI_STT_MODEL:-}
@@ -18,14 +20,31 @@ services:
       ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
       ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:-}
       ELEVENLABS_STT_MODEL: ${ELEVENLABS_STT_MODEL:-}
+      ELEVENLABS_OUTPUT_FORMAT: ${ELEVENLABS_OUTPUT_FORMAT:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-}
+      SARVAM_STT_MODE: ${SARVAM_STT_MODE:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-auto}
       STT_PROVIDER: ${STT_PROVIDER:-auto}
       TTS_PROVIDER: ${TTS_PROVIDER:-auto}
+      LLM_ORDER: ${LLM_ORDER:-}
+      STT_ORDER: ${STT_ORDER:-}
+      TTS_ORDER: ${TTS_ORDER:-}
+      RATE_LIMIT_TURN: ${RATE_LIMIT_TURN:-}
+      RATE_LIMIT_STT: ${RATE_LIMIT_STT:-}
+      RATE_LIMIT_TTS: ${RATE_LIMIT_TTS:-}
+      RATE_LIMIT_VISUAL: ${RATE_LIMIT_VISUAL:-}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
+    volumes:
+      # Sessions (first names and lesson results) survive container recreation.
+      - saathi-data:/app/data
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/status"]
       interval: 30s
       timeout: 5s
       retries: 3
     restart: unless-stopped
+
+volumes:
+  saathi-data:

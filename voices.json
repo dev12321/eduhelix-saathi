@@ -2,8 +2,19 @@
   "saathi": {
     "name": "Saathi (bhaiya tutor)",
     "voice_id": "qELkatB3VhAsqKzVpUKy",
+    "voices": {
+      "hi": "qELkatB3VhAsqKzVpUKy",
+      "en": "qELkatB3VhAsqKzVpUKy",
+      "mr": "qELkatB3VhAsqKzVpUKy",
+      "bn": "qELkatB3VhAsqKzVpUKy",
+      "ta": "qELkatB3VhAsqKzVpUKy",
+      "te": "qELkatB3VhAsqKzVpUKy",
+      "kn": "qELkatB3VhAsqKzVpUKy",
+      "gu": "qELkatB3VhAsqKzVpUKy"
+    },
     "model": "eleven_v4",
     "prompt": "A warm, patient young Indian man around 20, speaking clear Hinglish like a kind older brother (bhaiya) helping a younger sibling with homework. Gentle, encouraging, smiling tone, medium pace, light North Indian accent, clear studio-quality recording.",
-    "chosen_from": "3 Voice Design previews; picked for male read (earshot), cleanest noise floor (-85 dBFS), -13.4 LUFS"
+    "chosen_from": "3 Voice Design previews; picked for male read (earshot), cleanest noise floor (-85 dBFS), -13.4 LUFS",
+    "note": "voice_id is the default for every language; an entry in voices.<lang> overrides it for that language (e.g. a Tamil-accented voice designed for ta)."
   }
 }

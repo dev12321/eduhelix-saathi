@@ -1,5 +1,6 @@
 // Bring-your-own-key: keys and provider choices arrive as request headers and
 // are used for that request only. Nothing here stores or logs them.
+import { isPlaceholder } from './config';
 import { PROVIDER_IDS, type Kind, type ProviderId } from './types';
 
 export const KEY_HEADER = 'x-saathi-key-';
@@ -14,7 +15,11 @@ export interface RequestKeys {
   voiceId?: string;
 }
 
-const clean = (v: string | null) => (v ? v.trim().slice(0, MAX_LEN) : '');
+/** A header value, or '' when blank, a placeholder, or too long to be a real key (never truncated). */
+const clean = (v: string | null) => {
+  const t = (v || '').trim();
+  return t && t.length <= MAX_LEN && !isPlaceholder(t) ? t : '';
+};
 
 export function readRequestKeys(headers: Headers): RequestKeys {
   const out: RequestKeys = { keys: {}, choice: {} };

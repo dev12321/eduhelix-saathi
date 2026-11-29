@@ -37,7 +37,7 @@ Use HTTPS for any hosted deployment.
 
 ### Server keys
 
-Copy `.env.example` to `.env` and fill in only what you have, or export the variables before `docker compose up`. `LLM_PROVIDER`, `STT_PROVIDER` and `TTS_PROVIDER` force a provider (`auto`, a provider id, or `browser`/`none`).
+Copy `.env.example` to `.env` and fill in only what you have, or export the variables before `docker compose up`. `LLM_PROVIDER`, `STT_PROVIDER` and `TTS_PROVIDER` force a provider (`auto`, a provider id, or `browser`/`none`). In `auto` mode a user's own key is used before the server's; `STT_ORDER` / `LLM_ORDER` / `TTS_ORDER` (and per language, e.g. `STT_ORDER_EN`) set the priority, and a failing provider falls through to the next one. `/api/turn`, `/api/stt`, `/api/tts` and `/api/visual` are rate-limited per IP (`RATE_LIMIT_*`). Sessions are kept in the `saathi-data` Docker volume.
 
 ## How the conversation works
 

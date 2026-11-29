@@ -89,12 +89,16 @@ const sttCases: [string, STTPlugin, unknown, unknown][] = [
 describe.each(sttCases)('%s STT', (_id, plugin, okBody, emptyBody) => {
   const ctx = { key: KEY, model: plugin.defaultModel };
 
-  test('parses the transcript with a confidence between 0 and 1', async () => {
+  test('parses the transcript; confidence is a 0-1 score only where the provider gives one, else null', async () => {
     mockFetch(200, okBody);
     const r = await plugin.transcribe(AUDIO, 'audio/webm', 'hi', ctx);
     expect(r?.text).toBe('fraction kya hota hai');
-    expect(r!.confidence).toBeGreaterThan(0.5);
-    expect(r!.confidence).toBeLessThanOrEqual(1);
+    if (_id === 'elevenlabs') {
+      expect(r!.confidence).toBeGreaterThan(0.5);
+      expect(r!.confidence).toBeLessThanOrEqual(1);
+    } else {
+      expect(r!.confidence).toBeNull();
+    }
   });
 
   test('empty transcript gives confidence 0', async () => {
@@ -131,4 +135,12 @@ test('Sarvam STT sends saaras transcribe mode and the IN locale', async () => {
   expect(fd.get('language_code')).toBe('bn-IN');
   expect(fd.get('model')).toBe('saaras:v3');
   expect(fd.get('mode')).toBe('transcribe');
+});
+
+test('audio file extension follows the MIME type (Safari sends audio/x-m4a)', async () => {
+  const { audioExt } = await import('@/lib/plugins/stt/form');
+  expect(audioExt('audio/x-m4a')).toBe('m4a');
+  expect(audioExt('audio/mp4')).toBe('m4a');
+  expect(audioExt('audio/ogg;codecs=opus')).toBe('ogg');
+  expect(audioExt('audio/webm;codecs=opus')).toBe('webm');
 });

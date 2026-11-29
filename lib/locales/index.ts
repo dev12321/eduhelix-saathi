@@ -2,6 +2,7 @@
 import type { LangCode } from '@/lib/lang/registry';
 import type { Locale } from './types';
 import { hi } from './hi';
+import * as hiDeva from './hi-deva';
 import * as en from './en';
 import * as mr from './mr';
 import * as bn from './bn';
@@ -15,6 +16,7 @@ const pick = (code: LangCode, m: Mod): Locale | undefined => (m.PLACEHOLDER ? un
 
 const LOCALES: Partial<Record<LangCode, Locale>> = {
   hi,
+  'hi-deva': (hiDeva as Mod).PLACEHOLDER ? undefined : (hiDeva as { hiDeva: Locale }).hiDeva,
   en: pick('en', en as Mod),
   mr: pick('mr', mr as Mod),
   bn: pick('bn', bn as Mod),

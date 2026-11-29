@@ -3,7 +3,7 @@
 // provider, the LLM prompt and the font. Add a language here plus one locale
 // file in lib/locales/, and every layer picks it up.
 
-export const LANG_CODES = ['hi', 'en', 'mr', 'bn', 'ta', 'te', 'kn', 'gu'] as const;
+export const LANG_CODES = ['hi', 'hi-deva', 'en', 'mr', 'bn', 'ta', 'te', 'kn', 'gu'] as const;
 export type LangCode = (typeof LANG_CODES)[number];
 
 export type Script = 'Latn' | 'Deva' | 'Beng' | 'Taml' | 'Telu' | 'Knda' | 'Gujr';
@@ -36,10 +36,16 @@ const nativeStyle = (name: string) =>
 
 export const LANGUAGES: Record<LangCode, LanguageSpec> = {
   hi: {
-    code: 'hi', label: 'हिंदी + English', englishName: 'Hinglish', htmlLang: 'hi-Latn', bcp47: 'hi-IN',
+    code: 'hi', label: 'Hinglish (हिंदी + English)', englishName: 'Hinglish', htmlLang: 'hi-Latn', bcp47: 'hi-IN',
     script: 'Latn', answerScripts: ['Latn', 'Deva'], font: '"Baloo 2"',
     stt: { elevenlabs: 'hin', sarvam: 'hi-IN', openai: 'hi' }, tts: { elevenlabs: 'hi' },
     prompt: { name: 'Hinglish', style: 'Hinglish: Hindi written in Roman script, mixed with English technical terms, the way Indian children chat' },
+  },
+  'hi-deva': {
+    code: 'hi-deva', label: 'हिंदी', englishName: 'Hindi', htmlLang: 'hi', bcp47: 'hi-IN',
+    script: 'Deva', answerScripts: ['Deva', 'Latn'], font: '"Baloo 2"',
+    stt: { elevenlabs: 'hin', sarvam: 'hi-IN', openai: 'hi' }, tts: { elevenlabs: 'hi' },
+    prompt: { name: 'Hindi', style: 'simple spoken Hindi written in Devanagari (not Hinglish, not Roman script), everyday words a Class 6-8 child uses; use the Hindi school term and, where children also say the English term, write it in Devanagari too (भिन्न / फ्रैक्शन)' },
   },
   en: {
     code: 'en', label: 'English', englishName: 'English', htmlLang: 'en-IN', bcp47: 'en-IN',

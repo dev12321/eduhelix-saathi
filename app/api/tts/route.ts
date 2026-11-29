@@ -1,24 +1,31 @@
 import type { Mood } from '@/lib/engine/types';
-import { asLang, json, runPlugin } from '@/lib/server/run-plugin';
+import { DEFAULT_LANG, isLang } from '@/lib/lang/registry';
+import { failure, json, runPlugin } from '@/lib/server/run-plugin';
+import { rateLimited } from '@/lib/server/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MOODS: Mood[] = ['warm', 'cheerful', 'calm', 'excited', 'encouraging', 'playful'];
+/** Longest text spoken in one request (longer text is chunked by the plugin up to this). */
+const MAX_TEXT = 4000;
 
 export async function POST(req: Request) {
+  const limited = rateLimited('tts', req);
+  if (limited) return limited;
   let body: { text?: unknown; mood?: unknown; lang?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'invalid-json' }, 400); }
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   if (!text) return json({ error: 'empty-text' }, 400);
+  if (text.length > MAX_TEXT) return json({ error: 'too-long', max: MAX_TEXT }, 400);
+  const lang = body.lang ?? DEFAULT_LANG;
+  if (!isLang(lang)) return json({ error: 'unsupported-lang' }, 400);
   const mood = MOODS.includes(body.mood as Mood) ? (body.mood as Mood) : 'warm';
 
-  const r = await runPlugin('tts', req.headers, (p, ctx) => p.synthesize(text, mood, asLang(body.lang), ctx));
-  if (!r.provider) return json({ error: 'key-not-set', message: 'Voice key not set. Using the browser voice.' }, 503);
-  if (r.state === 'rejected') return json({ error: 'key-rejected', provider: r.provider }, 401);
-  if (!r.value) return json({ error: 'tts-failed', provider: r.provider }, 502);
+  const r = await runPlugin('tts', req.headers, (p, ctx) => p.synthesize(text, mood, lang, ctx), { lang });
+  if (!r.value) return failure(r, 'tts-failed', 'Voice key not set. Using the browser voice.');
   return new Response(r.value.audio as BodyInit, {
     status: 200,
-    headers: { 'content-type': r.value.mime, 'cache-control': 'private, max-age=3600', 'x-saathi-provider': r.provider },
+    headers: { 'content-type': r.value.mime, 'cache-control': 'private, max-age=3600', 'x-saathi-provider': r.provider as string },
   });
 }

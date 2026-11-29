@@ -124,6 +124,7 @@ describe('/api/stt', () => {
   test('returns the transcript and provider', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ transcript: 'haan' }), { status: 200 })));
     const res = await post(new Blob([new Uint8Array([1, 2])], { type: 'audio/webm' }), { 'x-saathi-key-sarvam': 'k' });
-    expect(await res.json()).toEqual({ text: 'haan', confidence: 0.85, provider: 'sarvam' });
+    // Sarvam gives no confidence score: null, not a made-up 0.85.
+    expect(await res.json()).toEqual({ text: 'haan', confidence: null, provider: 'sarvam' });
   });
 });

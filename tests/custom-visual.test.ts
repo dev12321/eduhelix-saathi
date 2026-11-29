@@ -88,6 +88,16 @@ describe('parseVisualHtml does not reject normal SVG and JS', () => {
     const ok = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"><rect id="a"/></svg><script>// move the nail.x closer\nconst r=a.getBoundingClientRect(); const y=r.top+5; a.parentNode.appendChild(a);</script>';
     expect(parseVisualHtml(ok)).toBe(ok);
   });
+  test('ordinary JS comments that look like host names are fine', () => {
+    const ok = '<svg viewBox="0 0 1 1"></svg><script>//slider.value sets the gap\nconst s=1; //nail.x moves\n/* see figure.png */ navigator.vibrate&&0;</script>';
+    expect(parseVisualHtml(ok)).toBe(ok);
+  });
+  test.each([
+    ['protocol-relative src', '<svg><image href="//evil.example/x.png"/></svg>'],
+    ['self-navigation', '<svg></svg><script>location.href="x"</script>'],
+    ['window.open', '<svg></svg><script>window.open("x")</script>'],
+    ['sendBeacon', '<svg></svg><script>navigator.sendBeacon("x")</script>'],
+  ])('still rejects %s', (_n, html) => expect(parseVisualHtml(html)).toBeNull());
   test('a real external URL is still rejected, even next to the namespace', () => {
     expect(parseVisualHtml('<svg xmlns="http://www.w3.org/2000/svg"><image href="https://evil.example/x.png"/></svg>')).toBeNull();
     expect(parseVisualHtml('<svg></svg><script>top.location="x"</script>')).toBeNull();

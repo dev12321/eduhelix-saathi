@@ -89,8 +89,8 @@ describe.each(cases)('%s plugin', (id, plugin) => {
     await expect(plugin.makeLesson('magnet', 'hi', ctx)).rejects.toBeInstanceOf(ProviderAuthError);
   });
 
-  test('500 gives null', async () => {
+  test('500 throws a ProviderError with reason "server" (so the next provider can be tried)', async () => {
     mockFetch(500, { error: 'boom' });
-    expect(await plugin.makeLesson('magnet', 'hi', ctx)).toBeNull();
+    await expect(plugin.makeLesson('magnet', 'hi', ctx)).rejects.toMatchObject({ reason: 'server', status: 500 });
   });
 });

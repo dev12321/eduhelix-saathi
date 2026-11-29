@@ -2,30 +2,48 @@
 // model's reply into a Lesson the tutor engine can run (same shape as the offline bank).
 import type { Answer, Clarify, Lang, Lesson } from '@/lib/engine/types';
 import { parseVisual, VISUAL_PROMPT } from '@/lib/engine/visuals';
-import { LANGUAGES } from '@/lib/lang/registry';
+import { DEFAULT_LANG, LANGUAGES, type LanguageSpec, type Script } from '@/lib/lang/registry';
 
 export const LANG_NAMES = Object.fromEntries(Object.values(LANGUAGES).map((l) => [l.code, l.prompt.style])) as Record<Lang, string>;
 
-const SYSTEM = `You are Saathi, a patient older-brother tutor for Class 6-8 students in small-town India.
+/** How each script is named in the prompt. */
+export const SCRIPT_NAMES: Record<Script, string> = {
+  Latn: 'Roman (Latin letters)', Deva: 'Devanagari', Beng: 'Bengali script', Taml: 'Tamil script',
+  Telu: 'Telugu script', Knda: 'Kannada script', Gujr: 'Gujarati script',
+};
+
+const specOf = (lang: Lang): LanguageSpec => LANGUAGES[lang] || LANGUAGES[DEFAULT_LANG];
+
+// Everything language-specific comes from lib/lang/registry.ts: the language's
+// name and style, the script Saathi writes in, and the scripts a spoken answer may
+// come back in. `titleHi` keeps its name for the engine, but means "the topic
+// name in English" (asked for only when the lesson language is not English).
+function lessonSystem(l: LanguageSpec): string {
+  const script = SCRIPT_NAMES[l.script];
+  const english = l.code === 'en';
+  const answerScripts = l.answerScripts.map((s) => SCRIPT_NAMES[s]).join(' AND ');
+  return `You are Saathi, a patient older-brother tutor for Class 6-8 students in small-town India.
 A child asked a doubt by voice. Reply ONLY with one JSON object, no prose, in this shape:
-{"title": short topic name in English, "titleHi": topic name in Hindi (Devanagari), "subject": "Maths" or "Science" or "Other",
+{"title": short topic name in ${l.prompt.name} (${script}),${english ? '' : ' "titleHi": the same topic name in English (omit it if identical to title),'} "subject": "Maths" or "Science" or "Other",
  "emoji": one emoji for the everyday example, "restated": the doubt restated in a few words in the child's language,
  "explain": at most 3 short spoken sentences with ONE everyday Indian example (roti, cricket, bus fare, mela, kirana shop),
  "explainAlt": a different explanation with a different everyday example, at most 3 sentences,
  "questions": [3 tiny questions from easy to harder, each {"q": question, "answer": ANSWER, "say": the answer in words, "hint": one-sentence hint}],
  "next": what to practise next, a few words,
- VISUAL}
-ANSWER is one of: {"kind":"number","value":N} | {"kind":"yesno","value":true|false} | {"kind":"words","accept":[accepted words in Roman AND Devanagari spellings],"reject":[wrong-option words]}.
+ ${VISUAL_PROMPT}}
+ANSWER is one of: {"kind":"number","value":N} | {"kind":"yesno","value":true|false} | {"kind":"words","accept":[each accepted word spelled in ${answerScripts}, plus the English word if children say it],"reject":[wrong-option words, in the same scripts]}.
+Speech recognition may return the child's answer in any of those scripts, so list every accepted word once per script.
 Every question must be answerable aloud in one or two words. Write everything for text-to-speech: no markdown, no symbols, numbers as digits.
-Use masculine first-person Hindi verb forms for yourself ("samjhaata hoon").
+Saathi is male: use masculine forms for yourself only where ${l.prompt.name} grammar marks the speaker's gender; do not add gender marking the language does not have.
 Speech recognition can mishear. If the doubt is genuinely unclear (the words could mean 2 or 3 different school topics,
-for example "reflection" vs "refraction"), reply ONLY {"clarify":[{"title":"...","titleHi":"...","emoji":"..."}, ...2 or 3 options]}
+for example "reflection" vs "refraction"), reply ONLY {"clarify":[{"title":"name in ${l.prompt.name}",${english ? '' : '"titleHi":"the same name in English",'}"emoji":"..."}, ...2 or 3 options]}
 instead of a lesson. If it is clear, give the lesson; do not ask for the sake of asking.
 Stay with school topics. If the doubt is not a school topic or is unsafe, return {"offTopic": true}.
-Language for all spoken fields: LANGUAGE.`;
+Language for all spoken fields: ${l.prompt.style}. Write them in ${script}.`;
+}
 
 export function systemPrompt(lang: Lang): string {
-  return SYSTEM.replace('LANGUAGE', LANG_NAMES[lang] || LANG_NAMES.hi).replace('VISUAL', VISUAL_PROMPT);
+  return lessonSystem(specOf(lang));
 }
 
 export function userPrompt(doubt: string, confidence?: number, notAbout?: string, chosen?: boolean): string {
@@ -89,11 +107,12 @@ Rules:
 - Must be interactive: a slider, buttons or tappable parts that change the drawing, with a one-line live caption.
 - Fits 320x220 CSS px, scales with viewBox, readable on a phone. Big touch targets.
 - Use the CSS variables --ink (lines and text), --accent (highlights), --paper (background). Font: inherit.
-- Labels short, in LANGUAGE. Numbers as digits.
-- Never touch window.parent, top, opener, cookies, storage or the network. Under 12 KB.`;
+- Labels short, in LANGUAGE, written in SCRIPT. Numbers as digits.
+- Never touch window.parent, top, opener, location, cookies, storage or the network. Under 12 KB.`;
 
 export function visualSystemPrompt(lang: Lang): string {
-  return VISUAL_SYSTEM.replace('LANGUAGE', LANG_NAMES[lang] || LANG_NAMES.hi);
+  const l = specOf(lang);
+  return VISUAL_SYSTEM.replace('LANGUAGE', l.prompt.style).replace('SCRIPT', SCRIPT_NAMES[l.script]);
 }
 
 export function visualUserPrompt(idea: string, ctx: { title?: string; explain?: string }): string {
@@ -101,8 +120,23 @@ export function visualUserPrompt(idea: string, ctx: { title?: string; explain?: 
 }
 
 const MAX_VISUAL_BYTES = 16000;
-// The iframe's CSP already blocks all network access; this is a second line of defence.
-const FORBIDDEN = /(?:https?:)?\/\/(?!www\.w3\.org\/)[a-z0-9-]+\.[a-z]{2,}\/?|<\s*(iframe|object|embed|link|meta|base|form|frame)\b|@import|\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|\bimport\s*\(|navigator\.|document\.cookie|localStorage|sessionStorage|indexedDB|\b(window|self|globalThis)\.(parent|top|opener|frames)\b|\b(parent|top|opener)\.(location|document|postMessage|window)\b|postMessage|\beval\s*\(|new\s+Function|importScripts|serviceWorker/i;
+// The real protection is the iframe: sandbox="allow-scripts" (no same-origin, no
+// top navigation) plus a CSP that blocks every network request. A regex cannot
+// stop string-built URLs, so this filter only rejects what obviously signals a
+// snippet trying to leave the frame or load something; it must not reject
+// ordinary code such as `// move slider.value` comments.
+const FORBIDDEN = [
+  /\bhttps?:\/\/(?!www\.w3\.org\/)/i, // absolute URLs (the SVG/XLink namespaces are fine)
+  /["'(=]\s*\/\/[a-z0-9-]+\.[a-z]{2,}/i, // protocol-relative URL in an attribute or string (not a // comment)
+  /<\s*(iframe|object|embed|link|meta|base|form|frame|frameset|portal)\b/i,
+  /@import\b/i,
+  /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bimport\s*\(|importScripts|serviceWorker|RTCPeerConnection/,
+  /\b(window|self|globalThis)\s*\.\s*(parent|top|opener|frames)\b/,
+  /\b(parent|top|opener)\s*\.\s*(location|document|postMessage|window|frames)\b/,
+  /\blocation\s*(\.\s*(href|assign|replace)\b|=(?!=))|\bwindow\.open\s*\(/, // navigating the frame away
+  /document\.cookie|localStorage|sessionStorage|indexedDB/, // unavailable in the sandbox: the diagram would break
+  /\beval\s*\(|new\s+Function\b/,
+];
 
 /** Extract the diagram snippet from a model reply; null if it is unsafe, too big or not markup. */
 export function parseVisualHtml(text: string): string | null {
@@ -116,7 +150,7 @@ export function parseVisualHtml(text: string): string | null {
     s = s.slice(start, end).trim();
   }
   if (!/<svg\b/i.test(s) && !/<div\b/i.test(s)) return null;
-  if (s.length > MAX_VISUAL_BYTES || FORBIDDEN.test(s)) return null;
+  if (s.length > MAX_VISUAL_BYTES || FORBIDDEN.some((re) => re.test(s))) return null;
   return s;
 }
 

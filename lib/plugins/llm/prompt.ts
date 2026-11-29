@@ -100,15 +100,19 @@ export function parseLesson(text: string): Lesson | null {
 
 // ---------- on-the-fly interactive diagrams ----------
 
-const VISUAL_SYSTEM = `You draw ONE small interactive diagram that helps a Class 6-8 child in India understand a school idea.
+const VISUAL_SYSTEM = `You build ONE small animated, interactive SIMULATION that lets a Class 6-8 child in India SEE a school idea happen. Not a flowchart: no boxes joined by arrows.
 Reply with ONLY an HTML snippet (no <html>, <head> or <body>): inline <svg> plus at most one <script> and one <style>.
+Make it rich and alive:
+- Draw the real scene with simple illustrated shapes, colours and gradients (photosynthesis: the sun, a plant with leaves, stem and roots in the soil; digestion: a child's body outline with mouth, food pipe, stomach, small and large intestine; a circuit: battery, wires, bulb, switch).
+- Animate what happens, all the time: moving particles, flowing arrows, food travelling, light rays, rising bubbles, glowing parts. Use requestAnimationFrame (or SVG animate / animateMotion).
+- Make it interactive: at least one slider or button that changes the simulation (speed, amount, on/off, which stage), and parts the child can tap to highlight and see their name.
+- A live caption line that says what is happening right now and changes with the controls.
 Rules:
-- Fully self-contained: no external resources of any kind (no URLs, no images from the web, no fonts, no fetch, no imports).
-- Must be interactive: a slider, buttons or tappable parts that change the drawing, with a one-line live caption.
-- Fits 320x220 CSS px, scales with viewBox, readable on a phone. Big touch targets.
-- Use the CSS variables --ink (lines and text), --accent (highlights), --paper (background). Font: inherit.
+- Fully self-contained: no external resources of any kind (no URLs, no images from the web, no fonts, no fetch, no imports, no libraries).
+- An SVG viewBox about 360x260 that scales to the phone's width; big touch targets; labels at least 12px.
+- Use the CSS variables --ink (lines and text), --accent (highlights), --paper (background) for the chrome; colour the scene naturally. Font: inherit.
 - ALL visible text (labels, the live caption, button text) in LANGUAGE, written in SCRIPT. A technical term may follow in brackets in English only after the everyday word (Hinglish: "Aane wali kiran (incident ray)", "Darpan (mirror)"). Labels short. Numbers as digits.
-- Never touch window.parent, top, opener, location, cookies, storage or the network. Under 12 KB.`;
+- Never touch window.parent, top, opener, location, cookies, storage or the network. Keep the code simple and robust. Under 30 KB.`;
 
 export function visualSystemPrompt(lang: Lang): string {
   const l = specOf(lang);
@@ -119,7 +123,7 @@ export function visualUserPrompt(idea: string, ctx: { title?: string; explain?: 
   return `Topic: ${String(ctx.title || '').slice(0, 80)}\nWhat Saathi explained: ${String(ctx.explain || '').slice(0, 600)}\nDraw this: ${String(idea).slice(0, 200)}`;
 }
 
-const MAX_VISUAL_BYTES = 16000;
+const MAX_VISUAL_BYTES = 40000; // room for a real animated simulation
 // The real protection is the iframe: sandbox="allow-scripts" (no same-origin, no
 // top navigation) plus a CSP that blocks every network request. A regex cannot
 // stop string-built URLs, so this filter only rejects what obviously signals a

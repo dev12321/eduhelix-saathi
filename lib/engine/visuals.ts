@@ -12,7 +12,8 @@ export type Visual =
   | { kind: 'flow'; steps: { emoji: string; label: string }[] }
   | { kind: 'slide'; surfaces: { label: string; emoji: string; friction: number }[] }
   /** Anything else: Claude draws an interactive diagram on the fly from this idea. */
-  | { kind: 'custom'; idea: string; caption?: string };
+  /** fallback: a built-in picture shown when the diagram can't be drawn (no AI key, failure). */
+  | { kind: 'custom'; idea: string; caption?: string; fallback?: Exclude<Visual, { kind: 'custom' }> };
 
 export const VISUAL_KINDS = ['fraction', 'percent', 'area', 'share', 'number-line', 'flow', 'slide', 'custom'] as const;
 
@@ -78,7 +79,9 @@ export function parseVisual(v: unknown): Visual | null {
       // caption: one short line for the child, in the lesson's language.
       const idea = text(x.idea, 400);
       const caption = text(x.caption, 140);
-      return idea ? { kind: 'custom', idea, ...(caption ? { caption } : {}) } : null;
+      const fb = x.fallback ? parseVisual(x.fallback) : null;
+      const fallback = fb && fb.kind !== 'custom' ? fb : null;
+      return idea ? { kind: 'custom', idea, ...(caption ? { caption } : {}), ...(fallback ? { fallback } : {}) } : null;
     }
     default:
       return null;
@@ -120,13 +123,17 @@ export function checkVisual(v: unknown, answer?: Answer): string | null {
 }
 
 /** Describes the visual kinds for the LLM prompt. */
-export const VISUAL_PROMPT = `"visual": ONE picture that makes the idea visible, chosen from:
- {"kind":"fraction","parts":N,"shaded":K,"shape":"roti"|"pizza"|"bar"} |
- {"kind":"percent","shaded":0-100} (a 10x10 grid) |
- {"kind":"area","w":1-10,"h":1-10,"unit":"m"} (unit squares) |
- {"kind":"share","total":N,"groups":G,"emoji":"🍬"} (sharing things equally) |
- {"kind":"number-line","min":A,"max":B,"marks":[{"value":X,"label":"short"}]} |
- {"kind":"flow","steps":[{"emoji":"☀️","label":"2-3 words"}, ... 2 to 5 steps]} (a process or cause and effect) |
- {"kind":"slide","surfaces":[{"label":"ice","emoji":"🧊","friction":0.1}, ... 2 to 4]} (motion and friction) |
- {"kind":"custom","idea":"one sentence in English describing an interactive diagram to draw","caption":"one short sentence for the child about what to try, in the SAME language and script as the lesson"} ONLY when none of the above fits (e.g. a magnet and iron filings with a distance slider, the water cycle, a lever).
+export const VISUAL_PROMPT = `"visual": ONE picture that makes the idea visible. Choose by subject:
+ MATHS: {"kind":"fraction","parts":N,"shaded":K,"shape":"roti"|"pizza"|"bar"} | {"kind":"percent","shaded":0-100} (a 10x10 grid) |
+   {"kind":"area","w":1-10,"h":1-10,"unit":"m"} (unit squares) | {"kind":"share","total":N,"groups":G,"emoji":"🍬"} (sharing equally) |
+   {"kind":"number-line","min":A,"max":B,"marks":[{"value":X,"label":"short"}]}
+ SCIENCE (plants, the human body and its systems such as digestion or breathing, light, sound, forces and motion, electricity,
+   magnets, the water cycle, states of matter, the earth and solar system, anything physical that happens or moves):
+   {"kind":"custom","idea":"...","caption":"..."}: an ANIMATED SIMULATION of the real thing, drawn as a scene, not a flowchart.
+   "idea" (English, for the artist): the scene, what moves, and the control the child uses. Example for photosynthesis:
+   "A plant in soil under the sun: light rays travel from the sun to the leaves, water rises from the roots up the stem, CO2 bubbles
+   drift into the leaves and O2 bubbles float out, the leaf glows as glucose is made; a sunlight slider changes how fast it all happens."
+   "caption": one short sentence for the child about what to try, in the SAME language and script as the lesson.
+ Only for friction on different surfaces: {"kind":"slide","surfaces":[{"label":"ice","emoji":"🧊","friction":0.1}, ... 2 to 4]}.
+ Only for an abstract sequence with nothing physical to draw: {"kind":"flow","steps":[{"emoji":"☀️","label":"2-3 words"}, ... 2 to 5]}.
 Each question may also have its own "visual" in the same format.`;

@@ -130,6 +130,7 @@ export const kn: Locale = {
         },
       ],
       next: 'ಘರ್ಷಣೆ ಜಾಸ್ತಿ ಮಾಡೋ, ಕಡಿಮೆ ಮಾಡೋ ದಾರಿಗಳು',
+      labels: { "rub-hands": "ಕೈ ಉಜ್ಜು", "friction": "friction", "heat": "ಬಿಸಿ", "press-brake": "brake ಒತ್ತು", "wheel-rubs": "ಚಕ್ರ ಉಜ್ಜುತ್ತೆ", "cycle-stops": "ಸೈಕಲ್ ನಿಲ್ಲುತ್ತೆ", "ice": "ಮಂಜುಗಡ್ಡೆ", "floor": "ನೆಲ", "rug": "ಜಮಖಾನ" },
     },
     photosynthesis: {
       title: 'ಫೋಟೋಸಿಂಥೆಸಿಸ್',
@@ -154,6 +155,7 @@ export const kn: Locale = {
         },
       ],
       next: 'ಸಸ್ಯಗಳ ಉಸಿರಾಟ',
+      labels: { "sunlight": "ಸೂರ್ಯನ ಬೆಳಕು", "water": "ನೀರು", "co2": "ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್", "leaf": "ಎಲೆ (chlorophyll)", "glucose": "glucose + ಆಕ್ಸಿಜನ್" },
     },
     percentage: {
       title: 'ಪರ್ಸೆಂಟೇಜ್',

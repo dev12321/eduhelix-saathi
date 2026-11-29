@@ -155,6 +155,7 @@ export const ta: Locale = {
         },
       ],
       next: 'friction-ஐக் கூட்டுற, குறைக்கிற வழிகள்',
+      labels: { "rub-hands": "கையைத் தேய்", "friction": "friction", "heat": "சூடு", "press-brake": "brake அழுத்து", "wheel-rubs": "சக்கரம் உரசும்", "cycle-stops": "சைக்கிள் நிக்கும்", "ice": "ஐஸ்", "floor": "தரை", "rug": "ஜமக்காளம்" },
     },
     photosynthesis: {
       title: 'Photosynthesis',
@@ -179,6 +180,7 @@ export const ta: Locale = {
         },
       ],
       next: 'செடிகளோட சுவாசம் (respiration)',
+      labels: { "sunlight": "சூரிய ஒளி", "water": "தண்ணீர்", "co2": "கார்பன் டை ஆக்சைடு", "leaf": "இலை (chlorophyll)", "glucose": "glucose + ஆக்ஸிஜன்" },
     },
     percentage: {
       title: 'Percentage',

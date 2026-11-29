@@ -152,6 +152,7 @@ export const bn: Locale = {
         },
       ],
       next: 'friction বাড়ানো আর কমানোর উপায়',
+      labels: { "rub-hands": "হাত ঘষো", "friction": "friction", "heat": "গরম", "press-brake": "ব্রেক চাপো", "wheel-rubs": "চাকা ঘষে", "cycle-stops": "সাইকেল থামে", "ice": "বরফ", "floor": "মেঝে", "rug": "কার্পেট" },
     },
     photosynthesis: {
       title: 'Photosynthesis',
@@ -176,6 +177,7 @@ export const bn: Locale = {
         },
       ],
       next: 'গাছের শ্বাস নেওয়া (respiration)',
+      labels: { "sunlight": "সূর্যের আলো", "water": "জল", "co2": "কার্বন ডাই অক্সাইড", "leaf": "পাতা (chlorophyll)", "glucose": "glucose + অক্সিজেন" },
     },
     percentage: {
       title: 'Percentage',

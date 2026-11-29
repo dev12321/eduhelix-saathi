@@ -101,3 +101,19 @@ for (const code of availableLangs()) {
     });
   });
 }
+
+for (const code of availableLangs()) {
+  test(`locale ${code}: picture labels exist for every label the pictures use`, async () => {
+    const { TOPIC_DATA } = await import('@/lib/engine/knowledge');
+    const L = getLocale(code);
+    const ids = (v: unknown): string[] => {
+      const x = v as { kind?: string; steps?: { label: string }[]; surfaces?: { label: string }[]; fallback?: unknown } | undefined;
+      if (!x) return [];
+      return [...(x.steps || []).map((s) => s.label), ...(x.surfaces || []).map((s) => s.label), ...ids(x.fallback)];
+    };
+    for (const [id, d] of Object.entries(TOPIC_DATA) as [keyof typeof L.topics, { visual?: unknown; questions: { visual?: unknown }[] }][]) {
+      const need = [...ids(d.visual), ...d.questions.flatMap((q) => ids(q.visual))];
+      for (const k of need) expect(L.topics[id].labels?.[k], `${code}.topics.${id}.labels["${k}"]`).toBeTruthy();
+    }
+  });
+}

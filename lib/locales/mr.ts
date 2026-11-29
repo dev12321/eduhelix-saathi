@@ -124,6 +124,7 @@ export const mr: Locale = {
         { q: 'सायकलचे brake कोणत्या बलामुळे सायकल थांबवतात?', say: 'friction', hint: 'आत्ताच आपण ज्याच्याबद्दल शिकलो तेच बल. F पासून सुरू होतं.', accept: ['friction', 'फ्रिक्शन', 'फ्रीक्शन', 'घर्षण', 'gharshan', 'frikshan', 'fricton'], reject: [] },
       ],
       next: 'friction वाढवायचे आणि कमी करायचे उपाय',
+      labels: { "rub-hands": "हात घासा", "friction": "friction", "heat": "उष्णता", "press-brake": "ब्रेक दाबा", "wheel-rubs": "चाक घासतं", "cycle-stops": "सायकल थांबते", "ice": "बर्फ", "floor": "फरशी", "rug": "सतरंजी" },
     },
     photosynthesis: {
       title: 'Photosynthesis',
@@ -136,6 +137,7 @@ export const mr: Locale = {
         { q: 'Photosynthesis मध्ये झाडं हवेतून कोणता gas घेतात?', say: 'carbon dioxide', hint: 'आपण श्वास बाहेर सोडतो, तेव्हा जो gas बाहेर टाकतो, तोच.', accept: ['carbon dioxide', 'co2', 'co 2', 'कार्बन डायऑक्साइड', 'कार्बन डाय ऑक्साइड', 'कार्बनडायऑक्साइड', 'carbon', 'कार्बन', 'karban'], reject: ['oxygen', 'ऑक्सिजन', 'ऑक्सीजन', 'प्राणवायू', 'pranvayu', 'nitrogen', 'नायट्रोजन'] },
       ],
       next: 'झाडं श्वास कसा घेतात, म्हणजे respiration',
+      labels: { "sunlight": "सूर्यप्रकाश", "water": "पाणी", "co2": "कार्बन डायऑक्साइड", "leaf": "पान (chlorophyll)", "glucose": "glucose + ऑक्सिजन" },
     },
     percentage: {
       title: 'Percentage',

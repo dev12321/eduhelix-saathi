@@ -109,6 +109,7 @@ export const en: Locale = {
         { q: 'When you press the brakes of a cycle, which force stops the cycle?', say: 'friction', hint: 'The same force we just learned about. It starts with F.', accept: ['friction', 'frikshan', 'fricton', 'friktion', 'gharshan'], reject: [] },
       ],
       next: 'ways to increase and reduce friction',
+      labels: { "rub-hands": "rub your hands", "friction": "friction", "heat": "heat", "press-brake": "press the brake", "wheel-rubs": "the wheel rubs", "cycle-stops": "the cycle stops", "ice": "ice", "floor": "floor", "rug": "rug" },
     },
     photosynthesis: {
       title: 'Photosynthesis',
@@ -121,6 +122,7 @@ export const en: Locale = {
         { q: 'In photosynthesis, which gas do plants take from the air?', say: 'carbon dioxide', hint: 'The same gas we breathe out.', accept: ['carbon dioxide', 'co2', 'co 2', 'carbon', 'carbon die oxide'], reject: ['oxygen', 'nitrogen'] },
       ],
       next: 'how plants breathe, that is respiration',
+      labels: { "sunlight": "sunlight", "water": "water", "co2": "carbon dioxide", "leaf": "leaf (chlorophyll)", "glucose": "glucose + oxygen" },
     },
     percentage: {
       title: 'Percentage',

@@ -8,7 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/engine/types';
 import type { Visual } from '@/lib/engine/visuals';
 import { toHeaders, type ByokSettings } from '@/lib/client/keys';
-import { customCaption } from './caption';
+import { customCaption, visualToShow } from './caption';
 import { buildSandboxDoc, diagramHeight } from '@/lib/client/sandbox';
 import { LANGUAGES } from '@/lib/lang/registry';
 import type { UiStrings } from '@/lib/client/i18n';
@@ -26,16 +26,23 @@ export function VisualExplainer({ visual, context }: { visual: Visual | null; co
   const key = JSON.stringify(visual);
   return (
     <figure className="visual" key={key}>
-      {visual.kind === 'fraction' && <Fraction v={visual} t={context.t} />}
-      {visual.kind === 'percent' && <Percent v={visual} t={context.t} />}
-      {visual.kind === 'area' && <Area v={visual} t={context.t} />}
-      {visual.kind === 'share' && <Share v={visual} t={context.t} />}
-      {visual.kind === 'number-line' && <NumberLine v={visual} t={context.t} />}
-      {visual.kind === 'flow' && <Flow v={visual} t={context.t} />}
-      {visual.kind === 'slide' && <Slide v={visual} t={context.t} />}
-      {visual.kind === 'custom' && <Custom v={visual} context={context} />}
+      <Picture visual={visual} context={context} />
     </figure>
   );
+}
+
+function Picture({ visual, context }: { visual: Visual; context: VisualContext }) {
+  switch (visual.kind) {
+    case 'fraction': return <Fraction v={visual} t={context.t} />;
+    case 'percent': return <Percent v={visual} t={context.t} />;
+    case 'area': return <Area v={visual} t={context.t} />;
+    case 'share': return <Share v={visual} t={context.t} />;
+    case 'number-line': return <NumberLine v={visual} t={context.t} />;
+    case 'flow': return <Flow v={visual} t={context.t} />;
+    case 'slide': return <Slide v={visual} t={context.t} />;
+    case 'custom': return <Custom v={visual} context={context} />;
+    default: return null;
+  }
 }
 
 // ---------- fraction: tap slices of a roti, pizza or bar ----------
@@ -319,7 +326,11 @@ function Custom({ v, context }: { v: Extract<Visual, { kind: 'custom' }>; contex
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
-  if (state.failed) return null;
+  if (state.failed) {
+    // No AI key or the drawing failed: show the built-in picture, if the lesson has one.
+    const fb = visualToShow(v, true);
+    return fb ? <Picture visual={fb} context={context} /> : null;
+  }
   return (
     <>
       {doc ? (

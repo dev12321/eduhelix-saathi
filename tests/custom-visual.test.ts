@@ -32,7 +32,7 @@ describe('parseVisualHtml: self-contained, offline, small', () => {
     ['parent access', '<script>window.parent.postMessage(1,"*")</script><svg></svg>'],
     ['storage', '<script>localStorage.x=1</script><svg></svg>'],
     ['cookie', '<script>document.cookie</script><svg></svg>'],
-    ['too large', '<svg>' + 'a'.repeat(17000) + '</svg>'],
+    ['too large', '<svg>' + 'a'.repeat(41000) + '</svg>'],
     ['no markup', 'just words'],
   ])('rejects %s', (_n, html) => expect(parseVisualHtml(html)).toBeNull());
   test('the prompt asks for no external resources and gives the idea', () => {

@@ -59,7 +59,12 @@ export const TOPIC_DATA: Record<TopicId, TopicData> = {
   },
   photosynthesis: {
     id: 'photosynthesis', subject: 'Science', emoji: '🌱',
-    visual: flow(['☀️', 'sunlight'], ['💧', 'water'], ['💨', 'co2'], ['🍃', 'leaf'], ['🍬', 'glucose']),
+    // Drawn as a live simulation when an AI tutor is available; the flow chart without one.
+    visual: {
+      kind: 'custom',
+      idea: 'A green plant in soil under a bright sun: light rays travel from the sun to the leaves, water drops rise from the roots up the stem, CO2 bubbles drift from the air into the leaves and O2 bubbles float out of them, and the leaves glow as glucose is made. A sunlight slider changes how fast everything moves and how many O2 bubbles come out; at zero sunlight it stops. Tapping the sun, a leaf, the roots or a bubble shows its name.',
+      fallback: flow(['☀️', 'sunlight'], ['💧', 'water'], ['💨', 'co2'], ['🍃', 'leaf'], ['🍬', 'glucose']) as Extract<Visual, { kind: 'flow' }>,
+    },
     questions: [
       { level: 1, answer: { kind: 'words' } },
       { level: 2, answer: { kind: 'words' } },
@@ -102,6 +107,7 @@ function localiseVisual(v: Visual | undefined, labels: (id: string) => string): 
   if (!v) return undefined;
   switch (v.kind) {
     case 'flow': return { ...v, steps: v.steps.map((s) => ({ ...s, label: labels(s.label) })) };
+    case 'custom': return v.fallback ? { ...v, fallback: localiseVisual(v.fallback, labels) as typeof v.fallback } : v;
     case 'slide': return { ...v, surfaces: v.surfaces.map((s) => ({ ...s, label: labels(s.label) })) };
     case 'number-line': return { ...v, marks: v.marks.map((m) => ({ ...m, label: labels(m.label) })) };
     default: return { ...v };

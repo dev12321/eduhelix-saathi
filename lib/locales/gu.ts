@@ -125,6 +125,7 @@ export const gu: Locale = {
         { q: 'સાઇકલની brake કયા બળથી સાઇકલ રોકે છે?', say: 'friction', hint: 'જે બળ વિશે હમણાં જ શીખ્યા, એ જ. F થી શરૂ થાય છે.', accept: ['friction', 'ફ્રિક્શન', 'ફ્રીક્શન', 'ઘર્ષણ', 'gharshan', 'frikshan', 'fricton'], reject: [] },
       ],
       next: 'friction વધારવાની અને ઘટાડવાની રીતો',
+      labels: { "rub-hands": "હાથ ઘસો", "friction": "friction", "heat": "ગરમી", "press-brake": "બ્રેક દબાવો", "wheel-rubs": "પૈડું ઘસાય", "cycle-stops": "સાઇકલ અટકે", "ice": "બરફ", "floor": "ફરસ", "rug": "શેતરંજી" },
     },
     photosynthesis: {
       title: 'Photosynthesis',
@@ -137,6 +138,7 @@ export const gu: Locale = {
         { q: 'Photosynthesis માં છોડ હવામાંથી કયો gas લે છે?', say: 'carbon dioxide', hint: 'આપણે શ્વાસ બહાર કાઢીએ ત્યારે જે gas બહાર નીકળે, એ જ.', accept: ['carbon dioxide', 'co2', 'co 2', 'કાર્બન ડાયોક્સાઇડ', 'કાર્બન ડાયોક્સાઈડ', 'કાર્બનડાયોક્સાઇડ', 'carbon', 'કાર્બન', 'karban'], reject: ['oxygen', 'ઓક્સિજન', 'ઑક્સિજન', 'પ્રાણવાયુ', 'pranvayu', 'nitrogen', 'નાઇટ્રોજન'] },
       ],
       next: 'છોડ શ્વાસ કેવી રીતે લે છે, એટલે કે respiration',
+      labels: { "sunlight": "તડકો", "water": "પાણી", "co2": "કાર્બન ડાયોક્સાઇડ", "leaf": "પાંદડું (chlorophyll)", "glucose": "glucose + ઑક્સિજન" },
     },
     percentage: {
       title: 'Percentage',

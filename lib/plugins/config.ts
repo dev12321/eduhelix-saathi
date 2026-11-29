@@ -42,7 +42,8 @@ export const TASKS: Record<Task, { timeoutMs: number; maxTokens: number }> = {
   // Indian scripts cost several times the tokens of Roman text for the same lesson.
   lesson: { timeoutMs: 75_000, maxTokens: 6000 },
   clarify: { timeoutMs: 25_000, maxTokens: 1200 },
-  visual: { timeoutMs: 120_000, maxTokens: 6000 },
+  // A rich animated simulation is a lot of SVG and script.
+  visual: { timeoutMs: 180_000, maxTokens: 16000 },
 };
 
 /** Speech calls: one short clip or one line of speech. */

@@ -128,6 +128,7 @@ export const te: Locale = {
         },
       ],
       next: 'ఘర్షణను పెంచే, తగ్గించే మార్గాలు',
+      labels: { "rub-hands": "చేతులు రుద్దు", "friction": "friction", "heat": "వేడి", "press-brake": "brake నొక్కు", "wheel-rubs": "చక్రం రాసుకుంటుంది", "cycle-stops": "సైకిల్ ఆగుతుంది", "ice": "మంచు", "floor": "నేల", "rug": "తివాచీ" },
     },
     photosynthesis: {
       title: 'ఫోటోసింథసిస్',
@@ -152,6 +153,7 @@ export const te: Locale = {
         },
       ],
       next: 'మొక్కల శ్వాసక్రియ',
+      labels: { "sunlight": "సూర్యకాంతి", "water": "నీళ్ళు", "co2": "కార్బన్ డయాక్సైడ్", "leaf": "ఆకు (chlorophyll)", "glucose": "glucose + ఆక్సిజన్" },
     },
     percentage: {
       title: 'పర్సెంటేజ్',

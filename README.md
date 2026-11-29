@@ -55,6 +55,10 @@ recap + ⭐ → next doubt
 - Children who freeze get more time and a gentle "Koi baat nahi, aaram se bolo…".
 - Only the child's first name and lesson results are stored.
 
+**Pictures that move.** Every lesson comes with an interactive visual explainer: a roti or pizza you tap to shade slices, a 10×10 percent grid with a slider, a rectangle you resize to count its area, laddoos shared between children (why 5 is prime), a box sliding on ice, floor or carpet (friction), animated step-by-step flows (photosynthesis, the water cycle), and a number line. AI lessons choose from the same set. For a surprise question none of them fits, Claude **draws a new interactive diagram on the fly** (for example a see-saw whose fulcrum you drag). It runs in a sandboxed iframe whose CSP blocks all network access, after a server-side filter that rejects external resources and anything over 16 KB.
+
+**Five languages in the interface:** Hinglish, English, मराठी, தமிழ், বাংলা. Speech recognition switches with it.
+
 **Parents & teachers** (`/parent`): a summary you can play aloud, strengths, weak spots, lesson history, and the doubts Saathi couldn't answer, for the teacher to review.
 
 ## Tech
@@ -63,8 +67,10 @@ recap + ⭐ → next doubt
 - `lib/engine/`: the tutor state machine, Hinglish understanding, offline lessons, reports.
 - `lib/plugins/`: provider plugins (`llm/`, `stt/`, `tts/`) and the registry that resolves keys per request.
 - `lib/client/`: browser voice: Web Speech API or MediaRecorder with voice-activity detection to server STT; ElevenLabs audio or `speechSynthesis`.
-- `app/api/`: `turn`, `status`, `tts`, `stt`, `report`.
-- Tests: `npm test` (Vitest, 95 tests).
+- `lib/engine/visuals.ts`: the visual explainer specs (validated and clamped); `components/visuals/`: the animated, interactive renderers.
+- `lib/client/i18n.ts`: interface text in 5 languages.
+- `app/api/`: `turn`, `status`, `tts`, `stt`, `visual`, `report`.
+- Tests: `npm test` (Vitest, 139 tests).
 
 Adding a provider means one file implementing `LLMPlugin`, `STTPlugin` or `TTSPlugin`, plus one line in `lib/plugins/index.ts`.
 
@@ -79,5 +85,5 @@ scripts/dev-with-keys.sh # reads keys from ~/.config/*.key without writing them 
 ## Known limits (prototype)
 
 - Voice input needs Chrome (or a server STT key). Other browsers get a type box.
-- The offline lessons are in Hinglish. Other languages need an AI key for lessons.
+- The offline lessons and Saathi's fixed lines (confirm, praise) are in Hinglish. The interface and listening follow the chosen language, and AI lessons are written in it.
 - The parent page lists every child on this server. Per-class codes come in Round 3.

@@ -72,6 +72,21 @@
 </section>
 
 <section class="slide">
+  <h2>Pictures that move, and diagrams drawn on the fly</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Every lesson has an interactive picture.</b> Tap slices of a roti to see 2/4. Slide across a 10×10 grid to see 30%. Resize a rectangle and watch 6 × 4 = 24 squares fill in. Share 5 laddoos between 2 children and see one left over, which is why 5 is prime.</li>
+      <li><b>Science that moves:</b> a box slides far on ice and stops quickly on carpet (friction). Animated flows show photosynthesis and the water cycle step by step.</li>
+    </ul>
+    <ul>
+      <li><b>For surprise questions, Claude draws a new diagram on the fly.</b> Ask about levers, and a see-saw appears whose fulcrum you drag while the needed force changes live.</li>
+      <li><b>Safe for children:</b> the AI never sends raw code to the page. Known pictures are validated specs. On-the-fly diagrams are filtered on the server and run in a sandbox that blocks all network access.</li>
+      <li><b>Interface in 5 languages:</b> Hinglish, English, Marathi, Tamil, Bengali.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
   <h2>Why voice comes first</h2>
   <ul>
     <li>Speaking is the one skill every child already has. If the tool needs typing, the weakest readers are shut out.</li>
@@ -157,7 +172,7 @@
     <li><b>Run:</b> <code>docker compose up</code>, then open http://localhost:3000. No keys and no .env needed.</li>
     <li><b>Try:</b> tap the mic, say “fraction kya hota hai”, or tap “Demo dekho” for three scripted conversations: a clean Hindi doubt; Hinglish with noise and a misheard word; recovering from wrong answers.</li>
     <li><b>Stack:</b> Next.js 16, React 19, TypeScript, Tailwind CSS. A tutor state machine with Hinglish understanding; provider plugins for LLM, STT and TTS; Web Speech API and MediaRecorder with voice-activity detection.</li>
-    <li><b>Quality:</b> 95 automated tests covering the tutor flow, Hinglish numbers, key handling and fallbacks. Tested end to end in Chrome, with and without keys, and in the Docker image.</li>
+    <li><b>Quality:</b> 139 automated tests covering the tutor flow, Hinglish numbers, key handling and fallbacks. Tested end to end in Chrome, with and without keys, and in the Docker image.</li>
     <li><b>Privacy:</b> only a child's first name and lesson results are stored.</li>
   </ul>
 </section>

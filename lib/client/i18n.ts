@@ -46,6 +46,8 @@ export interface UiStrings {
   keyRejected: string;
   voiceFallback: string;
   listenFallback: string;
+  micHelp: string;
+  noMic: string;
   // visuals
   fractionCaption: (n: number, parts: number) => string;
   percentCaption: (n: number) => string;
@@ -108,6 +110,8 @@ const hi: UiStrings = {
   keyRejected: 'Key nahi chali. Browser ya offline lessons se chal raha hai. Keys aur providers mein key check karo.',
   voiceFallback: 'Server ki awaaz abhi nahi chal rahi. Browser ki awaaz use ho rahi hai.',
   listenFallback: 'Server se sunna abhi nahi chal raha. Browser se sun raha hoon.',
+  micHelp: 'Mic ki permission nahi mili. Phone par koi bubble ya popup khula ho (chat head, screen filter, recorder) toh band karo. Phir address bar ke lock 🔒 par tap karke Microphone ko Allow karo, aur mic dobara dabao.',
+  noMic: 'Is phone mein mic nahi mila. Yahan likh kar poocho.',
   fractionCaption: (n, p) => `${p} mein se ${n} tukde. Tukdon ko dabao.`,
   percentCaption: (n) => `100 mein se ${n}. Slider khiskao:`,
   width: 'Lambai',
@@ -169,6 +173,8 @@ const en: UiStrings = {
   keyRejected: 'A key was rejected. Using the browser or offline lessons instead. Check it in Keys and providers.',
   voiceFallback: 'The server voice isn’t working right now. Using the browser voice.',
   listenFallback: 'Server listening isn’t working right now. Using the browser’s speech recognition.',
+  micHelp: 'Microphone access was blocked. Close any bubble or app drawing over the screen (chat heads, screen filters, recorders), then tap the lock 🔒 in the address bar, set Microphone to Allow, and tap the mic again.',
+  noMic: 'No microphone found on this device. Type your question here.',
   fractionCaption: (n, p) => `${n} of ${p} parts. Tap the parts.`,
   percentCaption: (n) => `${n} out of 100. Move the slider:`,
   width: 'Length',
@@ -230,6 +236,8 @@ const mr: UiStrings = {
   keyRejected: 'की चालली नाही. ब्राउझर किंवा ऑफलाइन धडे वापरत आहोत. कीज आणि प्रोव्हायडर्समध्ये तपासा.',
   voiceFallback: 'सर्व्हरचा आवाज आत्ता चालत नाही. ब्राउझरचा आवाज वापरत आहोत.',
   listenFallback: 'सर्व्हरवरून ऐकणे आत्ता चालत नाही. ब्राउझरवरून ऐकत आहोत.',
+  micHelp: 'माइकची परवानगी मिळाली नाही. स्क्रीनवर कोणताही बबल किंवा पॉपअप असेल (चॅट हेड, स्क्रीन फिल्टर, रेकॉर्डर) तर तो बंद करा. मग ॲड्रेस बारमधील कुलूप 🔒 वर टॅप करून Microphone ला Allow करा आणि पुन्हा माइक दाबा.',
+  noMic: 'या फोनमध्ये माइक सापडला नाही. इथे लिहून विचारा.',
   fractionCaption: (n, p) => `${p} पैकी ${n} तुकडे. तुकड्यांवर टॅप करा.`,
   percentCaption: (n) => `100 पैकी ${n}. स्लायडर सरकवा:`,
   width: 'लांबी',
@@ -291,6 +299,8 @@ const ta: UiStrings = {
   keyRejected: 'கீ ஏற்கப்படவில்லை. உலாவி அல்லது ஆஃப்லைன் பாடங்கள் பயன்படுகின்றன. கீகள் பகுதியில் சரிபார்.',
   voiceFallback: 'சர்வர் குரல் இப்போது வேலை செய்யவில்லை. உலாவி குரல் பயன்படுகிறது.',
   listenFallback: 'சர்வர் கேட்பது இப்போது வேலை செய்யவில்லை. உலாவி மூலம் கேட்கிறேன்.',
+  micHelp: 'மைக் அனுமதி தடுக்கப்பட்டது. திரையின் மேல் ஏதாவது பபிள் அல்லது பாப்அப் இருந்தால் (சாட் ஹெட், ஸ்கிரீன் ஃபில்டர், ரெக்கார்டர்) அதை மூடு. பிறகு முகவரிப் பட்டியில் பூட்டு 🔒 ஐத் தொட்டு Microphone-ஐ Allow செய், மீண்டும் மைக்கை அழுத்து.',
+  noMic: 'இந்தச் சாதனத்தில் மைக் இல்லை. இங்கே எழுதிக் கேள்.',
   fractionCaption: (n, p) => `${p}-இல் ${n} துண்டுகள். துண்டுகளைத் தொடு.`,
   percentCaption: (n) => `100-இல் ${n}. ஸ்லைடரை நகர்த்து:`,
   width: 'நீளம்',
@@ -352,6 +362,8 @@ const bn: UiStrings = {
   keyRejected: 'কী কাজ করেনি। ব্রাউজার বা অফলাইন পাঠ চলছে। কী এবং প্রোভাইডারে দেখে নাও।',
   voiceFallback: 'সার্ভারের কণ্ঠ এখন কাজ করছে না। ব্রাউজারের কণ্ঠ চলছে।',
   listenFallback: 'সার্ভার থেকে শোনা এখন কাজ করছে না। ব্রাউজার দিয়ে শুনছি।',
+  micHelp: 'মাইকের অনুমতি আটকে গেছে। স্ক্রিনের উপরে কোনো বাবল বা পপআপ থাকলে (চ্যাট হেড, স্ক্রিন ফিল্টার, রেকর্ডার) বন্ধ করো। তারপর ঠিকানার ঘরে তালা 🔒 টেপো, Microphone-কে Allow করো, আবার মাইক টেপো।',
+  noMic: 'এই ফোনে মাইক পাওয়া যায়নি। এখানে লিখে জিজ্ঞেস করো।',
   fractionCaption: (n, p) => `${p}টির মধ্যে ${n}টি টুকরো। টুকরোয় টেপো।`,
   percentCaption: (n) => `100-র মধ্যে ${n}। স্লাইডার সরাও:`,
   width: 'দৈর্ঘ্য',

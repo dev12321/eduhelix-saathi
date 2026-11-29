@@ -109,10 +109,12 @@ export class Listener {
     return heard.text ? heard : { text: '', confidence: 0 };
   }
 
-  private browser(h: ListenHooks): Promise<Heard | null> {
+  private async browser(h: ListenHooks): Promise<Heard | null> {
     const Ctor = recognitionCtor();
-    if (!Ctor) { h.onError?.('unsupported'); return Promise.resolve(null); }
-    this.meter.start(); // only for the level ring
+    if (!Ctor) { h.onError?.('unsupported'); return null; }
+    // Open the mic for the level ring first and wait for it: two permission prompts at
+    // once (meter + recogniser) collide on Android Chrome.
+    await this.meter.start();
     return new Promise((resolve) => {
       const rec = new Ctor();
       rec.lang = SPEECH_LANG[this.ctx().lang] || 'hi-IN';

@@ -11,6 +11,7 @@ import { Listener } from '@/lib/client/listener';
 import { LevelMeter } from '@/lib/client/meter';
 import { Speaker } from '@/lib/client/speaker';
 import { createRunGuard } from '@/lib/client/run-guard';
+import { requestMicOnce } from '@/lib/client/mic-permission';
 import { HTML_LANG, strings, type UiStrings } from '@/lib/client/i18n';
 import type { Card, Lang } from '@/lib/engine/types';
 import type { Kind } from '@/lib/plugins/types';
@@ -31,7 +32,7 @@ const LANGS: { value: Lang; label: string }[] = [
 ];
 const PROVIDER_NAME: Record<string, string> = { anthropic: 'Claude', openai: 'OpenAI', gemini: 'Gemini', elevenlabs: 'ElevenLabs', sarvam: 'Sarvam' };
 type TypeLabelKey = 'typeLabel' | 'typeNoVoice' | 'typeNoPermission' | 'typeNoNetwork';
-type NoticeKey = 'keyRejected' | 'voiceFallback' | 'listenFallback';
+type NoticeKey = 'keyRejected' | 'voiceFallback' | 'listenFallback' | 'micHelp' | 'noMic';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function TutorApp() {
@@ -134,7 +135,7 @@ export function TutorApp() {
       onShy: () => setHint('hintShy'),
       onError: (kind) => {
         setTypeOpen(true);
-        if (kind === 'no-permission') setTypeLabel('typeNoPermission');
+        if (kind === 'no-permission') { setTypeLabel('typeLabel'); setNotice('micHelp'); micOk.current = false; }
         else if (kind === 'network') setTypeLabel('typeNoNetwork');
         else setTypeLabel('typeNoVoice');
       },
@@ -151,10 +152,24 @@ export function TutorApp() {
     setUi('idle');
   }, [guard, send, speak, voice]);
 
+  const micOk = useRef(false);
   const onMic = useCallback(async () => {
     if (demo.current) return;
     if (ui === 'listening') { voice.listener.stop(); return; }
     if (ui === 'thinking') return;
+    // Ask for the mic alone, on this tap, before Saathi speaks: one prompt at a time.
+    if (!micOk.current && voice.listener.mode !== 'type') {
+      voice.speaker.stop();
+      const p = await requestMicOnce();
+      if (p === 'denied' || p === 'no-mic') {
+        setNotice(p === 'denied' ? 'micHelp' : 'noMic');
+        setTypeLabel('typeLabel'); // the note above already explains the mic
+        setTypeOpen(true);
+        return;
+      }
+      micOk.current = p === 'granted';
+      setNotice((n) => (n === 'micHelp' || n === 'noMic' ? null : n));
+    }
     const t = interrupt();
     if (!sessionId.current) {
       const r = await send({ action: 'start' }, t);

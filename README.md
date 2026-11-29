@@ -4,6 +4,8 @@
 
 Built for the Wispr HackOS hackathon, theme **Inclusive education**.
 
+**Live:** https://saathi.eduhelix.com (open in Chrome on a phone and allow the microphone).
+
 ## Run it
 
 ```bash

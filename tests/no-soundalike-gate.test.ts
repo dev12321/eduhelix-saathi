@@ -54,3 +54,16 @@ describe('without any AI key, the offline sound-alike help stays (it is the only
     expect(out.state).toBe('disambiguate');
   });
 });
+
+describe('Hindi: भिन्न means both "fraction" and "different"', () => {
+  test.each(['ये दोनों भिन्न क्यों हैं', 'पत्ते एक दूसरे से भिन्न होते हैं क्या', 'भिन्न भिन्न रंग क्यों होते हैं'])('"%s" is not a fractions doubt', async (text) => {
+    const s = tutor.newSession({ id: 'bh-' + text, lang: 'hi-deva' });
+    await run(s, {}, { action: 'start' }, 'मेरा नाम अनन्या है', { text, confidence: 1 });
+    expect(s.topic?.id).not.toBe('fractions');
+  });
+  test('"भिन्न क्या होता है" still starts the fractions lesson', async () => {
+    const s = tutor.newSession({ id: 'bh-ok', lang: 'hi-deva' });
+    await run(s, {}, { action: 'start' }, 'मेरा नाम अनन्या है', { text: 'भिन्न क्या होता है', confidence: 1 });
+    expect(s.topic?.id).toBe('fractions');
+  });
+});

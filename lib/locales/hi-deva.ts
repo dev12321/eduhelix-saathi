@@ -67,7 +67,8 @@ export const hiDeva: Locale = {
     questionWords: ['क्या', 'कैसे', 'कैसा', 'कैसी', 'क्यों', 'क्यूँ', 'क्यूं', 'कौन', 'कौन-सा', 'कौनसा', 'कितना', 'कितने', 'कितनी', 'कब', 'कहाँ', 'कहां', 'समझाओ', 'बताओ', 'मतलब', 'kya', 'kaise', 'kyun', 'kyon', 'kaun', 'kitna', 'kab', 'kahan', 'samjhao', 'batao', 'matlab', 'what', 'how', 'why', 'who', 'when', 'where', 'which', 'explain'],
     nameFillers: ['मेरा', 'मेरी', 'नाम', 'है', 'मैं', 'हूँ', 'हूं', 'जी', 'मुझे', 'सब', 'लोग', 'कहते', 'बुलाते', 'हैं', 'नमस्ते', 'नमस्कार', 'हेलो', 'हैलो', 'हाय', 'साथी', 'भैया', 'mera', 'meri', 'naam', 'hai', 'main', 'mai', 'hoon', 'hun', 'ji', 'mujhe', 'log', 'kehte', 'bulate', 'namaste', 'hello', 'hi', 'saathi', 'bhaiya', 'my', 'name', 'is', 'i', 'am', 'im'],
     offTopic: ['फिल्म', 'फ़िल्म', 'पिक्चर', 'मूवी', 'गेम', 'गाना', 'गाने', 'कार्टून', 'पबजी', 'फ्री फायर', 'रील', 'रील्स', 'इंस्टाग्राम', 'यूट्यूब', 'movie', 'film', 'game', 'pubg', 'free fire', 'freefire', 'gaana', 'song', 'cartoon', 'girlfriend', 'boyfriend', 'instagram', 'reel', 'reels', 'youtube'],
-    notTopic: ['प्रधानमंत्री', 'प्रधान मंत्री', 'प्राइम मिनिस्टर', 'अमेज़न प्राइम', 'प्राइम वीडियो', 'prime minister', 'pradhan mantri', 'amazon prime', 'prime video', 'prime time'],
+    // भिन्न also means "different": these uses are not about fractions.
+    notTopic: ['से भिन्न', 'भिन्न भिन्न', 'भिन्न-भिन्न', 'भिन्न क्यों', 'भिन्न है', 'भिन्न हैं', 'भिन्न होते', 'भिन्न होता', 'भिन्न होती', 'भिन्न तरह', 'भिन्न प्रकार', 'प्रधानमंत्री', 'प्रधान मंत्री', 'प्राइम मिनिस्टर', 'अमेज़न प्राइम', 'प्राइम वीडियो', 'prime minister', 'pradhan mantri', 'amazon prime', 'prime video', 'prime time'],
     negationPosition: 'after',
   },
   num: {

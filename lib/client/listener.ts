@@ -7,18 +7,20 @@ import * as api from './api';
 import { chooseInputMode, type InputMode } from './input-mode';
 import type { ByokSettings } from './keys';
 import type { LevelMeter } from './meter';
+import { collectTranscript, isAndroid, recognitionErrorKind, type ListenErrorKind } from './recognition';
 import { createVad } from './vad';
 
-const SPEECH_LANG = Object.fromEntries(Object.values(LANGUAGES).map((l) => [l.code, l.bcp47])) as Record<Lang, string>;
 const SILENCE_MS = 1500;
 const SHY_MS = 7000;
-const MAX_RECORD_MS = 10000;
+const MAX_RECORD_MS = 15000; // a long doubt, said slowly, fits
 
-export interface Heard { text: string; confidence: number }
+/** `confidence: null` means unknown (the provider gave none): send the turn without one. */
+export interface Heard { text: string; confidence: number | null }
+export type { ListenErrorKind } from './recognition';
 export interface ListenHooks {
   onInterim?: (text: string) => void;
   onShy?: () => void;
-  onError?: (kind: 'no-permission' | 'network' | 'unsupported') => void;
+  onError?: (kind: ListenErrorKind) => void;
 }
 
 type Rec = {
@@ -71,11 +73,12 @@ export class Listener {
 
   private async server(h: ListenHooks): Promise<Heard | null | 'failed'> {
     const stream = await this.meter.start();
-    if (!stream) { h.onError?.('no-permission'); return null; }
+    if (!stream) { h.onError?.(this.meter.lastError === 'no-mic' ? 'no-mic' : 'no-permission'); return null; }
     const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    // The threshold is calibrated to this room's noise in the first moments.
     const vad = createVad({ silenceMs: SILENCE_MS, shyMs: SHY_MS });
     const started = performance.now();
     let spoke = false;
@@ -96,7 +99,7 @@ export class Listener {
         const state = vad.push(this.meter.rms(), now);
         if (state === 'speaking') spoke = true;
         if (state === 'shy') h.onShy?.();
-        if (state === 'end' || now - started > MAX_RECORD_MS) finish(true);
+        if (state === 'end' || now - started > MAX_RECORD_MS) finish(spoke);
         if (state === 'give-up') finish(false);
       }, 100);
     });
@@ -113,59 +116,76 @@ export class Listener {
   private async browser(h: ListenHooks): Promise<Heard | null> {
     const Ctor = recognitionCtor();
     if (!Ctor) { h.onError?.('unsupported'); return null; }
-    // Open the mic for the level ring first and wait for it: two permission prompts at
-    // once (meter + recogniser) collide on Android Chrome.
-    await this.meter.start();
+    const android = isAndroid();
+    // Desktop: open the mic for the level ring first and wait for it (two permission
+    // prompts at once collide). Android: no meter at all while the recogniser runs —
+    // holding a second capture stream there causes audio-capture errors and a flat meter.
+    if (!android) await this.meter.start();
+    const tag = LANGUAGES[this.ctx().lang]?.bcp47 || 'hi-IN';
+
     return new Promise((resolve) => {
-      const rec = new Ctor();
-      rec.lang = SPEECH_LANG[this.ctx().lang] || 'hi-IN';
-      rec.interimResults = true;
-      rec.continuous = true;
-      rec.maxAlternatives = 1;
-      let finalText = '';
-      let latest = '';
-      let confSum = 0, confN = 0, heardAnything = false, shyCount = 0;
+      let best: { text: string; confidence: number | null } = { text: '', confidence: null };
+      let heardAnything = false, shyCount = 0, restarts = 0, stopped = false;
+      let errorKind: ListenErrorKind | null = null;
       let silenceTimer = 0, shyTimer = 0;
+      let rec: Rec | null = null;
 
       const armShy = () => {
         window.clearTimeout(shyTimer);
         shyTimer = window.setTimeout(() => {
           if (heardAnything) return;
           shyCount += 1;
-          if (shyCount === 1) { h.onShy?.(); armShy(); } else rec.stop();
+          if (shyCount === 1) { h.onShy?.(); armShy(); } else rec?.stop();
         }, SHY_MS);
       };
-      this.stopFn = () => rec.stop();
-      rec.onstart = () => armShy();
-      rec.onresult = (e) => {
-        heardAnything = true;
-        let interim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const r = e.results[i];
-          if (r.isFinal) {
-            finalText += r[0].transcript + ' ';
-            if (r[0].confidence > 0) { confSum += r[0].confidence; confN += 1; }
-          } else interim += r[0].transcript;
-        }
-        latest = (finalText + interim).trim();
-        h.onInterim?.(latest);
-        window.clearTimeout(silenceTimer);
-        silenceTimer = window.setTimeout(() => rec.stop(), SILENCE_MS);
-      };
-      rec.onerror = (e) => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') h.onError?.('no-permission');
-        else if (e.error === 'network') h.onError?.('network');
-      };
-      rec.onend = () => {
+
+      const end = () => {
         window.clearTimeout(silenceTimer);
         window.clearTimeout(shyTimer);
         this.stopFn = null;
-        this.meter.stop();
-        const text = finalText.trim() || latest;
-        // Chrome often reports 0 confidence for good results: treat "unknown" as fairly sure.
-        resolve(text ? { text, confidence: confN ? confSum / confN : 0.85 } : null);
+        if (!android) this.meter.stop();
+        if (!best.text && errorKind && !stopped) h.onError?.(errorKind);
+        // Chrome often reports 0 confidence for good results: unknown, treat as fairly sure.
+        resolve(best.text ? { text: best.text, confidence: best.confidence ?? 0.85 } : null);
       };
-      try { rec.start(); } catch { this.stopFn = null; resolve(null); }
+
+      const begin = () => {
+        const r = new Ctor();
+        rec = r;
+        r.lang = tag;
+        r.interimResults = true;
+        // Android Chrome's continuous mode repeats finals (duplicated words): one phrase per session there.
+        r.continuous = !android;
+        r.maxAlternatives = 1;
+        r.onstart = () => { if (!restarts) armShy(); };
+        r.onresult = (e) => {
+          heardAnything = true;
+          const cur = collectTranscript(e.results, android);
+          if (cur.text) best = { text: cur.text, confidence: cur.confidence };
+          h.onInterim?.(best.text);
+          window.clearTimeout(silenceTimer);
+          if (!android) silenceTimer = window.setTimeout(() => r.stop(), SILENCE_MS);
+        };
+        r.onerror = (e) => { errorKind = recognitionErrorKind(e.error); };
+        r.onend = () => {
+          // Android ends a one-phrase session after a few quiet seconds with "no-speech":
+          // give a shy child one more go before saying so.
+          if (!stopped && !best.text && errorKind === 'no-speech' && restarts < 1) {
+            restarts += 1;
+            errorKind = null;
+            if (shyCount === 0) { shyCount = 1; h.onShy?.(); }
+            try { begin(); return; } catch { /* fall through to end */ }
+          }
+          end();
+        };
+        r.start();
+      };
+
+      this.stopFn = () => { stopped = true; try { rec?.stop(); } catch { end(); } };
+      try { begin(); } catch {
+        errorKind = 'unsupported';
+        end();
+      }
     });
   }
 }

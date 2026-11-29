@@ -38,8 +38,11 @@ export async function tts(text: string, mood: Mood, lang: Lang, s: ByokSettings,
   }
 }
 
-/** Server speech-to-text. Null means it failed: switch to the browser recogniser. */
-export async function stt(audio: Blob, lang: Lang, s: ByokSettings, onRejected?: Rejected): Promise<{ text: string; confidence: number } | null> {
+/**
+ * Server speech-to-text. Null means it failed: switch to the browser recogniser.
+ * `confidence: null` means the provider gave none (unknown): send the turn without one.
+ */
+export async function stt(audio: Blob, lang: Lang, s: ByokSettings, onRejected?: Rejected): Promise<{ text: string; confidence: number | null } | null> {
   const fd = new FormData();
   fd.append('audio', audio, 'speech.' + (audio.type.includes('mp4') ? 'm4a' : 'webm'));
   fd.append('lang', lang);
@@ -50,8 +53,9 @@ export async function stt(audio: Blob, lang: Lang, s: ByokSettings, onRejected?:
     // treat it as a failed hear so Saathi asks again, instead of giving up on the provider.
     if (res.status === 502) return { text: '', confidence: 0 };
     if (!res.ok) return null;
-    const j = (await res.json()) as { text: string; confidence: number };
-    return { text: j.text, confidence: j.confidence };
+    const j = (await res.json()) as { text?: unknown; confidence?: unknown };
+    const confidence = typeof j.confidence === 'number' && Number.isFinite(j.confidence) ? j.confidence : null;
+    return { text: typeof j.text === 'string' ? j.text : '', confidence };
   } catch {
     return null;
   }

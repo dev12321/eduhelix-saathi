@@ -58,6 +58,12 @@ describe('client stt: a provider failure on one clip is a failed hear, not a rea
     expect(await api.stt(blob, 'hi', settings, onRejected)).toBeNull();
     expect(onRejected).toHaveBeenCalledWith('stt');
   });
+  test('confidence null (provider gave none) stays null = unknown; a number passes through', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"text":"aadha","confidence":null,"provider":"sarvam"}', { status: 200 })));
+    expect(await api.stt(blob, 'hi', settings)).toEqual({ text: 'aadha', confidence: null });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"text":"aadha","confidence":0.8}', { status: 200 })));
+    expect(await api.stt(blob, 'hi', settings)).toEqual({ text: 'aadha', confidence: 0.8 });
+  });
   test('network error → null', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
     expect(await api.stt(blob, 'hi', settings)).toBeNull();

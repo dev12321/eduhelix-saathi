@@ -4,12 +4,14 @@ import type { UiStrings } from '@/lib/client/i18n';
 export function TopicHeader({ show, t }: { show: TurnOutput['show'] | null; t: UiStrings }) {
   if (!show || (!show.title && !show.emoji)) return null;
   const p = show.progress;
+  // The engine fills `subtitle` with the topic's second name in this language (or null).
+  const sub = show.subtitle && show.subtitle !== show.title ? show.subtitle : null;
   return (
     <div className="topic">
       <span className="topic-emoji" aria-hidden="true">{show.emoji}</span>
       {show.title ? (
         <h1 className="topic-title">
-          <span translate="no">{show.title}</span> {show.titleHi ? <span className="topic-hi">{show.titleHi}</span> : null}
+          <span>{show.title}</span> {sub ? <span className="topic-hi">{sub}</span> : null}
         </h1>
       ) : <span />}
       {p ? (

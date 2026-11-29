@@ -5,7 +5,7 @@ import { anthropic } from '@/lib/plugins/llm/anthropic';
 import { openai } from '@/lib/plugins/llm/openai';
 import { gemini } from '@/lib/plugins/llm/gemini';
 import { POST as visualPOST } from '@/app/api/visual/route';
-import { buildSandboxDoc } from '@/lib/client/sandbox';
+import { buildSandboxDoc, diagramHeight, DIAGRAM_HEIGHT_MSG } from '@/lib/client/sandbox';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -80,6 +80,24 @@ describe('sandbox document', () => {
     expect(doc).toContain("connect-src 'none'");
     expect(doc).toContain(SNIPPET);
     expect(doc).toContain('#1F3C88');
+  });
+  test('reports its content height to the parent so the frame can fit the drawing', () => {
+    const doc = buildSandboxDoc(SNIPPET, { ink: '#1F3C88', paper: '#fff', accent: '#F2A516' });
+    expect(doc).toContain('postMessage');
+    expect(doc).toContain(DIAGRAM_HEIGHT_MSG);
+  });
+  test('only a well-formed height message is accepted, clamped to a sane range', () => {
+    expect(diagramHeight({ type: DIAGRAM_HEIGHT_MSG, height: 420.4 })).toBe(420);
+    expect(diagramHeight({ type: DIAGRAM_HEIGHT_MSG, height: 99999 })).toBe(1400);
+    expect(diagramHeight({ type: DIAGRAM_HEIGHT_MSG, height: 10 })).toBe(160);
+    expect(diagramHeight({ type: DIAGRAM_HEIGHT_MSG, height: '500' })).toBeNull();
+    expect(diagramHeight({ type: DIAGRAM_HEIGHT_MSG, height: Number.NaN })).toBeNull();
+    expect(diagramHeight({ type: 'other', height: 300 })).toBeNull();
+    expect(diagramHeight('height:300')).toBeNull();
+  });
+  test('a bad font value cannot break out of the style block', () => {
+    const doc = buildSandboxDoc('', { ink: '#000', paper: '#fff', accent: '#f00', font: '"x"}</style><script>alert(1)</script>' });
+    expect(doc).not.toContain('alert(1)');
   });
 });
 

@@ -2,6 +2,8 @@
 // and the voice activity detector for server speech-to-text.
 export class LevelMeter {
   stream: MediaStream | null = null;
+  /** Why the last start() failed: no microphone, or no permission. */
+  lastError: 'no-mic' | 'no-permission' | null = null;
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private time = new Float32Array(1024);
@@ -9,6 +11,7 @@ export class LevelMeter {
 
   async start(): Promise<MediaStream | null> {
     if (this.stream) return this.stream;
+    this.lastError = null;
     if (!navigator.mediaDevices?.getUserMedia) return null;
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true } });
@@ -21,7 +24,10 @@ export class LevelMeter {
       this.freq = new Uint8Array(this.analyser.frequencyBinCount);
       src.connect(this.analyser);
       return this.stream;
-    } catch {
+    } catch (err) {
+      const name = (err as { name?: string }).name;
+      this.lastError = name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NotReadableError' ? 'no-mic' : 'no-permission';
+      this.stream?.getTracks().forEach((t) => t.stop());
       this.stream = null;
       return null;
     }

@@ -4,11 +4,12 @@
 // Every interaction is a real button or slider with a label, and motion is off
 // under prefers-reduced-motion.
 import { motion, useReducedMotion } from 'motion/react';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/engine/types';
 import type { Visual } from '@/lib/engine/visuals';
 import { toHeaders, type ByokSettings } from '@/lib/client/keys';
-import { buildSandboxDoc } from '@/lib/client/sandbox';
+import { buildSandboxDoc, diagramHeight } from '@/lib/client/sandbox';
+import { LANGUAGES } from '@/lib/lang/registry';
 import type { UiStrings } from '@/lib/client/i18n';
 
 const INK = 'var(--ink)';
@@ -50,21 +51,21 @@ function Fraction({ v, t }: { v: Extract<Visual, { kind: 'fraction' }>; t: UiStr
   return (
     <>
       {v.shape === 'bar' ? (
-        <svg viewBox="0 0 320 70" className="visual-svg" role="group" aria-label={`Bar cut into ${v.parts} parts`}>
+        <svg viewBox="0 0 320 70" className="visual-svg" role="group" aria-label={t.fractionCaption(n, v.parts)}>
           {on.map((x, i) => {
             const w = 300 / v.parts;
             return (
               <motion.rect key={i} x={10 + i * w} y={10} width={w - 4} height={50} rx={6}
                 fill={x ? shadedFill : PAPER} stroke={INK} strokeWidth={2.5}
                 initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.05 }}
-                role="button" tabIndex={0} aria-pressed={x} aria-label={`Part ${i + 1}`}
+                role="button" tabIndex={0} aria-pressed={x} aria-label={t.fractionPart(i + 1)}
                 onClick={() => toggle(i)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(i))}
                 style={{ cursor: 'pointer' }} />
             );
           })}
         </svg>
       ) : (
-        <svg viewBox="-110 -110 220 220" className="visual-svg round" role="group" aria-label={`${v.shape === 'pizza' ? 'Pizza' : 'Roti'} cut into ${v.parts} slices`}>
+        <svg viewBox="-110 -110 220 220" className="visual-svg round" role="group" aria-label={t.fractionCaption(n, v.parts)}>
           <circle r={100} fill={fill} stroke={INK} strokeWidth={3} />
           {v.shape === 'roti' ? [[-40, -30], [35, -45], [10, 40], [-50, 35], [55, 20]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={6} fill="#B8823A" opacity={0.55} />) : null}
           {on.map((x, i) => {
@@ -79,7 +80,7 @@ function Fraction({ v, t }: { v: Extract<Visual, { kind: 'fraction' }>; t: UiStr
               <motion.path key={i} d={d} fill={x ? shadedFill : 'transparent'} fillOpacity={x ? 0.85 : 0} stroke={INK} strokeWidth={2.5}
                 animate={{ x: x ? Math.cos(mid) * 6 : 0, y: x ? Math.sin(mid) * 6 : 0 }}
                 transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 18 }}
-                role="button" tabIndex={0} aria-pressed={x} aria-label={`Slice ${i + 1}`}
+                role="button" tabIndex={0} aria-pressed={x} aria-label={t.fractionPart(i + 1)}
                 onClick={() => toggle(i)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(i))}
                 style={{ cursor: 'pointer' }} />
             );
@@ -102,7 +103,7 @@ function Percent({ v, t }: { v: Extract<Visual, { kind: 'percent' }>; t: UiStrin
   const id = useId();
   return (
     <>
-      <svg viewBox="0 0 210 210" className="visual-svg square" role="img" aria-label={`${p} of 100 squares shaded`}>
+      <svg viewBox="0 0 210 210" className="visual-svg square" role="img" aria-label={`${p}%`}>
         {Array.from({ length: 100 }, (_, i) => (
           <motion.rect key={i} x={5 + (i % 10) * 20} y={5 + Math.floor(i / 10) * 20} width={17} height={17} rx={3}
             stroke={INK} strokeWidth={1.2}
@@ -129,7 +130,7 @@ function Area({ v, t }: { v: Extract<Visual, { kind: 'area' }>; t: UiStrings }) 
   const cell = 22;
   return (
     <>
-      <svg viewBox={`0 0 ${10 * cell + 40} ${10 * cell + 30}`} className="visual-svg square" role="img" aria-label={`Rectangle ${w} by ${h}, ${w * h} squares`}>
+      <svg viewBox={`0 0 ${10 * cell + 40} ${10 * cell + 30}`} className="visual-svg square" role="img" aria-label={`${t.width} ${w} × ${t.height} ${h} = ${w * h}`}>
         {Array.from({ length: w * h }, (_, i) => (
           <motion.rect key={`${w}-${i}`} x={30 + (i % w) * cell} y={8 + Math.floor(i / w) * cell} width={cell - 3} height={cell - 3} rx={3}
             fill="var(--haldi)" stroke={INK} strokeWidth={1.2}
@@ -161,7 +162,7 @@ function Share({ v, t }: { v: Extract<Visual, { kind: 'share' }>; t: UiStrings }
   const groups = Array.from({ length: g }, (_, i) => Array.from({ length: per }, (_, j) => i * per + j));
   return (
     <>
-      <div className="share" role="img" aria-label={`${v.total} shared between ${g}: ${equal ? 'equal' : `${left} left over`}`}>
+      <div className="share" role="img" aria-label={`${t.shareKids}: ${g}. ${equal ? t.shareEqual(per) : t.shareLeft(left)}`}>
         {groups.map((items, i) => (
           <div className="share-group" key={`${g}-${i}`}>
             <span aria-hidden="true">🧒</span>
@@ -193,7 +194,7 @@ function NumberLine({ v, t }: { v: Extract<Visual, { kind: 'number-line' }>; t: 
   const x = (n: number) => 20 + ((n - v.min) / (v.max - v.min)) * 280;
   return (
     <>
-      <svg viewBox="0 0 320 90" className="visual-svg" role="img" aria-label={`Number line from ${v.min} to ${v.max}: ${v.marks.map((m) => m.label || m.value).join(', ')}`}>
+      <svg viewBox="0 0 320 90" className="visual-svg" role="img" aria-label={`${v.min} … ${v.max}: ${v.marks.map((m) => m.label || m.value).join(', ')}. ${t.numberLine}`}>
         <line x1={20} x2={300} y1={50} y2={50} stroke={INK} strokeWidth={3} strokeLinecap="round" />
         {[v.min, v.max].map((n) => (
           <g key={n}><line x1={x(n)} x2={x(n)} y1={42} y2={58} stroke={INK} strokeWidth={3} /><text x={x(n)} y={78} textAnchor="middle" fill={SOFT} fontSize={13}>{n}</text></g>
@@ -222,7 +223,7 @@ function Flow({ v, t }: { v: Extract<Visual, { kind: 'flow' }>; t: UiStrings }) 
   }, [reduce, v.steps.length]);
   return (
     <>
-      <ol className="flow" aria-label="Steps">
+      <ol className="flow" aria-label={t.steps}>
         {v.steps.map((s, i) => (
           <li key={i} className="flow-step">
             <motion.button type="button" className="flow-node" aria-current={i === step ? 'step' : undefined}
@@ -252,7 +253,7 @@ function Slide({ v, t }: { v: Extract<Visual, { kind: 'slide' }>; t: UiStrings }
   const distance = useMemo(() => 40 + (1 - s.friction) * 220, [s.friction]);
   return (
     <>
-      <svg viewBox="0 0 320 110" className="visual-svg" role="img" aria-label={`Block slides ${Math.round((1 - s.friction) * 100)} percent of the way on ${s.label}`}>
+      <svg viewBox="0 0 320 110" className="visual-svg" role="img" aria-label={`${s.label}: ${s.friction < 0.2 ? t.slideFar : s.friction < 0.5 ? t.slideSome : t.slideStop}`}>
         <rect x={0} y={74} width={320} height={22} rx={4} fill={s.friction < 0.2 ? '#CFE8F7' : s.friction < 0.5 ? '#D8B98A' : '#B5654A'} stroke={INK} strokeWidth={2} />
         {s.friction >= 0.5 ? Array.from({ length: 30 }, (_, k) => <line key={k} x1={k * 11 + 3} x2={k * 11 + 7} y1={78} y2={90} stroke={INK} strokeWidth={1} opacity={0.4} />) : null}
         <motion.g key={`${i}-${run}`} initial={{ x: 0 }} animate={{ x: reduce ? distance : distance }}
@@ -299,14 +300,30 @@ function Custom({ v, context }: { v: Extract<Visual, { kind: 'custom' }>; contex
       ink: css.getPropertyValue('--ink').trim() || '#1F3C88',
       paper: css.getPropertyValue('--card').trim() || '#fff',
       accent: css.getPropertyValue('--haldi').trim() || '#F2A516',
+      font: LANGUAGES[lang]?.font,
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.html]);
+
+  // The sandboxed document reports its content height; only messages from this frame count.
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (!frame.current || e.source !== frame.current.contentWindow) return;
+      const h = diagramHeight(e.data);
+      if (h) setHeight(h);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
 
   if (state.failed) return null;
   return (
     <>
       {doc ? (
-        <iframe className="visual-frame" title={t.diagramTitle(v.idea)} sandbox="allow-scripts" srcDoc={doc} referrerPolicy="no-referrer" loading="lazy" />
+        <iframe ref={frame} className="visual-frame" title={t.diagramTitle(v.idea)} sandbox="allow-scripts" srcDoc={doc} referrerPolicy="no-referrer" loading="lazy"
+          style={height ? { height, aspectRatio: 'auto' } : undefined} />
       ) : (
         <div className="visual-drawing" role="status"><span aria-hidden="true">✏️</span> {t.drawing}</div>
       )}

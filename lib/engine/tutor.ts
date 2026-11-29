@@ -404,7 +404,12 @@ function replay(c: Ctx, rate?: number): TurnOutput {
 /** A doubt in the ask / pick state. */
 async function handleDoubt(c: Ctx, text: string, confidence: number): Promise<TurnOutput> {
   const { s, L, P, deps } = c;
-  const m = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
+  const found = matchDoubt(text, lessonsFor(s.lang), confidence, { lang: s.lang, policy: P });
+  // A doubt that only SOUNDS like an offline topic ("refraction" ~ "fraction") is not a guess
+  // worth checking when an AI tutor can answer what was actually asked. Offline-only, the
+  // sound-alike help stays: it is the only help there is.
+  const soundAlikeOnly = found.kind === 'ambiguous' || (found.kind === 'one' && !found.exact);
+  const m = soundAlikeOnly && deps.makeLesson ? ({ kind: 'none' } as const) : found;
   if (m.kind === 'one') {
     s.heardFails = 0;
     s.pending = text;
@@ -558,17 +563,20 @@ export async function turn(s: Session, input: TurnInput, deps: TurnDeps = {}): P
         return respond(c, L.msg.sayYesNo, { heard: text, cards: yesNoCards(L) });
       }
       if (yes) return startLesson(c, s.candidates[0]);
-      // "No": offer topics that sound like what was heard, worked out from the words.
+      // "No": with an AI tutor, ask it what the child may really have said; offline-only,
+      // offer the offline topics that sound like what was heard.
       const rejected = s.candidates[0];
-      const alike = similarTopics(s.pending || '', lessonsFor(s.lang), rejected ? [rejected.id] : [], 3, s.lang);
+      const alike = deps.makeLesson ? [] : similarTopics(s.pending || '', lessonsFor(s.lang), rejected ? [rejected.id] : [], 3, s.lang);
       // With an AI tutor, also ask what the child may really have said (the recogniser may have misheard).
       let ai: Clarify['options'] = [];
       if (deps.makeLesson && s.pending && rejected) {
         const reply = await deps.makeLesson(s.pending, s.lang, { confidence: 0.3, notAbout: rejected.title }).catch(() => null);
         if (reply && 'kind' in reply && reply.kind === 'clarify') {
-          // Drop what's already shown and near-copies of the rejected topic ("Fractions").
-          const taken = [rejected.title, ...alike.map((t) => t.title)];
-          ai = reply.options.filter((o) => !taken.some((t) => sameTitle(o.title, t, s.lang))).slice(0, 3);
+          // Drop what's already shown and copies of the rejected topic (incl. plural "Fractions").
+          // A one-letter difference is kept: "Friction" is a different topic from "Fraction".
+          const key = (x: string) => nlu.normalize(x, s.lang).replace(/(es|s)$/, '');
+          const taken = [rejected.title, ...alike.map((t) => t.title)].map(key);
+          ai = reply.options.filter((o) => !taken.includes(key(o.title))).slice(0, 3);
         }
       }
       if (alike.length || ai.length) {

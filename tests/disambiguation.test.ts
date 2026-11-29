@@ -120,8 +120,9 @@ describe('after "nahi", the AI adds what the child may really have said', () => 
     const out = await run(s, deps, 'nahi');
     expect(seen[0].doubt).toBe('fraction kya hai');
     expect(seen[0].notAbout).toBe('Fraction');
-    expect(out.show.cards.map((c) => c.label)).toEqual(['Friction', 'Reflection', 'Refraction', 'Kuch aur']);
-    expect(out.say).toMatch(/Friction ya Reflection ya Refraction/);
+    // Changed on request: with an AI tutor, no offline sound-alike cards; only the AI's guesses.
+    expect(out.show.cards.map((c) => c.label)).toEqual(['Reflection', 'Refraction', 'Kuch aur']);
+    expect(out.say).toMatch(/Reflection ya Refraction/);
   });
   test('without AI it still offers the offline sound-alikes', async () => {
     const s = await started();

@@ -77,3 +77,10 @@ describe('I6: the parent summary is written in the language the parent page asks
     expect(ta.lang).toBe('ta');
   });
 });
+
+test('a lesson in an Indian script has room: Telugu/Tamil text takes several times the tokens of Roman text', async () => {
+  const { TASKS } = await import('@/lib/plugins/config');
+  expect(TASKS.lesson.maxTokens).toBeGreaterThanOrEqual(5000);
+  expect(TASKS.clarify.maxTokens).toBeGreaterThanOrEqual(1000);
+  expect(TASKS.lesson.timeoutMs).toBeGreaterThanOrEqual(60_000);
+});

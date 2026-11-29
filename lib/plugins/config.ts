@@ -39,8 +39,9 @@ export const KEY_ENV: Record<ProviderId, string> = {
 /** Per-task limits for one LLM call, mapped by each plugin to its provider's own parameter. */
 export type Task = 'lesson' | 'clarify' | 'visual';
 export const TASKS: Record<Task, { timeoutMs: number; maxTokens: number }> = {
-  lesson: { timeoutMs: 45_000, maxTokens: 2000 },
-  clarify: { timeoutMs: 20_000, maxTokens: 500 },
+  // Indian scripts cost several times the tokens of Roman text for the same lesson.
+  lesson: { timeoutMs: 75_000, maxTokens: 6000 },
+  clarify: { timeoutMs: 25_000, maxTokens: 1200 },
   visual: { timeoutMs: 120_000, maxTokens: 6000 },
 };
 

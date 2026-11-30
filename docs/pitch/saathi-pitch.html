@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Saathi pitch deck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&family=Kalam&family=Noto+Sans+Devanagari&family=Noto+Sans+Bengali&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Gujarati&display=block">
 <style>
   @page { size: 297mm 167mm; margin: 0; }
   :root { --paper: #FAFCF8; --rule: #CFE0F1; --margin: #E2574C; --ink: #1F3C88; --soft: #4F63A0; --haldi: #F2A516; --pencil: #45464A; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Baloo 2", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #fff; }
+  body { margin: 0; font-family: "Baloo 2", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Gujarati", "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #fff; }
   .slide {
     width: 297mm; height: 167mm; page-break-after: always; break-after: page; position: relative; overflow: hidden;
     padding: 13mm 16mm 12mm 30mm; background:
@@ -24,8 +25,8 @@
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }
   .big { font-size: 40pt; font-weight: 700; line-height: 1; color: var(--ink); }
   .note { font-size: 10.5pt; color: var(--soft); position: absolute; bottom: 7mm; left: 30mm; right: 16mm; }
-  table { border-collapse: collapse; width: 100%; font-size: 11.5pt; }
-  th, td { text-align: left; vertical-align: top; padding: 2mm 3mm; border-bottom: 1px solid var(--rule); }
+  table { border-collapse: collapse; width: 100%; font-size: 10.8pt; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6mm 3mm; border-bottom: 1px solid var(--rule); }
   th { color: var(--soft); }
   .mic { width: 22mm; height: 22mm; border-radius: 50%; background: var(--haldi); position: absolute; right: 18mm; top: 14mm; }
   .tag { display: inline-block; border: 1.5px solid var(--ink); border-radius: 4mm; padding: .5mm 3mm; font-size: 11pt; margin-right: 2mm; }
@@ -36,10 +37,10 @@
 <section class="slide">
   <div class="mic" aria-hidden="true"></div>
   <h1>Saathi · साथी</h1>
-  <p class="lede">A voice-first tutor for Class 6–8 students in India. A child asks a maths or science doubt out loud, in Hindi, English or both, and gets a patient, spoken explanation and practice.</p>
+  <p class="lede">A voice-first tutor for Class 6–8 students in India. A child asks a maths or science doubt out loud, in Hinglish, Hindi, English or six other Indian languages, and has a real, patient conversation: spoken explanations, a moving simulation, and small questions to answer back.</p>
   <p class="hand">“fraction ka matlab kya hota hai?”</p>
   <p class="hand" style="color: var(--ink)">“Socho ek roti ke 4 barabar tukde. Ek tukda hai 1 by 4. Ab batao, 2 tukde kitne hue?”</p>
-  <p>Theme: Inclusive education. Prototype: a public GitHub repo that runs with <b>docker compose up</b> and no keys.</p>
+  <p>Theme: Inclusive education. Live: <b>saathi.devbhushan.in</b>. Code: github.com/dev12321/eduhelix-saathi, runs with <b>docker compose up</b> and no keys.</p>
 </section>
 
 <section class="slide">
@@ -54,18 +55,18 @@
 </section>
 
 <section class="slide">
-  <h2>The solution: ask out loud, the way you think</h2>
+  <h2>The solution: a live conversation, the way you think</h2>
   <div class="cols">
     <ul>
       <li><b>Speak in your own mix.</b> Hindi, English or both in one sentence: “ye frection wala concept samjhao na”.</li>
-      <li><b>Saathi confirms first.</b> “Aap pooch rahe ho: Fraction kya hota hai, sahi?” It never silently answers a guess.</li>
+      <li><b>Every turn is live AI.</b> Saathi hears the whole conversation so far, so a follow-up (“sunlight hi kyun chahiye?”) gets answered before the lesson moves on. Every child asks differently; Saathi adapts.</li>
       <li><b>Short explanations.</b> At most 3 sentences, with one everyday example: a roti, a cricket over, a bus fare.</li>
-      <li><b>Then the child answers aloud.</b> 3 small questions, easy to harder.</li>
+      <li><b>Teaching by asking.</b> One small question at a time, answered aloud, with tap-able replies for shy children.</li>
     </ul>
     <ul>
-      <li><b>Wrong answers are safe.</b> Saathi never says “galat”. First a different explanation, then a hint, then the answer, kindly.</li>
-      <li><b>A star for every lesson,</b> and “Aur koi sawal?”.</li>
-      <li><b>“Phir se bolo” / “Dheere bolo”:</b> repeat or slow down, by voice or button.</li>
+      <li><b>Wrong answers are safe.</b> Saathi never says “galat”. It explains another way, gives a hint, then the answer, kindly.</li>
+      <li><b>A star for every topic,</b> with a one-line recap.</li>
+      <li><b>“Phir se bolo” / “Dheere bolo”:</b> repeat or slow down, instantly, by voice or button.</li>
       <li><b>Parents and teachers</b> get a spoken 30-second summary, strengths, weak spots, and the doubts Saathi couldn't answer.</li>
     </ul>
   </div>
@@ -79,9 +80,25 @@
       <li><b>Science that moves:</b> a box slides far on ice and stops quickly on carpet (friction). Animated flows show photosynthesis and the water cycle step by step.</li>
     </ul>
     <ul>
-      <li><b>For surprise questions, Claude draws a new diagram on the fly.</b> Ask about levers, and a see-saw appears whose fulcrum you drag while the needed force changes live.</li>
-      <li><b>Safe for children:</b> the AI never sends raw code to the page. Known pictures are validated specs. On-the-fly diagrams are filtered on the server and run in a sandbox that blocks all network access.</li>
-      <li><b>Interface in 5 languages:</b> Hinglish, English, Marathi, Tamil, Bengali.</li>
+      <li><b>Science becomes a simulation, drawn by AI.</b> Ask about photosynthesis and a plant appears under the sun, with light, water and CO₂ flowing in and oxygen bubbling out, and a sunlight slider that changes the speed. Magnets, digestion, circuits: anything physical.</li>
+      <li><b>Safe for children:</b> AI-drawn code is filtered on the server and runs in a sandbox that blocks all network access.</li>
+      <li><b>9 languages end to end:</b> Hinglish, हिंदी, English, मराठी, বাংলা, தமிழ், తెలుగు, ಕನ್ನಡ, ગુજરાતી.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>A simulation library that gets faster and better</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Drawn once, reused forever.</b> The first child to ask about a topic waits a minute or two while it is drawn. It is saved with a title, description and tags, and every later child gets it in milliseconds, even asked in different words.</li>
+      <li><b>Found by meaning, at no cost.</b> A small embedding model runs inside the container (no key, no network), so “paudhe khana kaise banate hain” finds the photosynthesis simulation.</li>
+      <li><b>Never a duplicate.</b> A “new” simulation that is really one we have is reused, not redrawn.</li>
+    </ul>
+    <ul>
+      <li><b>Teachers make it better.</b> In the library they search every simulation, preview it, and improve it by describing the change: “make the sun bigger, label the roots in Hindi”.</li>
+      <li><b>Plain choices, not model names:</b> Quick and cheap, Balanced, or Best quality; Quick look, Think it through, or Think hard.</li>
+      <li><b>Every change is a version.</b> Old ones can be restored; children always see the newest. Changes need a teacher PIN.</li>
     </ul>
   </div>
 </section>
@@ -133,8 +150,9 @@
     <tr><th>Part</th><th>Provider today</th><th>Risk</th><th>What happens</th></tr>
     <tr><td>Listening (speech-to-text)</td><td>Chrome's built-in recogniser (free). Optional: ElevenLabs Scribe, Sarvam, OpenAI.</td><td>Browser recogniser needs Chrome and internet. Paid STT costs per minute.</td><td>Plugins switch by key. A failure drops to the browser recogniser mid-session. With neither, a type box.</td></tr>
     <tr><td>Saathi's voice (text-to-speech)</td><td>ElevenLabs eleven_v4, a custom voice. Free fallback: browser voice.</td><td>Per-character cost; outages.</td><td>Repeated lines are cached. On failure or no key, the browser voice takes over instantly.</td></tr>
-    <tr><td>Lessons for any doubt (LLM)</td><td>Claude by default; OpenAI or Gemini by key.</td><td>Token cost, latency (~10 s for a new lesson), wrong explanations.</td><td>The core curriculum runs from an offline lesson bank at zero cost. AI lessons are checked against a strict format, and anything invalid goes to the teacher's review list.</td></tr>
-    <tr><td>Hosting</td><td>One Docker container.</td><td>None special.</td><td>Runs on any cloud or a school server.</td></tr>
+    <tr><td>The conversation (LLM)</td><td>Claude Haiku 5.5 by default (fast and cheap); OpenAI or Gemini by key.</td><td>Token cost; 2–5 s per turn; a wrong explanation.</td><td>About 5 paise per turn (estimate at list prices). If the AI fails a turn, the offline tutor answers it. With no key, the offline lesson bank runs at zero cost.</td></tr>
+    <tr><td>Simulations</td><td>Drawn by the same AI; teachers can redraw with a stronger model.</td><td>First drawing takes 1–3 minutes.</td><td>Drawn once and reused from the library; a built-in picture shows if a drawing fails.</td></tr>
+    <tr><td>Hosting</td><td>One Docker container with a SQLite file.</td><td>None special.</td><td>Runs on any cloud or a school server.</td></tr>
   </table>
   <p style="margin-top:3mm">If every paid service became expensive or stopped tomorrow, Saathi would still run: offline lessons, browser listening and browser voice. Paid providers only improve quality. That is a design decision, not a hope.</p>
 </section>
@@ -161,7 +179,7 @@
     <ul>
       <li><b>Measure:</b> 3+ sessions per child per week after month 1, and a spoken pre/post test on the same topics (target: +15–20 points in 8 weeks, against similar students not using Saathi). These are pilot goals, not results.</li>
       <li><b>Grow:</b> state education departments and NGO networks, with partners bringing their own provider keys or a free tier on offline lessons and browser voice.</li>
-      <li><b>Next languages:</b> Marathi, Tamil and Bengali listening already switch on by locale. Lessons follow, using AI and reviewed lesson banks.</li>
+      <li><b>Languages:</b> 9 already work end to end. Next: native-speaker review of each language's lines, then more languages (each is one file).</li>
     </ul>
   </div>
 </section>
@@ -170,9 +188,10 @@
   <h2>The working prototype</h2>
   <ul>
     <li><b>Run:</b> <code>docker compose up</code>, then open http://localhost:3000. No keys and no .env needed.</li>
-    <li><b>Try:</b> tap the mic, say “fraction kya hota hai”, or tap “Demo dekho” for three scripted conversations: a clean Hindi doubt; Hinglish with noise and a misheard word; recovering from wrong answers.</li>
-    <li><b>Stack:</b> Next.js 16, React 19, TypeScript, Tailwind CSS. A tutor state machine with Hinglish understanding; provider plugins for LLM, STT and TTS; Web Speech API and MediaRecorder with voice-activity detection.</li>
-    <li><b>Quality:</b> 139 automated tests covering the tutor flow, Hinglish numbers, key handling and fallbacks. Tested end to end in Chrome, with and without keys, and in the Docker image.</li>
+    <li><b>Live:</b> https://saathi.devbhushan.in (Chrome on a phone, allow the microphone). Teachers: /parent and /library.</li>
+    <li><b>Try:</b> tap the mic, say “photosynthesis kaise hota hai”, then ask a follow-up. Or tap “Demo dekho” for scripted conversations.</li>
+    <li><b>Stack:</b> Next.js 16, React 19, TypeScript. Live AI turns with provider plugins for LLM, STT and TTS; an offline tutor engine as the fallback; SQLite for progress and the simulation library; local embeddings (Transformers.js) for search.</li>
+    <li><b>Quality:</b> 548 automated tests covering the conversation, the library, the 9 languages, keys and fallbacks. Tested end to end on the live site and in the Docker image.</li>
     <li><b>Privacy:</b> only a child's first name and lesson results are stored.</li>
   </ul>
 </section>
@@ -180,7 +199,8 @@
 <section class="slide">
   <h2>Main risks, honestly</h2>
   <ul>
-    <li><b>Misheard speech or a wrong explanation</b> could quietly teach the wrong thing. Saathi confirms what it heard before answering, keeps explanations short and curriculum-based, and sends doubts it couldn't answer to the teacher.</li>
+    <li><b>Misheard speech or a wrong explanation</b> could quietly teach the wrong thing. Saathi asks when a doubt is unclear, keeps explanations short and curriculum-based, and sends doubts it couldn't answer to the teacher.</li>
+    <li><b>An AI-drawn simulation could be wrong or weak.</b> Teachers review and improve them in the library, and every fix reaches every later child.</li>
     <li><b>Over-dependence:</b> the child answers questions aloud instead of just receiving answers.</li>
     <li><b>Connectivity:</b> the browser recogniser needs internet. On-device recognition is the next step for very low-connectivity areas.</li>
     <li><b>Shared devices and privacy:</b> first names only today. Per-class codes and consent flows come in the next round.</li>

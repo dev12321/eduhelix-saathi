@@ -26,7 +26,7 @@ export type Simulation = SimulationRow & { html: string };
 export type Hit = SimulationRow & { score: number };
 export interface SimulationVersion { version: number; title: string; description: string; tags: string[]; note: string | null; createdAt: string; bytes: number }
 
-const STOP = new Set(('the a an and or of to in into on from up down out with for is are be it its as at by this that then than which while when where each every one two all any some how what who make made show shows showing use using can will has have their they them these those there here very more most less also over under through about after before between above below like just your you child kid kids scene animated animation simulation slider button buttons tap tapping control controls drawn draw drawing kya kaise hai hota hote kyun mein aur').split(' '));
+const STOP = new Set(('the a an and or of to in into on from up down out with for is are be it its as at by this that then than which while when where each every one two all any some how what who make made show shows showing use using can will has have their they them these those there here very more most less also over under through about after before between above below like just your you child kid kids scene animated animation simulation slider button buttons tap tapping control controls drawn draw drawing idea kya kaise hai hota hote kyun mein aur').split(' '));
 
 /** Key words of a text: lowercase, no common words, simple stemming (leaves → leav, moves → mov). */
 export function keyWords(text: string): string[] {

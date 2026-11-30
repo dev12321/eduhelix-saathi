@@ -252,6 +252,7 @@ export const gu: Locale = {
       loading: 'Load થાય છે…',
       empty: 'હજી કોઈ lesson નથી. સાથીમાં એક lesson પૂરો કરો, તે અહીં દેખાશે.',
       openSaathi: 'સાથી ખોલો',
+      library: 'સિમ્યુલેશન લાઇબ્રેરી',
       children: 'બાળકો',
       lastActive: (when) => `છેલ્લે ${when}`,
       play: 'Summary સાંભળો',

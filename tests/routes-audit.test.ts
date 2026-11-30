@@ -91,6 +91,6 @@ describe('/api/visual cache', () => {
     expect(f).toHaveBeenCalledTimes(2);
     // Changed with the simulation library: an already-drawn simulation is served even without a key.
     expect((await post({ ...base, explain: 'one' }, {})).status).toBe(200);
-    expect((await post({ ...base, idea: 'an idea never drawn before' }, {})).status).toBe(503);
+    expect((await post({ ...base, idea: 'zebra quantum telescope never drawn' }, {})).status).toBe(503);
   });
 });

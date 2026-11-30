@@ -254,6 +254,7 @@ export const hi: Locale = {
       loading: 'Load ho raha hai…',
       empty: 'Abhi koi lesson nahi. Saathi mein ek lesson poora karo, woh yahan dikhega.',
       openSaathi: 'Saathi kholo',
+      library: 'Simulation library',
       children: 'Bachche',
       lastActive: (when) => `aakhri baar ${when}`,
       play: 'Summary suno',

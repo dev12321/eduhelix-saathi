@@ -231,6 +231,8 @@ export interface UiStrings {
     loading: string;
     empty: string;
     openSaathi: string;
+    /** Link to the simulation library (teacher tool). */
+    library: string;
     children: string;
     lastActive: (when: string) => string;
     play: string;

@@ -251,6 +251,7 @@ export const mr: Locale = {
       loading: 'Load होतंय…',
       empty: 'अजून एकही lesson नाही. साथीमध्ये एक lesson पूर्ण करा, तो इथे दिसेल.',
       openSaathi: 'साथी उघडा',
+      library: 'सिम्युलेशन लायब्ररी',
       children: 'मुलं',
       lastActive: (when) => `शेवटचं ${when}`,
       play: 'Summary ऐका',

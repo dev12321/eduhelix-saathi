@@ -264,6 +264,7 @@ export const hiDeva: Locale = {
       loading: 'लोड हो रहा है…',
       empty: 'अभी कोई पाठ नहीं। साथी में एक पाठ पूरा कीजिए, वह यहाँ दिखेगा।',
       openSaathi: 'साथी खोलिए',
+      library: 'सिमुलेशन लाइब्रेरी',
       children: 'बच्चे',
       lastActive: (when) => `आखिरी बार ${when}`,
       play: 'सारांश सुनिए',

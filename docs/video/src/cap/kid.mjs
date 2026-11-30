@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 const [, , outDir, lang, ...lines] = process.argv;
-const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
+const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--autoplay-policy=no-user-gesture-required', ...(process.env.HRR ? ['--host-resolver-rules=' + process.env.HRR] : [])] });
 const ctx = await b.newContext({ viewport: { width: +(process.env.VW||440), height: +(process.env.VH||900) }, deviceScaleFactor: +(process.env.DSF||2) });
 const p = await ctx.newPage();
 const log = [];

@@ -38,7 +38,8 @@ Saathi is male: use masculine forms for yourself only where ${l.prompt.name} gra
 Speech recognition can mishear. If the doubt is genuinely unclear (the words could mean 2 or 3 different school topics,
 for example "reflection" vs "refraction"), reply ONLY {"clarify":[{"title":"name in ${l.prompt.name}",${english ? '' : '"titleHi":"the same name in English",'}"emoji":"..."}, ...2 or 3 options]}
 instead of a lesson. If it is clear, give the lesson; do not ask for the sake of asking.
-Stay with school topics. If the doubt is not a school topic or is unsafe, return {"offTopic": true}.
+Never guess the child's gender: where the language marks the listener's gender, use forms that do not.
+If the child says they are hurt, scared, in danger, being harmed, or thinking of hurting themselves, return {"offTopic": true} (a person will follow up; never quiz them). Stay with school topics: if the doubt is not a school topic, return {"offTopic": true}. A child in distress should tell a trusted adult or call Childline 1098.
 Language for all spoken fields: ${l.prompt.style}. Write them in ${script}.`;
 }
 
@@ -122,7 +123,9 @@ export function visualSystemPrompt(lang: Lang): string {
   const l = specOf(lang);
   const base = VISUAL_SYSTEM.replace('LANGUAGE', l.prompt.style).replace('SCRIPT', SCRIPT_NAMES[l.script]);
   // The Hinglish label example would be copied into English drawings.
-  return lang === 'en' ? base.replace(/^- ALL visible text .*$/m, ENGLISH_LABELS) : base;
+  if (lang === 'en') return base.replace(/^- ALL visible text .*$/m, ENGLISH_LABELS);
+  // The Hinglish label example only fits Hinglish (it would turn Devanagari or Tamil labels into Roman Hinglish).
+  return lang === 'hi' ? base : base.replace(' (Hinglish: "Aane wali kiran (incident ray)", "Darpan (mirror)")', '');
 }
 
 export function visualUserPrompt(idea: string, ctx: { title?: string; explain?: string }): string {

@@ -69,9 +69,10 @@ describe('live AI turns', () => {
     const fetch = claude({ say: 'Banata hoon', sim: { new: { title: 'How food is digested', description: 'food in the stomach', tags: ['stomach', 'food'], idea: 'A body outline with stomach' } } });
     vi.stubGlobal('fetch', fetch);
     const start = await turn({ action: 'start' });
+    const before = fetch.mock.calls.length; // the AI's greeting
     const r = await turn({ sessionId: start.sessionId, text: 'khana kaise pachta hai', confidence: 0.9 });
     expect(r.show.visual).toMatchObject({ simId: id });
-    expect(fetch).toHaveBeenCalledTimes(1); // the turn only, no drawing call
+    expect(fetch.mock.calls.length - before).toBe(1); // the turn only, no drawing call
   });
 
   test('when the AI fails, the offline tutor answers instead', async () => {
@@ -119,5 +120,25 @@ describe('live AI turns', () => {
     const r = await send({ sessionId: start.sessionId, text: 'வணக்கம்', confidence: 0.9 });
     expect(r.say).toBe('வணக்கம்');
     expect(JSON.parse(bodies[0]).system).not.toMatch(/translated into/);
+  });
+
+  test('with an AI tutor, the greeting is written by the AI in the chosen language (not a stored line)', async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', claude({ say: 'Hello! I am Saathi. What is your name?' }, bodies));
+    const { POST } = await import('@/app/api/turn/route');
+    const r = await (await POST(new Request('http://x/api/turn', { method: 'POST', headers: H, body: JSON.stringify({ lang: 'en', action: 'start' }) }))).json();
+    expect(r.say).toBe('Hello! I am Saathi. What is your name?');
+    expect(JSON.parse(bodies[0]).messages[0].content).toMatch(/JUST OPENED SAATHI/);
+  });
+
+  test('if the AI cannot greet, the stored greeting is used and remembered for the next AI turn', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 529 })));
+    const { POST } = await import('@/app/api/turn/route');
+    const r = await (await POST(new Request('http://x/api/turn', { method: 'POST', headers: H, body: JSON.stringify({ lang: 'en', action: 'start' }) }))).json();
+    expect(r.say).toMatch(/^Hello! I am Saathi/);
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', claude({ say: 'Nice to meet you, Kiran!' }, bodies));
+    await POST(new Request('http://x/api/turn', { method: 'POST', headers: H, body: JSON.stringify({ lang: 'en', sessionId: r.sessionId, text: 'Kiran', confidence: 0.9 }) }));
+    expect(JSON.parse(bodies[0]).messages[0].content).toMatch(/Saathi: Hello! I am Saathi/);
   });
 });

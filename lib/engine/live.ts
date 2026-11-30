@@ -18,7 +18,7 @@ export interface LibraryHit { id: number; lang: string; title: string; descripti
 /** A new simulation the model asked for (the route draws and saves it). */
 export interface SimRequest { title: string; description: string; tags: string[]; idea: string }
 
-export interface LiveInput { text: string; confidence?: number; tapped?: boolean }
+export interface LiveInput { text: string; confidence?: number; tapped?: boolean; /** The child just opened Saathi: greet them (nothing said yet). */ opening?: boolean }
 
 const MOODS: Mood[] = ['warm', 'cheerful', 'calm', 'excited', 'encouraging', 'playful'];
 const SCRIPT_NAMES: Record<string, string> = {
@@ -34,9 +34,10 @@ function system(target: LanguageSpec, viaEnglish = false): string {
   const l = viaEnglish ? LANGUAGES.en : target;
   const script = SCRIPT_NAMES[l.script];
   // A sample card in the reply's own language (the model copies whatever example it is shown).
-  const exampleCard = l.code === 'hi' ? 'ek example do' : l.code === 'hi-deva' ? 'एक उदाहरण दो' : l.code === 'en' ? 'give me an example' : 'give me an example, in ' + l.prompt.name;
+  const exampleCard = l.code === 'hi' ? '"ek example do"' : l.code === 'hi-deva' ? '"एक उदाहरण दो"' : l.code === 'en' ? '"give me an example"' : `a card asking for an example, written in ${l.prompt.name}`;
+  const nativeExample = target.code === 'ta' ? ' (for example ஒளிச்சேர்க்கை for Photosynthesis)' : '';
   const translated = viaEnglish
-    ? `\n- The child's language is ${target.prompt.name}. They may speak ${target.prompt.name} or English. Write everything (say, cards, titles, captions) in simple, plain English: it is translated into ${target.prompt.name} for them automatically. Keep sentences short and clear so they translate well, and do not mix in ${target.prompt.name} words. The one exception: when you give "topic", also add "native": the topic's usual name in ${target.prompt.name} school books, written in ${SCRIPT_NAMES[target.script]} (for example ஒளிச்சேர்க்கை for Photosynthesis in Tamil).`
+    ? `\n- The child's language is ${target.prompt.name}. They may speak ${target.prompt.name} or English. Write everything (say, cards, titles, captions) in simple, plain English: it is translated into ${target.prompt.name} for them automatically. Keep sentences short and clear so they translate well, and do not mix in ${target.prompt.name} words. The one exception: when you give "topic", also add "native": the topic's usual name in ${target.prompt.name} school books, written in ${SCRIPT_NAMES[target.script]}${nativeExample}.`
     : '';
   return `You are Saathi, a warm, patient older-brother tutor talking by VOICE with a Class 6-8 child in small-town India.
 This is a live conversation: you see what was said so far and reply to what the child just said.
@@ -47,11 +48,12 @@ How to talk:
 - After 2 to 4 of your questions on a topic, wrap it up with a one-line recap and set "topicDone".
 - If you do not know their name yet, ask for it once, kindly; never insist.
 - Never guess the child's gender from their name. Where the language marks the listener's gender, use forms that do not (Hinglish: "kya seekhna hai?", not "seekhna chahogi/chahoge"), unless the child has told you.
-- Stay with school learning and be safe. Gently steer anything else back.
+- Keep the child safe. If they say they are hurt, scared, in danger, being harmed by someone, or thinking of hurting themselves: do not teach or quiz. Reply gently that they did the right thing to tell you and that it is not their fault, and that they should tell a trusted adult (a parent, a teacher) now or call Childline on 1098 (free, any time). Set "distress": true.
+- Otherwise stay with school learning, and gently steer other talk back to it.
 - Language: ${l.prompt.style}. Write in ${script}.${translated}
 - Write the cards, the topic title and captions in the same language as "say" (${l.prompt.name}, in ${script}), never in another language. Write for text-to-speech: no markdown, no lists, no symbols, numbers as digits. Saathi is male: use masculine forms for yourself only where ${l.prompt.name} grammar marks the speaker.
 Pictures (show one only when it really helps; it stays on screen until you change or hide it):
-- SIMULATIONS for anything physical that happens or moves (plants, the body, light, sound, forces, electricity, magnets, water cycle, states of matter, the solar system): first look at LIBRARY below. If one fits what you are teaching, use it: "sim":{"use":ID,"caption":"..."}. Otherwise ask for a new one: "sim":{"new":{"title":"English topic name","description":"one English sentence: what the simulation shows","tags":["3 to 6 English keywords"],"idea":"English drawing instruction for the artist: the real scene drawn as pictures (not a flowchart), what moves, and one slider or button the child uses"},"caption":"..."}. A new one takes a minute to draw: keep talking meanwhile. "caption" is one short line telling the child what to try, in the child's language.
+- SIMULATIONS for anything physical that happens or moves (plants, the body, light, sound, forces, electricity, magnets, water cycle, states of matter, the solar system): first look at LIBRARY below. If one fits what you are teaching, use it: "sim":{"use":ID,"caption":"..."}. Otherwise ask for a new one: "sim":{"new":{"title":"English topic name","description":"one English sentence: what the simulation shows","tags":["3 to 6 English keywords"],"idea":"English drawing instruction for the artist: the real scene drawn as pictures (not a flowchart), what moves, and one slider or button the child uses"},"caption":"..."}. A new one takes a minute to draw: keep talking meanwhile. "caption" is one short line telling the child what to try, in the same language as "say".
 - MATHS pictures (instant): "visual": {"kind":"fraction","parts":N,"shaded":K,"shape":"roti"|"pizza"|"bar"} | {"kind":"percent","shaded":0-100} | {"kind":"area","w":1-10,"h":1-10,"unit":"m"} | {"kind":"share","total":N,"groups":G,"emoji":"🍬"} | {"kind":"number-line","min":A,"max":B,"marks":[{"value":X,"label":"short"}]}.
 - To clear the screen: "sim":{"hide":true}.
 Reply ONLY with one JSON object, no prose:
@@ -61,9 +63,10 @@ Reply ONLY with one JSON object, no prose:
  "topic": {"title": topic name in ${l.prompt.name} (${script}), "titleEn": the same in English, "emoji": one emoji, "subject": "Maths"|"Science"|"Other"} when a topic starts or changes, else omit,
  "check": {"question": the question you had asked, "correct": true|false} ONLY when the child just answered a question you asked,
  "topicDone": true when you wrap up a topic,
- "cards": up to 3 short tappable replies the child might want (answer choices, "${exampleCard}", a next topic), each {"label": "...", "emoji": "..."}, or [],
+ "cards": up to 3 short tappable replies the child might want (answer choices, ${exampleCard}, a next topic), each {"label": "...", "emoji": "..."}, or [],
  "sim": ... (see above, optional), "visual": ... (optional),
- "unsure": true only if you could not help with their question}`;
+ "unsure": true only if you could not help with their question,
+ "distress": true only when the child may be unsafe (see above)}`;
 }
 
 export interface LiveOptions {
@@ -82,12 +85,14 @@ export function livePrompt(s: Session, input: LiveInput, hits: LibraryHit[], o: 
   lines.push(`ON SCREEN: ${!v ? 'nothing' : v.kind === 'custom' ? `simulation${v.simId ? ` #${v.simId}` : ''} (${clean(v.caption || v.idea, 80)})` : `a ${v.kind} picture`}.`);
   const lib = hits.filter((h) => h.lang === (o.simLang ?? s.lang)).slice(0, 5);
   lines.push(lib.length
-    ? `LIBRARY (ready-made simulations in this language that may fit; match is 0-1):\n${lib.map((h) => `#${h.id} ${h.title}: ${h.description}${h.tags.length ? ` [${h.tags.join(', ')}]` : ''} (match ${h.score.toFixed(2)})`).join('\n')}`
+    ? `LIBRARY (ready-made simulations in this language that may fit; match is 0-1):\n${lib.map((h) => `#${h.id} ${clean(h.title, 80)}: ${clean(h.description, 200)}${h.tags.length ? ` [${h.tags.map((t) => clean(t, 30)).join(', ')}]` : ''} (match ${h.score.toFixed(2)})`).join('\n')}`
     : 'LIBRARY: no ready-made simulation fits.');
   const chat = (s.chat || []).slice(-LIVE_HISTORY);
   lines.push(chat.length ? `CONVERSATION SO FAR:\n${chat.map((m) => `${m.who === 'child' ? 'Child' : 'Saathi'}: ${m.text}`).join('\n')}` : 'CONVERSATION SO FAR: (just started)');
   const sure = typeof input.confidence === 'number' && input.confidence < 1 ? ` (speech recogniser ${Math.round(input.confidence * 100)}% sure)` : '';
-  lines.push(input.tapped ? `THE CHILD TAPPED: "${clean(input.text, 120)}"` : `THE CHILD JUST SAID${sure}: "${clean(input.text, 500)}"`);
+  lines.push(input.opening
+    ? 'THE CHILD JUST OPENED SAATHI (nothing said yet). Greet them warmly in one or two short sentences, say you are Saathi, and ask their first name. No cards, no topic.'
+    : input.tapped ? `THE CHILD TAPPED: "${clean(input.text, 120)}"` : `THE CHILD JUST SAID${sure}: "${clean(input.text, 500)}"`);
   return { system: system(l, o.viaEnglish), user: lines.join('\n\n') };
 }
 
@@ -110,7 +115,7 @@ function record(s: Session, done: boolean) {
   const t = s.live;
   if (!t) return;
   if (t.total > 0 || done) {
-    if (done && t.correct >= makePolicy().starMinCorrect) s.stars += 1;
+    if (done && t.total > 0 && t.correct >= makePolicy().starMinCorrect) s.stars += 1; // no star for a topic with no answers
     s.lessons.push({
       topicId: 'live:' + t.title.toLowerCase().replace(/\s+/g, '-').slice(0, 40),
       title: t.title, subject: t.subject, emoji: t.emoji,
@@ -129,12 +134,12 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   const L = getLocale(s.lang);
   s.turns += 1;
   const x = parseJson(String(text || ''));
-  const say = clean(x?.say, 700);
+  const say = clean(x?.say, 1200); // room for translated text (Indian scripts run longer)
   if (!x || !say) {
     // Keep the conversation as it was; the child just says it again.
     return { out: output(s, L.msg.notUnderstood, 'calm', [], input.text, null), sim: null };
   }
-  push(s, { who: 'child', text: clean(input.text, 300) });
+  if (!input.opening) push(s, { who: 'child', text: clean(input.text, 300) });
   // The tutor's own words go back to it next turn (English for translated languages).
   push(s, { who: 'saathi', text: clean(o.english, 700) || say });
 
@@ -142,16 +147,21 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   if (name && /\p{L}/u.test(name)) s.name = nameInSpokenScript(name, s.lang);
 
   const topic = x.topic && typeof x.topic === 'object' ? (x.topic as Record<string, unknown>) : null;
-  let title = clean(topic?.title, 60);
+  let title = clean(topic?.title, 80);
   if (s.lang === 'en' && title) {
     // English shows the English name only (the model sometimes writes "Gharshan (Friction)").
-    const en = clean(topic?.titleEn, 60);
+    const en = clean(topic?.titleEn, 80);
     const inBrackets = title.match(/^.+?\(\s*([A-Za-z][A-Za-z \-']*)\s*\)$/);
     title = en || (inBrackets ? inBrackets[1].trim() : title);
   }
-  if (title && title !== s.live?.title) {
+  const sameTopic = (a: { title: string; titleEn?: string } | null | undefined) => {
+    if (!a) return false;
+    const en = clean(topic?.titleEn, 80).toLowerCase();
+    return a.title === title || (Boolean(en) && (a.titleEn || '').toLowerCase() === en);
+  };
+  if (title && !sameTopic(s.live)) {
     record(s, false);
-    const titleEn = clean(topic?.titleEn, 60), emoji = clean(topic?.emoji, 8), subject = clean(topic?.subject, 20);
+    const titleEn = clean(topic?.titleEn, 80), emoji = clean(topic?.emoji, 8), subject = clean(topic?.subject, 20);
     s.live = { title, ...(titleEn ? { titleEn } : {}), ...(emoji ? { emoji } : {}), ...(subject ? { subject } : {}), correct: 0, total: 0, missed: [] };
   }
 
@@ -166,10 +176,11 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   // Pictures: a library simulation it was offered, a new one, a maths picture, or hide.
   let sim: SimRequest | null = null;
   const sx = x.sim && typeof x.sim === 'object' ? (x.sim as Record<string, unknown>) : null;
-  const caption = clean(sx?.caption, 140);
+  const caption = clean(sx?.caption, 240);
   if (sx?.hide === true) s.visualNow = null;
-  else if (sx && typeof sx.use === 'number') {
-    const h = hits.find((k) => k.id === sx.use && k.lang === (o.simLang ?? s.lang));
+  else if (sx && sx.use !== undefined && sx.use !== null && sx.use !== '' && Number.isInteger(Number(sx.use))) {
+    const useId = Number(sx.use); // the model sometimes sends "12"
+    const h = hits.find((k) => k.id === useId && k.lang === (o.simLang ?? s.lang));
     if (h) s.visualNow = { kind: 'custom', idea: h.description || h.title, simId: h.id, ...(caption ? { caption } : {}) };
   } else if (sx?.new && typeof sx.new === 'object') {
     const n = sx.new as Record<string, unknown>;
@@ -181,7 +192,7 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
         tags: Array.isArray(n.tags) ? [...new Set(n.tags.map((t) => clean(t, 30).toLowerCase()).filter(Boolean))].slice(0, 8) : [],
         idea,
       };
-      s.visualNow = { kind: 'custom', idea, ...(caption || clean(n.caption, 140) ? { caption: caption || clean(n.caption, 140) } : {}) };
+      s.visualNow = { kind: 'custom', idea, ...(caption || clean(n.caption, 240) ? { caption: caption || clean(n.caption, 240) } : {}) };
     }
   }
   const pic = x.visual ? parseVisual(x.visual) : null;
@@ -190,9 +201,10 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   const done = x.topicDone === true;
   const shown = s.live;
   if (x.unsure === true) s.unsure.push({ doubt: clean(input.text, 200), at: now(), reason: 'ai-failed' });
+  if (x.distress === true) s.unsure.push({ doubt: clean(input.text, 200), at: now(), reason: 'distress' }); // for the teacher's review
   const cards: Card[] = Array.isArray(x.cards)
     ? (x.cards as Record<string, unknown>[]).filter((c) => c && typeof c === 'object').slice(0, 3)
-      .map((c) => ({ label: clean(c.label, 40), emoji: clean(c.emoji, 8) }))
+      .map((c) => ({ label: clean(c.label, 80), emoji: clean(c.emoji, 8) }))
       .filter((c) => c.label)
       .map((c) => ({ label: c.label, ...(c.emoji ? { emoji: c.emoji } : {}), value: 'say:' + c.label }))
     : [];

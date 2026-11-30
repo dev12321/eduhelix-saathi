@@ -47,7 +47,7 @@ export const TASKS: Record<Task, { timeoutMs: number; maxTokens: number; effort:
   lesson: { timeoutMs: 75_000, maxTokens: 6000, effort: 'low' },
   clarify: { timeoutMs: 25_000, maxTokens: 1200, effort: 'low' },
   // One live conversation turn: a few spoken sentences plus a little JSON.
-  live: { timeoutMs: 30_000, maxTokens: 1500, effort: 'low' },
+  live: { timeoutMs: 30_000, maxTokens: 2500, effort: 'low' }, // Indian scripts cost several times the tokens
   // A rich animated simulation is a lot of SVG and script.
   visual: { timeoutMs: 240_000, maxTokens: 24000, effort: 'medium' },
 };

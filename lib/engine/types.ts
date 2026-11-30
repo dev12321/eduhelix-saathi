@@ -92,7 +92,7 @@ export interface LessonRecord {
 export interface UnsureDoubt {
   doubt: string;
   at: string;
-  reason: 'ai-failed' | 'not-in-offline-lessons';
+  reason: 'ai-failed' | 'not-in-offline-lessons' | 'distress';
 }
 
 export interface Session {

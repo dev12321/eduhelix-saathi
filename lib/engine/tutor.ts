@@ -190,6 +190,14 @@ export function setLanguage(s: Session, lang: Lang): void {
   if (s.topic) s.topic = rebuild(s.topic);
   s.candidates = s.candidates.map(rebuild);
   s.last = null; // a replay must not repeat the old language
+  // Live mode: the old simulation's labels and the topic title are in the old language,
+  // and the tutor must stop replying in it.
+  s.visualNow = null;
+  if (s.live) s.live = { ...s.live, title: s.live.titleEn || s.live.title };
+  if (s.chat?.length) {
+    const name = langSpec(lang).englishName;
+    s.chat = [...s.chat, { who: 'saathi' as const, text: `(The child switched the language to ${name}. From now on I reply only in ${name}.)` }].slice(-16);
+  }
 }
 
 /** Is this spoken answer right? null when no answer could be found in it. */

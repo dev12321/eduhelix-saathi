@@ -5,7 +5,7 @@ import type { Locale } from './types';
 export const en: Locale = {
   code: 'en',
   msg: {
-    greet: 'Namaste! I am Saathi, your study friend. First tell me, what is your name?',
+    greet: 'Hello! I am Saathi, your study friend. First tell me, what is your name?',
     askName: "I didn't hear your name. Can you tell me your first name?",
     niceToMeet: (name) => `Nice to meet you, ${name}! `,
     askDoubt: 'Ask your question. Maths or science, anything. You can mix languages also, no problem.',
@@ -13,7 +13,7 @@ export const en: Locale = {
     confirm: (topic) => `You are asking: what is ${topic}, right?`,
     letsLearn: (topic) => `Come, let's understand ${topic}. `,
     nowYou: 'Now you tell me.',
-    praise: ['Shabash!', 'Very good!', 'Exactly right!', 'Wah, superb!'],
+    praise: ['Well done!', 'Very good!', 'Exactly right!', 'Superb!'],
     harder: 'Now a slightly tougher one.',
     tryAgain: 'Good try!',
     noWorries: 'No problem!',
@@ -22,7 +22,7 @@ export const en: Locale = {
     tellMeNow: 'Now tell me?',
     reveal: (answer) => `The answer is ${answer}. No problem, next time for sure!`,
     nextQuestion: "Let's do the next question.",
-    recap: ({ name, topic, correct, total }) => `Shabash${name ? ' ' + name : ''}! Today you learned ${topic}! ${correct} out of ${total} right. Here is a star for you! Any other question? Ask me.`,
+    recap: ({ name, topic, correct, total }) => `Well done${name ? ' ' + name : ''}! Today you learned ${topic}! ${correct} out of ${total} right. Here is a star for you! Any other question? Ask me.`,
     answerNotUnderstood: "I didn't understand the answer.",
     answerCards: 'Pick an answer below, or say it.',
     noisy: "It's a bit noisy. Can you say it again? From a quiet place, if you can.",

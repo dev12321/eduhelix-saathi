@@ -55,7 +55,8 @@ const sameTitle = (a: string, b: string) => {
 /** Is a stored simulation a good match by key words? (same topic ≥ 0.5, other topics ≤ 0.22 on reworded instructions) */
 export function isMatch(want: { title: string; words: string[] }, have: { title: string; words: string[] }): boolean {
   const c = containment(want.words, have.words);
-  return c >= 0.4 || (sameTitle(want.title, have.title) && c >= 0.15);
+  // Strict: shared words alone (torch, beam, angle) must not turn reflection into refraction.
+  return c >= 0.75 || (sameTitle(want.title, have.title) && c >= 0.3);
 }
 
 /** Similarity at or above which a "new" simulation is really one already stored. */

@@ -50,12 +50,13 @@ describe('simulation library', () => {
     const hit = lib.findSimulation({ lang: 'hi', title: 'Photosynthesis', idea: PHOTO_A });
     expect(hit?.html).toBe(HTML);
   });
-  test('finds it again for a reworded idea about the same topic, even with a different title', async () => {
+  test('key words alone are strict: a reworded idea with the same title is found, a different title is not (that needs the search by meaning)', async () => {
+    // Changed after the prompt audit: loose word overlap once showed a refraction drawing for reflection.
     const lib = await import('@/lib/server/simulations');
     lib.saveSimulation({ lang: 'hi', title: 'Photosynthesis', idea: PHOTO_A, html: HTML, provider: 'anthropic' });
     lib.saveSimulation({ lang: 'hi', title: 'Khana kaise pachta hai', idea: DIGEST_A, html: HTML + '<!--d-->', provider: 'anthropic' });
     expect(lib.findSimulation({ lang: 'hi', title: 'Photosynthesis', idea: PHOTO_B })?.title).toBe('Photosynthesis');
-    expect(lib.findSimulation({ lang: 'hi', title: 'Digestive System', idea: DIGEST_B })?.title).toBe('Khana kaise pachta hai');
+    expect(lib.findSimulation({ lang: 'hi', title: 'Digestive System', idea: DIGEST_B })).toBeNull();
   });
   test('never crosses languages or topics', async () => {
     const lib = await import('@/lib/server/simulations');

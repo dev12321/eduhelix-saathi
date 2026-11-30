@@ -32,7 +32,7 @@ export const anthropic: LLMPlugin = {
     }, ctx, timeoutMs);
     const data = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
     if (data.stop_reason === 'refusal') { console.warn(`[llm:anthropic] declined for task "${task}"`); return null; }
-    if (noteStop('anthropic', task, data.stop_reason, data.stop_reason === 'max_tokens') && task === 'visual') return null;
+    if (noteStop('anthropic', task, data.stop_reason, data.stop_reason === 'max_tokens') && (task === 'visual' || task === 'live')) return null; // a cut-off reply is no reply
     return (data.content || []).filter((b) => b.type === 'text').map((b) => b.text || '').join('');
   },
   makeLesson(doubt, lang, ctx, opts) { return lessonVia(this, doubt, lang, ctx, opts); },

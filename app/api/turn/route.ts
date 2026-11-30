@@ -41,7 +41,7 @@ async function liveTurn(headers: Headers, s: Session, input: LiveInput): Promise
   let reply = run.value;
   let english: string | undefined;
   if (via) {
-    const t = await translateLiveReply(reply, via);
+    const t = await translateLiveReply(reply, via, s.name);
     if (t) { reply = t.text; english = t.english; } // else the child sees the English reply
   }
   const { out, sim } = applyLiveReply(s, reply, input, hits, { simLang, english });
@@ -83,10 +83,21 @@ export async function POST(req: Request) {
   // Live AI mode: with an AI tutor, every spoken, typed or tapped reply is a live
   // conversation turn. Commands (start, repeat, slower, silence) stay instant.
   const action = ACTIONS.includes(body.action as TurnAction) ? (body.action as TurnAction) : null;
+  const liveOn = Boolean(r.plugin) && process.env.SAATHI_LIVE !== 'off';
+  // Opening Saathi with an AI tutor: the AI greets the child in the chosen language
+  // (no fixed, stored line; those are only for the offline tutor and demos).
+  if (liveOn && action === 'start' && body.demo !== true) {
+    s.chat = []; s.live = null; s.visualNow = null; s.state = 'name';
+    const live = await liveTurn(req.headers, s, { text: '', opening: true });
+    if (live) {
+      putSession(s);
+      return json({ sessionId: s.id, ...live.out, providers: { llm: live.llm } });
+    }
+  }
   const rawCard = typeof body.card === 'string' ? body.card.slice(0, 64) : null;
   const said = typeof body.text === 'string' ? body.text.slice(0, 500).trim() : '';
   const liveText = rawCard?.startsWith('say:') ? rawCard.slice(4) : rawCard ? '' : said;
-  if (r.plugin && !action && liveText && process.env.SAATHI_LIVE !== 'off') {
+  if (liveOn && !action && liveText) {
     const confidence = rawCard ? 1 : typeof body.confidence === 'number' ? body.confidence : undefined;
     const live = await liveTurn(req.headers, s, { text: liveText, confidence, tapped: Boolean(rawCard) });
     if (live) {
@@ -135,7 +146,7 @@ export async function POST(req: Request) {
   }
   // A lesson with an AI simulation: start drawing it now, while Saathi talks.
   const v = out.show.visual;
-  if (r.plugin && v && v.kind === 'custom') visualJob(req.headers, v.idea, { title: out.show.title ?? '', explain: out.say.slice(0, 600) }, s.lang);
+  if (r.plugin && v && v.kind === 'custom') visualJob(req.headers, v.idea, { title: out.show.title ?? '', explain: out.say.slice(0, 600) }, translatesVia(s.lang, req.headers) ? 'en' : s.lang); // translated languages share English drawings
   // Scripted lines (greeting, "are you there?") in translated languages: Sarvam's
   // translation of the English line, when the tutor is live.
   const via = r.plugin && (action === 'start' || action === 'silence') ? translatesVia(s.lang, req.headers) : null;
@@ -144,5 +155,6 @@ export async function POST(req: Request) {
     const t = await translateLines([action === 'start' ? en.greet : en.silence], via.target, via.key, via.lang);
     if (t?.[0]) { out.say = t[0]; if (s.last) s.last.say = t[0]; putSession(s); }
   }
+  if (liveOn && action === 'start') { s.chat = [{ who: 'saathi', text: via ? getLocale('en').msg.greet : out.say }]; putSession(s); }
   return json({ sessionId: s.id, ...out, ...(llm ? { providers: { llm } } : {}) });
 }

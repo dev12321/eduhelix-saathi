@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { clearTranslationCache, translateLines, translatesVia } from '@/lib/server/translate';
+import { translateLines, translatesVia } from '@/lib/server/translate';
 
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); clearTranslationCache(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 const sarvam = (fn: (input: string) => string, seen: Record<string, unknown>[] = []) => vi.fn(async (_u: string, init: RequestInit) => {
   const b = JSON.parse(String(init.body)) as Record<string, string>;
@@ -48,12 +48,12 @@ describe('translating a reply', () => {
     expect(seen).toHaveLength(3);
   });
 
-  test('repeated lines come from the cache; empty lines stay empty', async () => {
+  test('nothing is cached: the same line is translated again; empty lines stay empty', async () => {
     const seen: Record<string, unknown>[] = [];
     vi.stubGlobal('fetch', sarvam((t) => t.split('\n').map((l) => `TA(${l})`).join('\n'), seen));
     await translateLines(['Namaste'], 'ta-IN', 'k');
     expect(await translateLines(['Namaste', ''], 'ta-IN', 'k')).toEqual(['TA(Namaste)', '']);
-    expect(seen).toHaveLength(1);
+    expect(seen).toHaveLength(2);
   });
 
   test('a failed call gives null (the caller decides what to show)', async () => {

@@ -26,6 +26,6 @@ export async function POST(req: Request) {
   if (!r.value) return failure(r, 'tts-failed', 'Voice key not set. Using the browser voice.');
   return new Response(r.value.audio as BodyInit, {
     status: 200,
-    headers: { 'content-type': r.value.mime, 'cache-control': 'private, max-age=3600', 'x-saathi-provider': r.provider as string },
+    headers: { 'content-type': r.value.mime, 'cache-control': 'no-store', 'x-saathi-provider': r.provider as string },
   });
 }

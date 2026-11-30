@@ -65,7 +65,7 @@ Reply ONLY with one JSON object, no prose:
  "mood": "warm"|"cheerful"|"calm"|"excited"|"encouraging"|"playful",
  "name": the child's first name ONLY in the turn they tell it,
  "topic": {"title": topic name in ${l.prompt.name} (${script}), "titleEn": the same in English, "emoji": one emoji, "subject": "Maths"|"Science"|"Other"} when a topic starts or changes, else omit,
- "check": {"question": the question you had asked, "correct": true|false} ONLY when the child just answered a question you asked,
+ "check": {"question": the question you had asked, "correct": true|false} ONLY when the child just replied to a question you asked ("I don't know", a guess or no real answer counts as "correct": false),
  "topicDone": true when you wrap up a topic,
  "confused": true when you could not make sense of what the child said, or had to ask them to say it again or confirm what they meant,
  "cards": up to 3 short tappable replies (answer choices for the question you just asked, ${exampleCard}, a next topic), each {"label": "...", "emoji": "..."}, or []. The child talks by voice; these buttons are only shown when they are stuck, so always include them when you ask a question,

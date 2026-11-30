@@ -47,6 +47,10 @@ describe('applying a live reply', () => {
     expect(c.out.show.cards).toEqual([]);
   });
 
+  it('tells the tutor that "I don\'t know" is a miss (so a stuck child gets buttons)', () => {
+    expect(livePrompt(session(), { text: 'pata nahi' }, []).system).toMatch(/"I don't know".*"correct": false/);
+  });
+
   it('unclear speech counts as a miss', () => {
     const s = session();
     const cards = [{ label: 'Haan' }];

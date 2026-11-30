@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Baloo 2"; src: url("assets/fonts/Baloo2.ttf") format("truetype"); font-weight: 400 800; }
+      :root { --paper: #FAFCF8; --ink: #1F3C88; --ink-deep: #172E6B; --haldi: #F2A516; --haldi-deep: #B96F00; --margin: #E2574C; --rule: #CFE0F1; --brand: "Baloo 2"; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+      #root { position: relative; width: 1920px; height: 1080px; font-family: var(--brand), "Nunito", sans-serif; color: var(--ink); background: var(--paper); }
+      .shot { position: absolute; inset: 0; overflow: hidden; background: var(--paper); z-index: 1; }
+      .intro, .kinetic, .section, .diagram, .stats, .endcard { z-index: 5; }
+      .callout, .starburst { z-index: 8; }
+      .cap-host { z-index: 9; }
+      video.shot { width: 1920px; height: 1080px; object-fit: cover; }
+      .shot img { width: 1920px; height: 1080px; object-fit: cover; display: block; }
+      /* notebook paper (the app's own look) */
+      .rules { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, transparent 0, transparent 59px, var(--rule) 59px, var(--rule) 61px); }
+      .margin { position: absolute; left: 180px; top: 0; bottom: 0; width: 4px; background: var(--margin); transform-origin: 50% 0; }
+      .intro, .endcard { position: absolute; inset: 0; background: var(--paper); display: flex; align-items: center; justify-content: center; }
+      .lockup { position: relative; display: flex; align-items: center; gap: 48px; }
+      .word { font-size: 190px; font-weight: 800; line-height: 1; letter-spacing: -0.01em; color: var(--ink); display: flex; align-items: baseline; }
+      .ch { display: inline-block; }
+      .dev { font-size: 110px; font-weight: 700; color: var(--haldi-deep); margin-left: 34px; display: inline-block; }
+      .tagline { font-size: 52px; font-weight: 600; color: var(--ink); opacity: .85; margin-top: 14px; }
+      .endcard .word { font-size: 140px; } .endcard .dev { font-size: 84px; }
+      .endcard .tagline { font-size: 46px; max-width: 1150px; }
+      .links { margin-top: 26px; font-size: 34px; font-weight: 700; color: var(--haldi-deep); line-height: 1.5; }
+      .links span { color: var(--ink); opacity: .75; font-weight: 600; font-size: 31px; }
+      .kinetic { position: absolute; inset: 0; background: var(--ink); color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0 220px; gap: 10px; }
+      .kinetic p { font-weight: 800; line-height: 1.05; }
+      .kinetic .k1 { font-size: 190px; color: var(--haldi); } .kinetic .k2 { font-size: 64px; opacity: .9; font-weight: 600; }
+      .kinetic .k3 { font-size: 96px; margin-top: 30px; } .kinetic .k4 { font-size: 96px; color: var(--haldi); }
+      .section { position: absolute; inset: 0; }
+      .section .wipe { position: absolute; inset: 0; background: var(--ink); }
+      .section .stxt { position: absolute; left: 220px; top: 0; bottom: 0; display: flex; align-items: center; gap: 44px; color: #fff; }
+      .section .num { font-size: 200px; font-weight: 800; color: var(--haldi); line-height: 1; }
+      .section .title { font-size: 104px; font-weight: 800; line-height: 1; }
+      .callout { position: absolute; inset: 0; pointer-events: none; }
+      .callout .ring { position: absolute; inset: 0; }
+      .callout rect { fill: none; stroke: var(--haldi); stroke-width: 7; stroke-dasharray: 100; filter: drop-shadow(0 0 10px rgba(242,165,22,.45)); }
+      .callout .label { position: absolute; font-size: 36px; font-weight: 800; color: #fff; background: var(--ink); border-radius: 16px; padding: 10px 24px 8px; box-shadow: 5px 5px 0 var(--haldi); white-space: nowrap; }
+      .cap-host { position: absolute; left: 0; right: 0; bottom: 70px; display: flex; justify-content: center; }
+      .cap { max-width: 1500px; font-family: "Nunito", sans-serif; font-size: 38px; font-weight: 700; line-height: 1.3; color: #fff; background: rgba(23, 46, 107, .93); border-radius: 18px; padding: 16px 32px; text-align: center; }
+      .cap b { color: var(--haldi); margin-right: 10px; font-weight: 900; }
+      .starburst { position: absolute; right: 150px; top: 200px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .starburst .star { font-size: 230px; color: var(--haldi); line-height: 1; text-shadow: 0 8px 0 var(--haldi-deep); }
+      .starburst .stxt2 { font-size: 40px; font-weight: 800; color: #fff; background: var(--ink); padding: 8px 24px; border-radius: 14px; }
+      .diagram { position: absolute; inset: 0; background: var(--paper); }
+      .diagram .wires { position: absolute; inset: 0; }
+      .diagram .wires path { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; }
+      .node { position: absolute; width: 320px; min-height: 160px; background: #fff; border: 4px solid var(--ink); border-radius: 26px; box-shadow: 7px 7px 0 var(--ink); padding: 18px 22px; display: flex; flex-direction: column; gap: 4px; font-size: 44px; line-height: 1.1; }
+      .node b { font-size: 40px; font-weight: 800; color: var(--ink); }
+      .node span { font-family: "Nunito", sans-serif; font-size: 29px; font-weight: 600; color: #4F63A0; }
+      .node.n2, .node.n3 { width: 380px; }
+      .node.small { width: 300px; min-height: 130px; }
+      .node.good { border-color: var(--haldi-deep); box-shadow: 7px 7px 0 var(--haldi); }
+      .node.cf { border-color: #F38020; box-shadow: 7px 7px 0 #F38020; width: 380px; }
+      .diagram .row2 { position: absolute; left: 100px; top: 620px; font-size: 44px; font-weight: 800; color: #C55F12; }
+      .stats { position: absolute; inset: 0; background: var(--ink); display: grid; grid-template-columns: repeat(3, 420px); gap: 40px; justify-content: center; align-content: center; }
+      .stats .card { background: var(--paper); border-radius: 30px; padding: 40px 30px; min-height: 330px; display: flex; flex-direction: column; justify-content: center; gap: 12px; box-shadow: 9px 9px 0 var(--haldi); }
+      .stats b { font-size: 108px; font-weight: 800; line-height: 1; color: var(--ink); white-space: nowrap; }
+      .stats .s2 b { font-size: 84px; }
+      .stats span:not(.num) { font-family: "Nunito", sans-serif; font-size: 34px; font-weight: 700; color: #4F63A0; }
+      .nextup { position: absolute; inset: 0; background: var(--ink); z-index: 5; display: flex; flex-direction: column; justify-content: center; padding: 0 140px; gap: 56px; }
+      .nextup h2 { font-size: 104px; font-weight: 800; color: var(--haldi); line-height: 1; }
+      .ncards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; }
+      .ncard { background: var(--paper); border-radius: 28px; padding: 34px 30px; min-height: 380px; display: flex; flex-direction: column; gap: 14px; box-shadow: 9px 9px 0 var(--haldi); }
+      .ncard i { font-style: normal; font-size: 84px; line-height: 1; display: inline-block; width: max-content; }
+      .ncard b { font-size: 50px; font-weight: 800; color: var(--ink); line-height: 1.05; }
+      .ncard span { font-family: "Nunito", sans-serif; font-size: 32px; font-weight: 700; color: #4F63A0; line-height: 1.3; }
+      .endcard { z-index: 7; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="%TOTAL%" data-width="1920" data-height="1080">
+      %ELEMENTS%
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      %TWEENS%
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

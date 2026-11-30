@@ -59,6 +59,14 @@ async function liveTurn(headers: Headers, s: Session, input: LiveInput): Promise
   return { out, llm: { id: run.provider, state: run.state } };
 }
 
+/** A blank screen state for a session that has shown nothing yet. */
+function emptyOutput(s: Session): TurnOutput {
+  return {
+    say: '', lang: s.lang, mood: 'calm', state: 'ask', listen: false, rate: 1, event: null,
+    show: { title: null, titleHi: null, subtitle: null, emoji: null, subject: null, cards: [], stars: s.stars, progress: null, heard: null, name: s.name, visual: (s.visualNow as TurnOutput['show']['visual']) ?? null },
+  };
+}
+
 export async function POST(req: Request) {
   const limited = rateLimited('turn', req);
   if (limited) return limited;
@@ -99,12 +107,21 @@ export async function POST(req: Request) {
   const liveText = rawCard?.startsWith('say:') ? rawCard.slice(4) : rawCard ? '' : said;
   if (liveOn && !action && liveText) {
     const confidence = rawCard ? 1 : typeof body.confidence === 'number' ? body.confidence : undefined;
-    const live = await liveTurn(req.headers, s, { text: liveText, confidence, tapped: Boolean(rawCard) });
+    const input = { text: liveText, confidence, tapped: Boolean(rawCard) };
+    // One retry: a slow or broken reply is usually fine the second time.
+    const live = (await liveTurn(req.headers, s, input)) ?? (await liveTurn(req.headers, s, input));
     if (live) {
       putSession(s);
       return json({ sessionId: s.id, ...live.out, providers: { llm: live.llm } });
     }
-    // The AI did not answer (outage, timeout): this turn falls back to the offline tutor.
+    // The AI did not answer twice (outage, timeout). No scripted lesson takes over: the
+    // conversation stays the AI's, and the child is asked to try again in a moment.
+    const say = getLocale(s.lang).msg.network;
+    const out: TurnOutput = { ...(s.last ?? emptyOutput(s)), say, mood: 'calm', listen: false, rate: 1, event: null, lang: s.lang };
+    out.show = { ...out.show, cards: [], heard: liveText };
+    s.last = out;
+    putSession(s);
+    return json({ sessionId: s.id, ...out, providers: { llm: { id: r.plugin?.id ?? null, state: 'failed' } } });
   }
 
   // Only a known-rejected key: no AI this turn, but tell the UI.

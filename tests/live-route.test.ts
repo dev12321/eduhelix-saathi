@@ -1,3 +1,4 @@
+import { getLocale } from '@/lib/locales';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -75,11 +76,16 @@ describe('live AI turns', () => {
     expect(fetch.mock.calls.length - before).toBe(1); // the turn only, no drawing call
   });
 
-  test('when the AI fails, the offline tutor answers instead', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"overloaded"}', { status: 529 })));
+  test('when the AI fails, it tries once more, then asks the child to try again (no scripted lesson takes over)', async () => {
+    const f = vi.fn(async () => new Response('{"error":"overloaded"}', { status: 529 }));
+    vi.stubGlobal('fetch', f);
     const start = await turn({ action: 'start' });
-    const r = await turn({ sessionId: start.sessionId, text: 'mera naam Riya hai', confidence: 0.9 });
-    expect(r.say).toContain('Riya'); // the offline tutor took the name
+    const before = f.mock.calls.length;
+    const r = await turn({ sessionId: start.sessionId, text: 'fraction kya hai', confidence: 0.9 });
+    expect(f.mock.calls.length - before).toBe(2); // one retry
+    expect(r.say).toBe(getLocale('hi').msg.network);
+    expect(r.show.cards).toEqual([]);
+    expect(r.show.progress).toBeNull(); // no offline lesson plan started
   });
 
   test('Tamil: Claude writes English, Sarvam translates; the child gets Tamil and Claude keeps its English', async () => {
@@ -92,7 +98,7 @@ describe('live AI turns', () => {
         return new Response(JSON.stringify({ translated_text: b.input.split('\n').map((l) => `TA(${l})`).join('\n') }), { status: 200 });
       }
       claudeBodies.push(String(init.body));
-      return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ say: 'Plants make food from sunlight.', topic: { title: 'Photosynthesis', native: 'ஒளிச்சேர்க்கை' }, confused: true, cards: [{ label: 'Give an example' }] }) }], stop_reason: 'end_turn' }), { status: 200 });
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ say: 'Plants make food from sunlight.', topic: { title: 'Photosynthesis', native: 'ஒளிச்சேர்க்கை' }, cards: [{ label: 'Give an example' }] }) }], stop_reason: 'end_turn' }), { status: 200 });
     }));
     const tamil = { ...H, 'x-saathi-key-sarvam': 'sk' };
     const { POST } = await import('@/app/api/turn/route');
@@ -102,11 +108,10 @@ describe('live AI turns', () => {
     expect(r.say).toBe('TA(Plants make food from sunlight.)');
     expect(r.show.title).toBe('ஒளிச்சேர்க்கை'); // the school-book term, not a translation of one word
     expect(r.show.subtitle).toBe('Photosynthesis');
-    expect(r.show.cards).toEqual([]); // one miss: no buttons yet
+    expect(r.show.cards[0].label).toBe('TA(Give an example)'); // Claude's own buttons, translated
     expect(sarvamBodies.some((b) => b.target_language_code === 'ta-IN')).toBe(true);
     expect(JSON.parse(claudeBodies[0]).system).toMatch(/translated into Tamil/);
-    const r2 = await send({ sessionId: start.sessionId, text: 'ஏன்?', confidence: 0.9 });
-    expect(r2.show.cards[0].label).toBe('TA(Give an example)'); // second miss: translated buttons
+    await send({ sessionId: start.sessionId, text: 'ஏன்?', confidence: 0.9 });
     const second = JSON.parse(claudeBodies[1]).messages[0].content as string;
     expect(second).toContain('Saathi: Plants make food from sunlight.'); // its own English, not the translation
   });

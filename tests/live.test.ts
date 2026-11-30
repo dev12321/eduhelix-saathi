@@ -32,19 +32,33 @@ describe('applying a live reply', () => {
     expect(out.say).toBe('Achha sawaal! Sunlight se energy milti hai.');
     expect(out.listen).toBe(true);
     expect(out.show.title).toBe('Photosynthesis');
-    expect(out.show.cards).toEqual([]); // the child talks; buttons only when stuck
+    expect(out.show.cards[0]).toEqual({ label: 'Haan, samjha', emoji: '👍', value: 'say:Haan, samjha' });
     expect(s.chat?.map((m) => m.who)).toEqual(['child', 'saathi']);
   });
 
-  it('shows answer buttons only after two misses in a row, and hides them after a right answer', () => {
+  it('the tutor decides the buttons: shown when it sends them, none when it sends none', () => {
     const s = session();
-    const cards = [{ label: 'Sunlight', emoji: '☀️' }];
-    const a = applyLiveReply(s, reply({ say: 'Nahi, phir socho.', check: { question: 'Roshni?', correct: false }, cards }), { text: 'paani' }, []);
-    expect(a.out.show.cards).toEqual([]);
-    const b = applyLiveReply(s, reply({ say: 'Kya kaha? Phir se bolo.', confused: true, cards }), { text: 'hmm' }, []);
-    expect(b.out.show.cards[0]).toEqual({ label: 'Sunlight', emoji: '☀️', value: 'say:Sunlight' });
-    const c = applyLiveReply(s, reply({ say: 'Sahi!', check: { question: 'Roshni?', correct: true }, cards }), { text: 'sunlight', tapped: true }, []);
-    expect(c.out.show.cards).toEqual([]);
+    expect(applyLiveReply(s, reply({ say: 'Batao, kya lagta hai?', cards: [] }), { text: 'x' }, []).out.show.cards).toEqual([]);
+    expect(applyLiveReply(s, reply({ say: 'Chalo, chuno:', cards: [{ label: 'Sunlight', emoji: '☀️' }] }), { text: 'pata nahi' }, []).out.show.cards)
+      .toEqual([{ label: 'Sunlight', emoji: '☀️', value: 'say:Sunlight' }]);
+  });
+
+  it('the tutor is told the misses in a row, and the rule for when buttons help', () => {
+    const s = session();
+    applyLiveReply(s, reply({ say: 'Phir socho.', check: { question: 'Roshni?', correct: false } }), { text: 'paani' }, []);
+    applyLiveReply(s, reply({ say: 'Kya kaha?', confused: true }), { text: 'hmm' }, []);
+    const p = livePrompt(s, { text: 'pata nahi' }, []);
+    expect(p.user).toMatch(/MISSES IN A ROW.*: 2/);
+    expect(p.system).toMatch(/usually send \[\]/);
+    applyLiveReply(s, reply({ say: 'Sahi!', check: { question: 'Roshni?', correct: true } }), { text: 'sunlight' }, []);
+    expect(livePrompt(s, { text: 'x' }, []).user).toMatch(/MISSES IN A ROW.*: 0/);
+  });
+
+  it('no fixed lesson plan: the tutor ends a topic when the child has understood it', () => {
+    const p = livePrompt(session(), { text: 'x' }, []).system;
+    expect(p).not.toMatch(/2 to 4/);
+    expect(p).toMatch(/no fixed lesson plan/);
+    expect(p).toMatch(/until the child shows they really understand/);
   });
 
   it('tells the tutor that "I don\'t know" is a miss (so a stuck child gets buttons)', () => {

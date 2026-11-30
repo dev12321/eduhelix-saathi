@@ -12,8 +12,6 @@ import type { Card, ChatMessage, Lang, Mood, Session, TurnOutput, Visual } from 
 
 /** Messages kept in the session and sent with each turn. */
 export const LIVE_HISTORY = 16;
-/** Answer buttons are a help for a stuck child, not the way to talk: they appear after this many misses in a row. */
-export const CARDS_AFTER_MISSES = 2;
 /** Below this speech-recogniser confidence, Saathi was not sure what it heard (a miss). */
 const UNSURE_HEARING = 0.5;
 
@@ -48,8 +46,8 @@ This is a live conversation: you see what was said so far and reply to what the 
 How to talk:
 - Reply to exactly what the child said. If they ask a question, answer THAT question first, simply, then carry on. If they answer your question, judge it yourself (speech recognition mishears, so be generous with near-misses and other scripts), tell them warmly, then go on. If they want another topic, switch.
 - Short: at most 3 short spoken sentences (about 50 words). One idea at a time, with an everyday Indian example (roti, cricket, bus fare, mela, kirana shop).
-- Teach by asking: after explaining, ask one small question they can answer aloud in a few words. Never say "wrong"; encourage. If they are stuck twice, give the answer kindly and move on.
-- After 2 to 4 of your questions on a topic, wrap it up with a one-line recap and set "topicDone".
+- Teach by asking: after explaining, ask one small question they can answer aloud in a few words. Never say "wrong"; encourage. If they are stuck twice, give the answer kindly and try the idea another way.
+- There is no fixed lesson plan and no set number of questions. You decide how to teach the topic and when it is done: keep going (new examples, a different angle, a slightly harder question) until the child shows they really understand it, by answering correctly in their own words or explaining it back to you. Only then wrap up with a one-line recap and set "topicDone". If they want to stop or change topic, follow them.
 - If you do not know their name yet, ask for it once, kindly; never insist.
 - Never guess the child's gender from their name. Where the language marks the listener's gender, use forms that do not (Hinglish: "kya seekhna hai?", not "seekhna chahogi/chahoge"), unless the child has told you.
 - Keep the child safe. If they say they are hurt, scared, in danger, being harmed by someone, or thinking of hurting themselves: do not teach or quiz. Reply gently that they did the right thing to tell you and that it is not their fault, and that they should tell a trusted adult (a parent, a teacher) now or call Childline on 1098 (free, any time). Set "distress": true.
@@ -68,7 +66,7 @@ Reply ONLY with one JSON object, no prose:
  "check": {"question": the question you had asked, "correct": true|false} ONLY when the child just replied to a question you asked ("I don't know", a guess or no real answer counts as "correct": false),
  "topicDone": true when you wrap up a topic,
  "confused": true when you could not make sense of what the child said, or had to ask them to say it again or confirm what they meant,
- "cards": up to 3 short tappable replies (answer choices for the question you just asked, ${exampleCard}, a next topic), each {"label": "...", "emoji": "..."}, or []. The child talks by voice; these buttons are only shown when they are stuck, so always include them when you ask a question,
+ "cards": up to 3 short tappable replies you write for this moment (answer choices for the question you just asked, ${exampleCard}, a next topic), each {"label": "...", "emoji": "..."}, or []. The child talks by voice, so buttons are a help, not the way to talk: usually send []. Send them only when the child is stuck (they missed twice in a row, could not confirm what they meant, or said they do not know) or when picking is clearly easier than saying (choosing the next topic after a recap),
  "sim": ... (see above, optional), "visual": ... (optional),
  "unsure": true only if you could not help with their question,
  "distress": true only when the child may be unsafe (see above)}`;
@@ -86,6 +84,7 @@ export function livePrompt(s: Session, input: LiveInput, hits: LibraryHit[], o: 
   const lines: string[] = [];
   lines.push(`CHILD: ${s.name ? `first name ${s.name}` : 'name not known yet'}. Stars so far: ${s.stars}. Topics finished: ${s.lessons.slice(-6).map((x) => `${x.title} (${x.correct}/${x.total})`).join(', ') || 'none'}.`);
   lines.push(s.live ? `CURRENT TOPIC: ${s.live.title}. Their answers so far: ${s.live.correct} right of ${s.live.total}.` : 'CURRENT TOPIC: none yet.');
+  lines.push(`MISSES IN A ROW (wrong, unclear or "I don't know"): ${s.stuck || 0}.`);
   const v = s.visualNow;
   lines.push(`ON SCREEN: ${!v ? 'nothing' : v.kind === 'custom' ? `simulation${v.simId ? ` #${v.simId}` : ''} (${clean(v.caption || v.idea, 80)})` : `a ${v.kind} picture`}.`);
   const lib = hits.filter((h) => h.lang === (o.simLang ?? s.lang)).slice(0, 5);
@@ -120,7 +119,8 @@ function record(s: Session, done: boolean) {
   const t = s.live;
   if (!t) return;
   if (t.total > 0 || done) {
-    if (done && t.total > 0 && t.correct >= makePolicy().starMinCorrect) s.stars += 1; // no star for a topic with no answers
+    // The tutor ends a topic when the child has understood it: a star, if they answered anything right.
+    if (done && t.correct > 0 && t.correct >= makePolicy().starMinCorrect) s.stars += 1;
     s.lessons.push({
       topicId: 'live:' + t.title.toLowerCase().replace(/\s+/g, '-').slice(0, 40),
       title: t.title, subject: t.subject, emoji: t.emoji,
@@ -178,7 +178,7 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
     if (check.correct) s.live.correct += 1;
     else s.live.missed.push(clean(check.question, 120) || '?');
   }
-  // Misses in a row decide whether the answer buttons help this turn.
+  // Misses in a row (told to the tutor, which decides when answer buttons help).
   const heardBadly = typeof input.confidence === 'number' && input.confidence < UNSURE_HEARING && !input.tapped;
   if (input.opening) s.stuck = 0;
   else if (check?.correct === true) s.stuck = 0;
@@ -213,7 +213,8 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   const shown = s.live;
   if (x.unsure === true) s.unsure.push({ doubt: clean(input.text, 200), at: now(), reason: 'ai-failed' });
   if (x.distress === true) s.unsure.push({ doubt: clean(input.text, 200), at: now(), reason: 'distress' }); // for the teacher's review
-  const cards: Card[] = (s.stuck || 0) >= CARDS_AFTER_MISSES && Array.isArray(x.cards)
+  // The tutor decides when buttons help (see the prompt); it is told the misses in a row.
+  const cards: Card[] = Array.isArray(x.cards)
     ? (x.cards as Record<string, unknown>[]).filter((c) => c && typeof c === 'object').slice(0, 3)
       .map((c) => ({ label: clean(c.label, 80), emoji: clean(c.emoji, 8) }))
       .filter((c) => c.label)

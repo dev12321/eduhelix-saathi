@@ -107,4 +107,29 @@ describe('simulation library API', () => {
     expect(db().prepare('SELECT COUNT(*) AS n FROM simulation_versions WHERE sim_id = ?').get(id)).toEqual({ n: 0 });
     expect((await DELETE(new Request(`http://x/api/simulations/${id}`, { method: 'DELETE', headers: { 'x-saathi-teacher-pin': '4321' } }), params(id))).status).toBe(404);
   });
+
+  test('the options follow the AI provider in use, in plain words without model names', async () => {
+    const { GET } = await import('@/app/api/simulations/options/route');
+    const claude = await (await GET(new Request('http://x/api/simulations/options', { headers: { 'x-saathi-key-anthropic': 'k' } }))).json();
+    expect(claude.provider).toBe('anthropic');
+    expect(claude.choices.models.map((m: { label: string }) => m.label)).toEqual(['Quick and cheap', 'Balanced', 'Best quality']);
+    expect(JSON.stringify(claude)).not.toMatch(/claude-|haiku|sonnet|opus/i);
+    vi.stubEnv('ANTHROPIC_API_KEY', '');
+    const other = await (await GET(new Request('http://x/api/simulations/options', { headers: { 'x-saathi-key-openai': 'k', 'x-saathi-provider-llm': 'openai' } }))).json();
+    expect(other.provider).toBe('openai');
+    expect(other.choices).toBeNull();
+  });
+
+  test('the teacher\'s choice reaches the AI; no choice means Balanced, Think it through', async () => {
+    const seen: Record<string, unknown>[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      seen.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: V2 }], stop_reason: 'end_turn' }), { status: 200 });
+    }));
+    const { POST } = await import('@/app/api/simulations/[id]/improve/route');
+    const send = (extra: object) => POST(new Request(`http://x/api/simulations/${id}/improve`, { method: 'POST', headers: { ...J, 'x-saathi-key-anthropic': 'k' }, body: JSON.stringify({ instruction: 'bigger sun', ...extra }) }), params(id));
+    await send({ model: 'best', effort: 'high' });
+    await send({});
+    expect(seen.map((b) => [b.model, (b.output_config as { effort: string }).effort])).toEqual([['claude-opus-5-5', 'high'], ['claude-sonnet-5-5', 'medium']]);
+  });
 });

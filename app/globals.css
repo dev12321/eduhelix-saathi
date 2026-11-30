@@ -437,3 +437,14 @@ body {
 .lib-toast { pointer-events: auto; margin: 0; max-width: 40rem; display: flex; gap: 1rem; align-items: center; background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: .8rem; padding: .6rem .9rem; box-shadow: 3px 3px 0 var(--ink); font-weight: 600; }
 .lib-toast.bad { border-color: var(--margin); box-shadow: 3px 3px 0 var(--margin); }
 .danger-zone .pin input { border-color: var(--margin); }
+.choice-group { border: 0; margin: .5rem 0 0; padding: 0; min-width: 0; }
+.choice-group legend { font-size: .92rem; font-weight: 600; color: var(--ink-soft); padding: 0; margin-bottom: .35rem; }
+.choice-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; }
+.choice-card { position: relative; display: grid; gap: .2rem; align-content: start; background: var(--card); border: 2px solid var(--rule); border-radius: .8rem; padding: .55rem .7rem; cursor: pointer; }
+.choice-card input { position: absolute; opacity: 0; pointer-events: none; }
+.choice-card b { font-size: .98rem; }
+.choice-card span { font-size: .85rem; color: var(--ink-soft); line-height: 1.4; }
+.choice-card[data-on="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--haldi) 22%, var(--card)); }
+.choice-card:hover { border-color: var(--ink-soft); }
+.choice-card:has(input:focus-visible) { outline: 3px solid var(--haldi-deep); outline-offset: 2px; }
+.choice-note { margin: .25rem 0 0; font-size: .9rem; }

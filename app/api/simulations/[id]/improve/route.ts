@@ -1,4 +1,4 @@
-// POST {instruction}: the AI rewrites this simulation as a draft (background job).
+// POST {instruction, model?, effort?} (choices from /api/simulations/options): the AI rewrites this simulation as a draft (background job).
 // GET ?job=: the draft when ready. Saving the draft is a PATCH of [id].
 import { resolve } from '@/lib/plugins/registry';
 import { failure, json } from '@/lib/server/run-plugin';
@@ -26,12 +26,12 @@ export async function POST(req: Request, p: P) {
   if (limited) return limited;
   const sim = getSimulation(Number((await p.params).id));
   if (!sim) return json({ error: 'not-found' }, 404);
-  let b: { instruction?: unknown };
+  let b: { instruction?: unknown; model?: unknown; effort?: unknown };
   try { b = await req.json(); } catch { return json({ error: 'invalid-json' }, 400); }
   const instruction = typeof b.instruction === 'string' ? b.instruction.trim().slice(0, 600) : '';
   if (!instruction) return json({ error: 'missing-instruction' }, 400);
   if (!resolve('llm', req.headers, process.env).plugin) return failure({ value: null, provider: null, state: null }, 'improve-failed', 'Add an AI key to improve simulations with AI.');
-  const job = startImprove(req.headers, sim, instruction);
+  const job = startImprove(req.headers, sim, instruction, { model: b.model, effort: b.effort });
   await Promise.race([job.done, new Promise((r) => setTimeout(r, waitMs()))]);
   return reply(job);
 }

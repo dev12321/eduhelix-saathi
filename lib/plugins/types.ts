@@ -1,7 +1,7 @@
 // Provider plugins. Each capability (lesson AI, speech-to-text, text-to-speech)
 // has a list of plugins; the registry picks one per request from the keys it has.
 import type { Clarify, Lang, Lesson, Mood } from '@/lib/engine/types';
-import type { Task } from './config';
+import type { Effort, Task } from './config';
 
 export type Kind = 'llm' | 'stt' | 'tts';
 export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'elevenlabs' | 'sarvam';
@@ -46,6 +46,10 @@ export interface CompleteOpts {
   task?: Task;
   maxTokens?: number;
   timeoutMs?: number;
+  /** A model for this one call (a teacher's choice); else the provider's configured model. */
+  model?: string;
+  /** Thinking effort for this call; else the task's (see TASKS). */
+  effort?: Effort;
 }
 
 /** confidence is null when the provider gives no per-word scores (only ElevenLabs Scribe does). */

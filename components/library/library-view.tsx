@@ -13,6 +13,8 @@ import { LANGUAGES, LANG_CODES, isLang } from '@/lib/lang/registry';
 interface Row { id: number; lang: string; title: string; description: string; tags: string[]; uses: number; version: number; bytes: number; score: number; updatedAt: string | null; createdAt: string }
 interface Version { version: number; title: string; note: string | null; createdAt: string; bytes: number }
 interface Detail { simulation: Row & { html: string; idea: string }; versions: Version[] }
+interface Choice { id: string; label: string; hint: string }
+interface Options { provider: string | null; providerLabel: string | null; choices: { models: Choice[]; efforts: Choice[]; defaultModel: string; defaultEffort: string } | null }
 type Preview = { kind: 'current' } | { kind: 'draft'; html: string; note: string } | { kind: 'old'; version: number; html: string };
 
 const PIN_KEY = 'saathi-teacher-pin';
@@ -32,6 +34,9 @@ export function LibraryView() {
   const [preview, setPreview] = useState<Preview>({ kind: 'current' });
   const [form, setForm] = useState({ title: '', description: '', tags: '' });
   const [instruction, setInstruction] = useState('');
+  const [options, setOptions] = useState<Options | null>(null);
+  const [modelPick, setModelPick] = useState('');
+  const [effortPick, setEffortPick] = useState('');
   const [htmlText, setHtmlText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -44,6 +49,20 @@ export function LibraryView() {
     const s = loadSettings();
     return { 'content-type': 'application/json', ...toHeaders(s), ...(pin ? { 'x-saathi-teacher-pin': pin } : {}) };
   }, [pin]);
+
+  // Which AI would redraw (server key or the teacher's own key) and what it offers.
+  useEffect(() => {
+    const load = () => fetch('/api/simulations/options', { headers: toHeaders(loadSettings()), cache: 'no-store' }).then((r) => r.json())
+      .then((o: Options) => {
+        setOptions(o);
+        setModelPick((m) => (o.choices?.models.some((x) => x.id === m) ? m : o.choices?.defaultModel ?? ''));
+        setEffortPick((e) => (o.choices?.efforts.some((x) => x.id === e) ? e : o.choices?.defaultEffort ?? ''));
+      }).catch(() => setOptions(null));
+    load();
+    window.addEventListener('focus', load);
+    window.addEventListener('storage', load);
+    return () => { window.removeEventListener('focus', load); window.removeEventListener('storage', load); };
+  }, []);
 
   // Search as the teacher types.
   useEffect(() => {
@@ -92,7 +111,7 @@ export function LibraryView() {
     setBusy('improve'); setMsg({ text: 'Saathi is redrawing it. This can take a minute or two.' });
     stopPoll.current = false;
     const id = detail.simulation.id;
-    let r = await fetch(`/api/simulations/${id}/improve`, { method: 'POST', headers: headers(), body: JSON.stringify({ instruction }) });
+    let r = await fetch(`/api/simulations/${id}/improve`, { method: 'POST', headers: headers(), body: JSON.stringify({ instruction, ...(options?.choices ? { model: modelPick, effort: effortPick } : {}) }) });
     const until = Date.now() + 420_000;
     while (r.status === 202 && Date.now() < until && !stopPoll.current) {
       const { job } = (await r.json()) as { job: string };
@@ -219,8 +238,20 @@ export function LibraryView() {
               <form className="lib-form" onSubmit={(e) => { e.preventDefault(); improve(); }}>
                 <label htmlFor="instr">What should change?</label>
                 <textarea id="instr" rows={2} placeholder="e.g. make the sun bigger and label the roots in Hindi" value={instruction} onChange={(e) => setInstruction(e.target.value)} />
+                {options?.choices ? (
+                  <>
+                    <ChoiceGroup name="model" legend="Who redraws it" items={options.choices.models} value={modelPick} onChange={setModelPick} />
+                    <ChoiceGroup name="effort" legend="How carefully" items={options.choices.efforts} value={effortPick} onChange={setEffortPick} />
+                  </>
+                ) : (
+                  <p className="status choice-note">
+                    {options?.provider
+                      ? `Redrawn by ${options.providerLabel}, with the same settings children's lessons use.`
+                      : 'Improving needs an AI key. Add one in Saathi\'s settings (the key icon on the main page).'}
+                  </p>
+                )}
                 <div className="tools left">
-                  <button type="submit" className="btn primary" disabled={busy !== null || !instruction.trim()}><Sparkles size={18} aria-hidden="true" /> {busy === 'improve' ? 'Redrawing…' : 'Make a draft'}</button>
+                  <button type="submit" className="btn primary" disabled={busy !== null || !instruction.trim() || !options?.provider}><Sparkles size={18} aria-hidden="true" /> {busy === 'improve' ? 'Redrawing…' : 'Make a draft'}</button>
                   {busy === 'improve' ? <button type="button" className="btn ghost" onClick={() => { stopPoll.current = true; setBusy(null); setMsg(null); }}>Stop</button> : null}
                 </div>
               </form>
@@ -316,4 +347,21 @@ function SimFrame({ html, lang, title }: { html: string; lang: string; title: st
   }, []);
   if (!doc) return null;
   return <iframe ref={frame} className="visual-frame lib-frame" title={`Simulation: ${title}`} sandbox="allow-scripts" srcDoc={doc} referrerPolicy="no-referrer" style={height ? { height } : undefined} />;
+}
+
+function ChoiceGroup({ name, legend, items, value, onChange }: { name: string; legend: string; items: Choice[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <fieldset className="choice-group">
+      <legend>{legend}</legend>
+      <div className="choice-row">
+        {items.map((c) => (
+          <label key={c.id} className="choice-card" data-on={c.id === value}>
+            <input type="radio" name={name} value={c.id} checked={c.id === value} onChange={() => onChange(c.id)} />
+            <b>{c.label}</b>
+            <span>{c.hint}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }

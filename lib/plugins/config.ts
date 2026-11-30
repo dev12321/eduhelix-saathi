@@ -17,7 +17,9 @@ export function envValue(env: Env, name: string | undefined): string | undefined
 
 /** Default models (each overridable by its env var). */
 export const MODELS = {
-  anthropic: { env: 'CLAUDE_MODEL', default: 'claude-sonnet-5-5' },
+  // Gameplay (conversation, lessons, first drawings) runs on Haiku: fast and cheap.
+  // Teachers pick a stronger model when they improve a simulation (llm/choices.ts).
+  anthropic: { env: 'CLAUDE_MODEL', default: 'claude-haiku-5-5' },
   openai: { env: 'OPENAI_MODEL', default: 'chat-latest' },
   gemini: { env: 'GEMINI_MODEL', default: 'gemini-3.8-flash' },
   elevenlabsStt: { env: 'ELEVENLABS_STT_MODEL', default: 'scribe_v2' },
@@ -38,14 +40,16 @@ export const KEY_ENV: Record<ProviderId, string> = {
 
 /** Per-task limits for one LLM call, mapped by each plugin to its provider's own parameter. */
 export type Task = 'lesson' | 'clarify' | 'visual' | 'live';
-export const TASKS: Record<Task, { timeoutMs: number; maxTokens: number }> = {
+/** How hard the model thinks (Claude's effort setting; other providers ignore it). */
+export type Effort = 'low' | 'medium' | 'high';
+export const TASKS: Record<Task, { timeoutMs: number; maxTokens: number; effort: Effort }> = {
   // Indian scripts cost several times the tokens of Roman text for the same lesson.
-  lesson: { timeoutMs: 75_000, maxTokens: 6000 },
-  clarify: { timeoutMs: 25_000, maxTokens: 1200 },
+  lesson: { timeoutMs: 75_000, maxTokens: 6000, effort: 'low' },
+  clarify: { timeoutMs: 25_000, maxTokens: 1200, effort: 'low' },
   // One live conversation turn: a few spoken sentences plus a little JSON.
-  live: { timeoutMs: 30_000, maxTokens: 1500 },
+  live: { timeoutMs: 30_000, maxTokens: 1500, effort: 'low' },
   // A rich animated simulation is a lot of SVG and script.
-  visual: { timeoutMs: 240_000, maxTokens: 24000 },
+  visual: { timeoutMs: 240_000, maxTokens: 24000, effort: 'medium' },
 };
 
 /** Speech calls: one short clip or one line of speech. */

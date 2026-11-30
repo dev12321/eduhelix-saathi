@@ -4,6 +4,7 @@ import { TOPICS } from '@/lib/engine/knowledge';
 import { isLang, LANG_CODES } from '@/lib/lang/registry';
 import { json } from '@/lib/server/run-plugin';
 import { countSimulations } from '@/lib/server/simulations';
+import { versionInfo } from '@/lib/version';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
     topics: TOPICS.map((t) => ({ id: t.id, title: t.title, titleHi: t.titleHi, emoji: t.emoji, subject: t.subject })),
     languages: LANG_CODES,
     library: { simulations: safeCount() },
+    build: versionInfo(),
   });
 }
 

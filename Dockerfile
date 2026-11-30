@@ -24,6 +24,9 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# The commit shown in the page corner (optional): --build-arg SAATHI_COMMIT=$(git rev-parse --short HEAD)
+ARG SAATHI_COMMIT=""
+ENV SAATHI_COMMIT=$SAATHI_COMMIT
 RUN npm run build
 # The library's search model (all-MiniLM-L6-v2, 8-bit, ~23 MB) is built into the image,
 # so nothing is downloaded at run time. If the download fails the build still succeeds

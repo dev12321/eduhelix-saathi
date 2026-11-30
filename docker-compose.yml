@@ -6,7 +6,11 @@
 # live in lib/plugins/config.ts and lib/server/rate-limit.ts.
 services:
   saathi:
-    build: .
+    build:
+      context: .
+      # Optional: the commit shown in the page corner, e.g. SAATHI_COMMIT=$(git rev-parse --short HEAD) docker compose up --build
+      args:
+        SAATHI_COMMIT: ${SAATHI_COMMIT:-}
     ports:
       - "3000:3000"
     environment:

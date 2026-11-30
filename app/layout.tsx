@@ -4,6 +4,7 @@ import './globals.css';
 import { BASE_FONT_HREF, earlyLangScript } from '@/lib/client/i18n';
 import { DEFAULT_LANG, LANGUAGES } from '@/lib/lang/registry';
 import { earlyThemeScript } from '@/lib/client/theme';
+import { versionInfo } from '@/lib/version';
 
 export const metadata: Metadata = {
   title: 'Saathi',
@@ -34,7 +35,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: earlyLangScript() }} />
         <script dangerouslySetInnerHTML={{ __html: earlyThemeScript() }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* The build, so a new deploy is easy to confirm. */}
+        <div className="build-version" lang="en" aria-hidden="true">{versionInfo().label}</div>
+      </body>
     </html>
   );
 }

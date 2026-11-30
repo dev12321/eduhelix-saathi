@@ -469,3 +469,6 @@ body {
 .dev-toggle[aria-checked="true"] .dev-switch { background: var(--haldi-deep); }
 .dev-toggle[aria-checked="true"] .dev-switch::after { transform: translateX(.85rem); }
 @media (prefers-reduced-motion: reduce) { .dev-switch, .dev-switch::after { transition: none; } }
+
+/* ---------- build version (corner) ---------- */
+.build-version { position: fixed; right: max(.4rem, env(safe-area-inset-right)); bottom: max(.25rem, env(safe-area-inset-bottom)); z-index: 5; font: 500 10px/1.2 ui-monospace, Menlo, Consolas, monospace; color: var(--ink-soft); opacity: .6; pointer-events: none; user-select: none; }

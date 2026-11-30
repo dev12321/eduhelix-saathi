@@ -10,13 +10,13 @@
       "class_name": "SaathiContainer",
       "scheduling_policy": "durable_object",
       // Built from ./Dockerfile for linux/amd64 and pushed with: podman push --format v2s2 (see README).
-      "images": { "base": { "image": "registry.cloudflare.com/00919734031cf1ac50bb563e13ce427d/saathi-app@sha256:10b101d300e5adb7e5f3662c2d87120c4e635eb1defa27ec34a8f7b2ac2eafed" } }
+      "images": { "base": { "image": "registry.cloudflare.com/00919734031cf1ac50bb563e13ce427d/saathi-app@sha256:60d9d732e82becdbe89ee039624f11e8586d9561d79fec9f19d4eb43079d78d3" } }
     }
   ],
   "durable_objects": { "bindings": [{ "name": "SAATHI", "class_name": "SaathiContainer" }] },
   "exports": { "SaathiContainer": { "type": "durable-object", "storage": "sqlite" } },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "saathi-data" }],
   // The image digest again: a new value restarts the container on the new image.
-  "vars": { "SAATHI_IMAGE": "sha256:10b101d300e5adb7e5f3662c2d87120c4e635eb1defa27ec34a8f7b2ac2eafed" },
+  "vars": { "SAATHI_IMAGE": "sha256:60d9d732e82becdbe89ee039624f11e8586d9561d79fec9f19d4eb43079d78d3" },
   "observability": { "enabled": true }
 }

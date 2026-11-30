@@ -13,7 +13,7 @@ export type Visual =
   | { kind: 'slide'; surfaces: { label: string; emoji: string; friction: number }[] }
   /** Anything else: Claude draws an interactive diagram on the fly from this idea. */
   /** fallback: a built-in picture shown when the diagram can't be drawn (no AI key, failure). */
-  | { kind: 'custom'; idea: string; caption?: string; fallback?: Exclude<Visual, { kind: 'custom' }> };
+  | { kind: 'custom'; idea: string; caption?: string; fallback?: Exclude<Visual, { kind: 'custom' }>; /** Set by the server: this simulation's id in the library. */ simId?: number };
 
 export const VISUAL_KINDS = ['fraction', 'percent', 'area', 'share', 'number-line', 'flow', 'slide', 'custom'] as const;
 

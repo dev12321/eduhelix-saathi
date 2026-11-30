@@ -121,7 +121,16 @@ export interface Session {
   startedAt: string;
   updatedAt: string;
   last: TurnOutput | null;
+  /** Live AI mode: the recent conversation (oldest first). */
+  chat?: ChatMessage[];
+  /** Live AI mode: the topic being talked about and how the child is doing on it. */
+  live?: LiveTopic | null;
+  /** Live AI mode: the picture or simulation on screen (stays until replaced or hidden). */
+  visualNow?: Visual | null;
 }
+
+export interface ChatMessage { who: 'child' | 'saathi'; text: string }
+export interface LiveTopic { title: string; titleEn?: string; emoji?: string; subject?: string; correct: number; total: number; missed: string[] }
 
 export type TurnAction = 'start' | 'repeat' | 'slower' | 'silence' | 'new-doubt';
 

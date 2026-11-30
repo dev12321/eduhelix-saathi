@@ -8,11 +8,44 @@ import { json, runPlugin } from '@/lib/server/run-plugin';
 import { rateLimited } from '@/lib/server/rate-limit';
 import { has, prefetchKey, remember, take } from '@/lib/server/prefetch';
 import { visualJob } from '@/lib/server/visual-jobs';
+import { applyLiveReply, livePrompt, type LiveInput } from '@/lib/engine/live';
+import type { Session, TurnOutput } from '@/lib/engine/types';
+import { nearDuplicate, searchSimulations } from '@/lib/server/simulations';
+import { warmEmbedder } from '@/lib/server/embed';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const ACTIONS: TurnAction[] = ['start', 'repeat', 'slower', 'silence', 'new-doubt'];
+
+warmEmbedder(); // load the library's search model before the first child asks
+
+/** Library matches below this are not offered to the AI (they only tempt a wrong reuse). */
+const OFFER_SCORE = 0.3;
+
+/** One live AI turn. Null when the AI gave no reply (the caller falls back to the offline tutor). */
+async function liveTurn(headers: Headers, s: Session, input: LiveInput): Promise<{ out: TurnOutput; llm: { id: string | null; state: string | null } } | null> {
+  const topic = s.live ? ` ${s.live.titleEn || s.live.title}` : '';
+  const hits = await searchSimulations({ query: input.text + topic, lang: s.lang, limit: 5 })
+    .then((h) => h.filter((x) => x.score >= OFFER_SCORE))
+    .catch((err) => { console.warn('[library] search failed:', (err as Error).message); return []; });
+  const p = livePrompt(s, input, hits);
+  const run = await runPlugin('llm', headers, (pl, ctx) => pl.complete(p.system, p.user, ctx, { json: true, task: 'live' }), { lang: s.lang });
+  if (!run.value) return null;
+  const { out, sim } = applyLiveReply(s, run.value, input, hits);
+  if (sim) {
+    // Already in the library under other words: show that one, nothing to draw.
+    const dup = await nearDuplicate({ lang: s.lang, ...sim }).catch(() => null);
+    const caption = s.visualNow?.kind === 'custom' ? s.visualNow.caption : undefined;
+    if (dup) {
+      s.visualNow = { kind: 'custom', idea: dup.description || dup.title, simId: dup.id, ...(caption ? { caption } : {}) };
+      out.show.visual = s.visualNow;
+    } else {
+      visualJob(headers, sim.idea, { title: sim.title, explain: out.say.slice(0, 600), description: sim.description, tags: sim.tags }, s.lang);
+    }
+  }
+  return { out, llm: { id: run.provider, state: run.state } };
+}
 
 export async function POST(req: Request) {
   const limited = rateLimited('turn', req);
@@ -34,6 +67,23 @@ export async function POST(req: Request) {
 
   let llm: { id: string | null; state: string | null; reason?: string } | null = null;
   const r = resolve('llm', req.headers, process.env, s.lang);
+
+  // Live AI mode: with an AI tutor, every spoken, typed or tapped reply is a live
+  // conversation turn. Commands (start, repeat, slower, silence) stay instant.
+  const action = ACTIONS.includes(body.action as TurnAction) ? (body.action as TurnAction) : null;
+  const rawCard = typeof body.card === 'string' ? body.card.slice(0, 64) : null;
+  const said = typeof body.text === 'string' ? body.text.slice(0, 500).trim() : '';
+  const liveText = rawCard?.startsWith('say:') ? rawCard.slice(4) : rawCard ? '' : said;
+  if (r.plugin && !action && liveText && process.env.SAATHI_LIVE !== 'off') {
+    const confidence = rawCard ? 1 : typeof body.confidence === 'number' ? body.confidence : undefined;
+    const live = await liveTurn(req.headers, s, { text: liveText, confidence, tapped: Boolean(rawCard) });
+    if (live) {
+      putSession(s);
+      return json({ sessionId: s.id, ...live.out, providers: { llm: live.llm } });
+    }
+    // The AI did not answer (outage, timeout): this turn falls back to the offline tutor.
+  }
+
   // Only a known-rejected key: no AI this turn, but tell the UI.
   if (!r.plugin && r.rejected.length) llm = { id: r.rejected[0], state: 'rejected' };
   const deps: TurnDeps = r.plugin

@@ -38,7 +38,7 @@ function prune(now: number) {
  * Identified by provider + language + idea, so the server's early start and the
  * browser's request share one drawing.
  */
-export function visualJob(headers: Headers, idea: string, ctx: { title?: string; explain?: string }, lang: Lang, now = Date.now()): VisualJob | null {
+export function visualJob(headers: Headers, idea: string, ctx: { title?: string; explain?: string; description?: string; tags?: string[] }, lang: Lang, now = Date.now()): VisualJob | null {
   idea = normalizeIdea(idea); // one form for every caller, so they share the job and the library row
   const r = resolve('llm', headers, process.env, lang);
   if (!r.plugin) return null;
@@ -53,10 +53,10 @@ export function visualJob(headers: Headers, idea: string, ctx: { title?: string;
     job.html = saved.html;
     job.run = { value: saved.html, provider: (saved.provider as PluginRun<string>['provider']) ?? null, state: null };
   } else {
-    job.done = runPlugin('llm', headers, (p, c) => p.makeVisual(idea, ctx, lang, c), { lang })
+    job.done = runPlugin('llm', headers, (p, c) => p.makeVisual(idea, { title: ctx.title, explain: ctx.explain }, lang, c), { lang })
       .then((run) => {
         job.run = run; job.html = run.value; job.status = run.value ? 'done' : 'failed';
-        if (run.value) safeSave({ lang, title: ctx.title || '', idea, html: run.value, provider: run.provider });
+        if (run.value) safeSave({ lang, title: ctx.title || '', idea, html: run.value, provider: run.provider, description: ctx.description, tags: ctx.tags });
       })
       .catch(() => { job.status = 'failed'; });
   }

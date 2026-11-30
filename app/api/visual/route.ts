@@ -8,7 +8,7 @@ import { resolve } from '@/lib/plugins/registry';
 import { failure, json } from '@/lib/server/run-plugin';
 import { rateLimited } from '@/lib/server/rate-limit';
 import { normalizeIdea, visualJob, visualJobById, type VisualJob } from '@/lib/server/visual-jobs';
-import { findSimulation } from '@/lib/server/simulations';
+import { countUse, findSimulation, getSimulation } from '@/lib/server/simulations';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,8 +24,18 @@ function reply(job: VisualJob): Response {
 export async function POST(req: Request) {
   const limited = rateLimited('visual', req);
   if (limited) return limited;
-  let body: { idea?: unknown; title?: unknown; explain?: unknown; lang?: unknown };
+  let body: { idea?: unknown; title?: unknown; explain?: unknown; lang?: unknown; simId?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'invalid-json' }, 400); }
+  // A library simulation by id (the newest version, which a teacher may have improved).
+  if (typeof body.simId === 'number' && Number.isInteger(body.simId)) {
+    try {
+      const sim = getSimulation(body.simId);
+      if (sim && (!isLang(body.lang) || sim.lang === body.lang)) {
+        countUse(sim.id);
+        return json({ html: sim.html, provider: sim.provider, library: true, id: sim.id, version: sim.version });
+      }
+    } catch (err) { console.warn('[library] lookup failed:', (err as Error).message); }
+  }
   const idea = typeof body.idea === 'string' ? normalizeIdea(body.idea) : '';
   if (!idea) return json({ error: 'missing-idea' }, 400);
   const title = typeof body.title === 'string' ? body.title.slice(0, 80) : '';

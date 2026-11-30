@@ -292,12 +292,12 @@ function Custom({ v, context }: { v: Extract<Visual, { kind: 'custom' }>; contex
     const ctrl = new AbortController();
     // A rich simulation can take a minute or two: the server draws it in the background
     // (often started when the lesson began) and this waits for it, showing the pencil meanwhile.
-    visualApi({ idea: v.idea, title, explain, lang }, settings, { signal: ctrl.signal })
+    visualApi({ idea: v.idea, title, explain, lang, simId: v.simId }, settings, { signal: ctrl.signal })
       .then((html) => { if (!ctrl.signal.aborted) setState(html ? { html } : { failed: true }); });
     return () => ctrl.abort();
     // Settings and text are read once per idea; a new idea remounts this component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v.idea]);
+  }, [v.idea, v.simId]);
 
   const doc = useMemo(() => {
     if (!state.html || typeof window === 'undefined') return '';

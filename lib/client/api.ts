@@ -91,7 +91,7 @@ export async function stt(audio: Blob, lang: Lang, s: ByokSettings, onRejected?:
  * Null when there is no AI key, it failed, or it took too long.
  */
 export async function visual(
-  req: { idea: string; title?: string | null; explain?: string; lang: Lang },
+  req: { idea: string; title?: string | null; explain?: string; lang: Lang; simId?: number },
   s: ByokSettings,
   o: { pollMs?: number; maxMs?: number; signal?: AbortSignal } = {},
 ): Promise<string | null> {
@@ -106,7 +106,7 @@ export async function visual(
     let r = await read(await fetch('/api/visual', {
       method: 'POST', signal: o.signal,
       headers: { 'content-type': 'application/json', ...toHeaders(s) },
-      body: JSON.stringify({ idea: req.idea, title: req.title ?? '', explain: req.explain ?? '', lang: req.lang }),
+      body: JSON.stringify({ idea: req.idea, title: req.title ?? '', explain: req.explain ?? '', lang: req.lang, ...(req.simId ? { simId: req.simId } : {}) }),
     }));
     while (r && !r.html && r.id && Date.now() < until) {
       await new Promise((ok) => setTimeout(ok, pollMs));

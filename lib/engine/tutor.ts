@@ -488,7 +488,7 @@ async function handleDoubt(c: Ctx, text: string, confidence: number): Promise<Tu
 }
 
 /** A child's first name, written in the script Saathi speaks (Hinglish is Roman: रिया -> Riya). */
-function nameInSpokenScript(name: string, lang: Lang): string {
+export function nameInSpokenScript(name: string, lang: Lang): string {
   const target = langSpec(lang).script;
   const from = scriptOf(name);
   if (target === 'Latn' && from !== 'Latn' && from !== 'other') {

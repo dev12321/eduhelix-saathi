@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { newSession } from '@/lib/engine/tutor';
+import { applyLiveReply, livePrompt, LIVE_HISTORY } from '@/lib/engine/live';
+import type { Hit } from '@/lib/server/simulations';
+
+const hit = (id: number, lang = 'hi'): Hit => ({
+  id, lang, title: 'Photosynthesis', description: 'A plant makes food in sunlight', tags: ['plant'], idea: 'plant sun', provider: null,
+  bytes: 10, uses: 3, version: 2, createdAt: '', updatedAt: null, lastUsedAt: null, score: 0.7,
+});
+const reply = (x: object) => JSON.stringify(x);
+const session = () => { const s = newSession({ id: 't', lang: 'hi' }); s.state = 'ask'; return s; };
+
+describe('live prompt', () => {
+  it('carries the conversation, the child and the library matches', () => {
+    const s = session();
+    s.name = 'Riya';
+    s.chat = [{ who: 'saathi', text: 'Photosynthesis mein paudhe khana banate hain. Kis cheez ki roshni chahiye?' }];
+    const p = livePrompt(s, { text: 'sunlight hi kyun chahiye?', confidence: 0.8 }, [hit(12)]);
+    expect(p.system).toMatch(/Hinglish/);
+    expect(p.user).toContain('Riya');
+    expect(p.user).toContain('Kis cheez ki roshni chahiye?');
+    expect(p.user).toContain('sunlight hi kyun chahiye?');
+    expect(p.user).toContain('#12');
+    expect(p.user).toMatch(/80%/);
+  });
+});
+
+describe('applying a live reply', () => {
+  it('answers in the reply shape the screen already uses', () => {
+    const s = session();
+    const { out } = applyLiveReply(s, reply({ say: 'Achha sawaal! Sunlight se energy milti hai.', mood: 'warm', topic: { title: 'Photosynthesis', emoji: '🌱', subject: 'Science' }, cards: [{ label: 'Haan, samjha', emoji: '👍' }] }), { text: 'sunlight hi kyun chahiye?' }, []);
+    expect(out.say).toBe('Achha sawaal! Sunlight se energy milti hai.');
+    expect(out.listen).toBe(true);
+    expect(out.show.title).toBe('Photosynthesis');
+    expect(out.show.cards[0]).toEqual({ label: 'Haan, samjha', emoji: '👍', value: 'say:Haan, samjha' });
+    expect(s.chat?.map((m) => m.who)).toEqual(['child', 'saathi']);
+  });
+
+  it('learns the name', () => {
+    const s = session();
+    applyLiveReply(s, reply({ say: 'Hi Riya!', name: 'Riya' }), { text: 'mera naam Riya hai' }, []);
+    expect(s.name).toBe('Riya');
+  });
+
+  it('counts checks and gives a star when the topic is done', () => {
+    const s = session();
+    applyLiveReply(s, reply({ say: 'Sahi!', topic: { title: 'Photosynthesis' }, check: { question: 'Roshni?', correct: true } }), { text: 'sunlight' }, []);
+    applyLiveReply(s, reply({ say: 'Koi baat nahi.', check: { question: 'Raat?', correct: false } }), { text: 'haan' }, []);
+    const { out } = applyLiveReply(s, reply({ say: 'Shabaash!', check: { question: 'Rang?', correct: true }, topicDone: true }), { text: 'chlorophyll' }, []);
+    expect(out.event).toBe('recap');
+    expect(s.stars).toBe(1);
+    expect(s.lessons[0]).toMatchObject({ title: 'Photosynthesis', correct: 2, total: 3, missed: ['Raat?'], source: 'ai' });
+    expect(s.live).toBeNull();
+  });
+
+  it('keeps progress when the child moves to another topic midway', () => {
+    const s = session();
+    applyLiveReply(s, reply({ say: 'Sahi!', topic: { title: 'Photosynthesis' }, check: { question: 'Roshni?', correct: true } }), { text: 'sunlight' }, []);
+    applyLiveReply(s, reply({ say: 'Chalo digestion!', topic: { title: 'Digestion' } }), { text: 'khana kaise pachta hai' }, []);
+    expect(s.lessons[0]).toMatchObject({ title: 'Photosynthesis', correct: 1, total: 1 });
+    expect(s.live?.title).toBe('Digestion');
+  });
+
+  it('shows a library simulation it was offered, and keeps it on screen', () => {
+    const s = session();
+    const a = applyLiveReply(s, reply({ say: 'Dekho!', sim: { use: 12, caption: 'Slider hilao' } }), { text: 'photosynthesis' }, [hit(12)]);
+    expect(a.out.show.visual).toMatchObject({ kind: 'custom', simId: 12, caption: 'Slider hilao' });
+    expect(a.sim).toBeNull();
+    const b = applyLiveReply(s, reply({ say: 'Aur kuch?' }), { text: 'achha' }, []);
+    expect(b.out.show.visual).toMatchObject({ simId: 12 });
+    const c = applyLiveReply(s, reply({ say: 'Theek hai', sim: { hide: true } }), { text: 'band karo' }, []);
+    expect(c.out.show.visual).toBeNull();
+  });
+
+  it('ignores a library id it was not offered', () => {
+    const s = session();
+    const { out } = applyLiveReply(s, reply({ say: 'Dekho!', sim: { use: 99 } }), { text: 'x' }, [hit(12)]);
+    expect(out.show.visual).toBeNull();
+  });
+
+  it('asks for a new simulation with its title, description and tags', () => {
+    const s = session();
+    const { out, sim } = applyLiveReply(s, reply({ say: 'Ek simulation banata hoon.', sim: { new: { title: 'Digestion', description: 'Food moves from mouth to stomach', tags: ['body', 'Food'], idea: 'A child body outline...', caption: 'Khana chalao' } } }), { text: 'digestion' }, []);
+    expect(sim).toEqual({ title: 'Digestion', description: 'Food moves from mouth to stomach', tags: ['body', 'food'], idea: 'A child body outline...' });
+    expect(out.show.visual).toMatchObject({ kind: 'custom', idea: 'A child body outline...', caption: 'Khana chalao' });
+  });
+
+  it('shows a built-in maths picture', () => {
+    const s = session();
+    const { out } = applyLiveReply(s, reply({ say: 'Roti ke 4 tukde', visual: { kind: 'fraction', parts: 4, shaded: 1, shape: 'roti' } }), { text: 'fraction' }, []);
+    expect(out.show.visual).toMatchObject({ kind: 'fraction', parts: 4 });
+  });
+
+  it('a broken reply still answers and does not lose the conversation', () => {
+    const s = session();
+    s.chat = [{ who: 'saathi', text: 'Pehle wali baat' }];
+    const { out } = applyLiveReply(s, 'not json at all', { text: 'kya?' }, []);
+    expect(out.say.length).toBeGreaterThan(0);
+    expect(out.listen).toBe(true);
+    expect(s.chat?.[0].text).toBe('Pehle wali baat');
+  });
+
+  it('keeps only the recent conversation', () => {
+    const s = session();
+    for (let i = 0; i < LIVE_HISTORY + 10; i++) applyLiveReply(s, reply({ say: 'ok ' + i }), { text: 'q ' + i }, []);
+    expect(s.chat?.length).toBe(LIVE_HISTORY);
+    expect(s.chat?.at(-1)?.text).toBe('ok ' + (LIVE_HISTORY + 9));
+  });
+});

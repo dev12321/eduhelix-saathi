@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 240" width="760" height="240" role="img" aria-label="Saathi · साथी">
+  <!-- Lockup: mark + wordmark. Type: Baloo 2 (OFL), Saathi in ink blue, साथी in deep haldi. -->
+  <g>
+    <path d="M76 28 H164 A56 56 0 0 1 220 84 V132 A56 56 0 0 1 164 188 H104 L50 224 L62 188 H76 A56 56 0 0 1 20 132 V84 A56 56 0 0 1 76 28 Z" fill="#1F3C88"/>
+    <rect x="98" y="56" width="44" height="76" rx="22" fill="#F2A516"/>
+    <path d="M82 110 A38 38 0 0 0 158 110" fill="none" stroke="#F2A516" stroke-width="9" stroke-linecap="round"/>
+    <path d="M120 148 V164 M104 164 H136" fill="none" stroke="#F2A516" stroke-width="9" stroke-linecap="round"/>
+    <path d="M172 86 A30 30 0 0 1 172 130" fill="none" stroke="#FAFCF8" stroke-width="8" stroke-linecap="round"/>
+    <path d="M190 72 A50 50 0 0 1 190 144" fill="none" stroke="#FAFCF8" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+  </g>
+  <text x="252" y="148" font-family="'Baloo 2', 'Nunito', sans-serif" font-weight="800" font-size="112" fill="#1F3C88">Saathi</text>
+  <text x="602" y="146" font-family="'Baloo 2', sans-serif" font-weight="700" font-size="64" fill="#B96F00">साथी</text>
+</svg>

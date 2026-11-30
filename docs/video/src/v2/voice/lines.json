@@ -1,0 +1,7 @@
+{
+ "m09": "[thoughtful] Drawing is the slow part. So every simulation is saved, and the next child who asks, in any words, gets it instantly.",
+ "m15": "[clear] Here's how it works. Her voice becomes a live AI turn that remembers the whole conversation. Saathi searches its simulation library by meaning. If a match is there, it shows instantly. If not, it's drawn once, and saved for everyone.",
+ "m16": "It's hosted on Cloudflare: a Worker in front, the app running in a container, and its data in R2 storage.",
+ "m17": "[proud] Nine Indian languages. About five paise of AI per turn. Five hundred and forty-eight automated tests. And with no keys at all, it still works.",
+ "m13": "Run it yourself with one command, docker compose up, and bring your own key for Claude, OpenAI or Gemini."
+}

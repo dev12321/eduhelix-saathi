@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Baloo 2"; src: url("assets/fonts/Baloo2.ttf") format("truetype"); font-weight: 400 800; }
+      :root { --paper: #FAFCF8; --ink: #1F3C88; --ink-deep: #172E6B; --haldi: #F2A516; --haldi-deep: #B96F00; --margin: #E2574C; --rule: #CFE0F1; --brand: "Baloo 2"; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+      #root { position: relative; width: 1920px; height: 1080px; font-family: var(--brand), "Nunito", sans-serif; color: var(--ink); background: var(--paper); }
+      .shot { position: absolute; inset: 0; overflow: hidden; background: var(--paper); z-index: 1; }
+      .intro, .kinetic, .section, .diagram, .stats, .endcard { z-index: 5; }
+      .callout, .starburst { z-index: 8; }
+      .cap-host { z-index: 9; }
+      video.shot { width: 1920px; height: 1080px; object-fit: cover; }
+      .shot img { width: 1920px; height: 1080px; object-fit: cover; display: block; }
+      /* notebook paper (the app's own look) */
+      .rules { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, transparent 0, transparent 59px, var(--rule) 59px, var(--rule) 61px); }
+      .margin { position: absolute; left: 180px; top: 0; bottom: 0; width: 4px; background: var(--margin); transform-origin: 50% 0; }
+      .intro, .endcard { position: absolute; inset: 0; background: var(--paper); display: flex; align-items: center; justify-content: center; }
+      .lockup { position: relative; display: flex; align-items: center; gap: 48px; }
+      .word { font-size: 190px; font-weight: 800; line-height: 1; letter-spacing: -0.01em; color: var(--ink); display: flex; align-items: baseline; }
+      .ch { display: inline-block; }
+      .dev { font-size: 110px; font-weight: 700; color: var(--haldi-deep); margin-left: 34px; display: inline-block; }
+      .tagline { font-size: 52px; font-weight: 600; color: var(--ink); opacity: .85; margin-top: 14px; }
+      .endcard .word { font-size: 140px; } .endcard .dev { font-size: 84px; }
+      .endcard .tagline { font-size: 46px; max-width: 1150px; }
+      .links { margin-top: 26px; font-size: 34px; font-weight: 700; color: var(--haldi-deep); line-height: 1.5; }
+      .links span { color: var(--ink); opacity: .75; font-weight: 600; font-size: 31px; }
+      .kinetic { position: absolute; inset: 0; background: var(--ink); color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0 220px; gap: 10px; }
+      .kinetic p { font-weight: 800; line-height: 1.05; }
+      .kinetic .k1 { font-size: 190px; color: var(--haldi); } .kinetic .k2 { font-size: 64px; opacity: .9; font-weight: 600; }
+      .kinetic .k3 { font-size: 96px; margin-top: 30px; } .kinetic .k4 { font-size: 96px; color: var(--haldi); }
+      .section { position: absolute; inset: 0; }
+      .section .wipe { position: absolute; inset: 0; background: var(--ink); }
+      .section .stxt { position: absolute; left: 220px; top: 0; bottom: 0; display: flex; align-items: center; gap: 44px; color: #fff; }
+      .section .num { font-size: 200px; font-weight: 800; color: var(--haldi); line-height: 1; }
+      .section .title { font-size: 104px; font-weight: 800; line-height: 1; }
+      .callout { position: absolute; inset: 0; pointer-events: none; }
+      .callout .ring { position: absolute; inset: 0; }
+      .callout rect { fill: none; stroke: var(--haldi); stroke-width: 7; stroke-dasharray: 100; filter: drop-shadow(0 0 10px rgba(242,165,22,.45)); }
+      .callout .label { position: absolute; font-size: 36px; font-weight: 800; color: #fff; background: var(--ink); border-radius: 16px; padding: 10px 24px 8px; box-shadow: 5px 5px 0 var(--haldi); white-space: nowrap; }
+      .cap-host { position: absolute; left: 0; right: 0; bottom: 70px; display: flex; justify-content: center; }
+      .cap { max-width: 1500px; font-family: "Nunito", sans-serif; font-size: 38px; font-weight: 700; line-height: 1.3; color: #fff; background: rgba(23, 46, 107, .93); border-radius: 18px; padding: 16px 32px; text-align: center; }
+      .cap b { color: var(--haldi); margin-right: 10px; font-weight: 900; }
+      .starburst { position: absolute; right: 150px; top: 200px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .starburst .star { font-size: 230px; color: var(--haldi); line-height: 1; text-shadow: 0 8px 0 var(--haldi-deep); }
+      .starburst .stxt2 { font-size: 40px; font-weight: 800; color: #fff; background: var(--ink); padding: 8px 24px; border-radius: 14px; }
+      .diagram { position: absolute; inset: 0; background: var(--paper); }
+      .diagram .wires { position: absolute; inset: 0; }
+      .diagram .wires path { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; }
+      .node { position: absolute; width: 320px; min-height: 160px; background: #fff; border: 4px solid var(--ink); border-radius: 26px; box-shadow: 7px 7px 0 var(--ink); padding: 18px 22px; display: flex; flex-direction: column; gap: 4px; font-size: 44px; line-height: 1.1; }
+      .node b { font-size: 40px; font-weight: 800; color: var(--ink); }
+      .node span { font-family: "Nunito", sans-serif; font-size: 29px; font-weight: 600; color: #4F63A0; }
+      .node.n2, .node.n3 { width: 380px; }
+      .node.small { width: 300px; min-height: 130px; }
+      .node.good { border-color: var(--haldi-deep); box-shadow: 7px 7px 0 var(--haldi); }
+      .node.cf { border-color: #F38020; box-shadow: 7px 7px 0 #F38020; width: 380px; }
+      .diagram .row2 { position: absolute; left: 100px; top: 620px; font-size: 44px; font-weight: 800; color: #C55F12; }
+      .stats { position: absolute; inset: 0; background: var(--ink); display: grid; grid-template-columns: repeat(4, 360px); gap: 40px; justify-content: center; align-content: center; }
+      .stats .card { background: var(--paper); border-radius: 30px; padding: 40px 30px; min-height: 330px; display: flex; flex-direction: column; justify-content: center; gap: 12px; box-shadow: 9px 9px 0 var(--haldi); }
+      .stats b { font-size: 108px; font-weight: 800; line-height: 1; color: var(--ink); white-space: nowrap; }
+      .stats .s2 b { font-size: 84px; }
+      .stats span:not(.num) { font-family: "Nunito", sans-serif; font-size: 34px; font-weight: 700; color: #4F63A0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="171.35" data-width="1920" data-height="1080">
+      <div id="intro" class="clip intro" data-start="0" data-duration="6.6" data-track-index="2">
+  <div class="rules"></div><div class="margin"></div>
+  <div class="lockup"><svg id="mark" viewBox="0 0 240 240" width="300" height="300">  <!-- Saathi mark: a speech bubble (a child's voice) holding a microphone, with sound waves: a tutor that listens. -->
+  <path d="M76 28 H164 A56 56 0 0 1 220 84 V132 A56 56 0 0 1 164 188 H104 L50 224 L62 188 H76 A56 56 0 0 1 20 132 V84 A56 56 0 0 1 76 28 Z" fill="#1F3C88"/>
+  <rect x="98" y="56" width="44" height="76" rx="22" fill="#F2A516"/>
+  <path d="M82 110 A38 38 0 0 0 158 110" fill="none" stroke="#F2A516" stroke-width="9" stroke-linecap="round"/>
+  <path d="M120 148 V164 M104 164 H136" fill="none" stroke="#F2A516" stroke-width="9" stroke-linecap="round"/>
+  <path d="M172 86 A30 30 0 0 1 172 130" fill="none" stroke="#FAFCF8" stroke-width="8" stroke-linecap="round"/>
+  <path d="M190 72 A50 50 0 0 1 190 144" fill="none" stroke="#FAFCF8" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+</svg>
+    <div class="words"><div class="word"><span class="ch">S</span><span class="ch">a</span><span class="ch">a</span><span class="ch">t</span><span class="ch">h</span><span class="ch">i</span><span class="dev">साथी</span></div>
+    <div class="tagline">A patient older brother who listens.</div></div></div></div>
+      <audio id="a01" class="clip" src="assets/sfx/whoosh-logo.mp3" data-start="0.25" data-duration="1.20" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="a02" class="clip" src="assets/sfx/hit-logo.mp3" data-start="0.75" data-duration="1.48" data-volume="0.6" data-track-index="7"></audio>
+      <audio id="a03" class="clip" src="assets/sfx/ticks-waves.mp3" data-start="1.55" data-duration="1.00" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="a04" class="clip" src="assets/sfx/swipe.mp3" data-start="6.20" data-duration="0.80" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="a05" class="clip" src="assets/audio/n01.m4a" data-start="6.80" data-duration="8.50" data-volume="1.0" data-track-index="5"></audio>
+      <div id="hook" class="clip kinetic" data-start="6.60" data-duration="9.00" data-track-index="2"><p class="k1">Riya.</p><p class="k2">Class 7, a small town in India.</p><p class="k3">Stuck on photosynthesis.</p><p class="k4">No one at home to ask.</p></div>
+      <audio id="a06" class="clip" src="assets/audio/n02.m4a" data-start="15.60" data-duration="5.90" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v07" class="clip shot" data-start="15.50" data-duration="6.30" data-track-index="1"><img src="assets/shots/wide-00-home.png" alt=""></div>
+      <div id="k08" class="clip callout" data-start="16.80" data-duration="5.00" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="660" y="700" width="600" height="260" rx="22" pathLength="100"/></svg><span class="label" style="left:1288px; top:710px">Voice first · 9 Indian languages</span></div>
+      <audio id="a09" class="clip" src="assets/sfx/pop.mp3" data-start="17.15" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <div id="s10" class="clip section" data-start="21.80" data-duration="2.00" data-track-index="2"><div class="wipe"></div><div class="stxt"><span class="num">01</span><span class="title">Ask out loud</span></div></div>
+      <audio id="a11" class="clip" src="assets/sfx/swipe.mp3" data-start="21.80" data-duration="0.80" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="a12" class="clip" src="assets/audio/n03.m4a" data-start="23.90" data-duration="3.10" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v13" class="clip shot" data-start="23.80" data-duration="3.50" data-track-index="1"><img src="assets/shots/wide-02a-typing.png" alt=""></div>
+      <div id="v14" class="clip shot" data-start="27.30" data-duration="0.70" data-track-index="1"><img src="assets/shots/wide-02b-thinking.png" alt=""></div>
+      <audio id="a15" class="clip" src="assets/audio/s02b.m4a" data-start="28.00" data-duration="7.21" data-volume="1.0" data-track-index="5"></audio>
+      <div id="c16" class="clip cap-host" data-start="28.00" data-duration="7.21" data-track-index="4"><p class="cap"><b>Saathi</b> “Great question, Riya! Plants make their own food, glucose, in their leaves from sunlight, water and carbon dioxide.”</p></div>
+      <audio id="a17" class="clip" src="assets/audio/n04.m4a" data-start="35.51" data-duration="6.00" data-volume="1.0" data-track-index="5"></audio>
+      <video id="v18" class="clip shot vid" src="assets/video/wide-sim-02.mp4" muted playsinline data-start="28.00" data-duration="13.81" data-track-index="1"></video>
+      <div id="k19" class="clip callout" data-start="29.00" data-duration="12.81" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="1100" y="130" width="780" height="545" rx="22" pathLength="100"/></svg><span class="label" style="left:1100px; top:697px">Simulation from the library · instant</span></div>
+      <audio id="a20" class="clip" src="assets/sfx/pop.mp3" data-start="29.35" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="a21" class="clip" src="assets/audio/n05.m4a" data-start="41.81" data-duration="5.20" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v22" class="clip shot" data-start="41.71" data-duration="5.60" data-track-index="1"><img src="assets/shots/wide-04a-typing.png" alt=""></div>
+      <div id="k23" class="clip callout" data-start="42.41" data-duration="4.90" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="88" y="340" width="470" height="80" rx="22" pathLength="100"/></svg><span class="label" style="left:586px; top:350px">A follow-up question, not an answer</span></div>
+      <audio id="a24" class="clip" src="assets/sfx/pop.mp3" data-start="42.76" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="a25" class="clip" src="assets/audio/s03b.m4a" data-start="47.41" data-duration="7.02" data-volume="1.0" data-track-index="5"></audio>
+      <div id="c26" class="clip cap-host" data-start="47.41" data-duration="7.02" data-track-index="4"><p class="cap"><b>Saathi</b> “Sunlight is energy, like the electricity a phone needs to charge.”</p></div>
+      <video id="v27" class="clip shot vid" src="assets/video/wide-sim-03.mp4" muted playsinline data-start="47.31" data-duration="7.42" data-track-index="1"></video>
+      <div id="k28" class="clip callout" data-start="48.21" data-duration="6.52" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="80" y="90" width="960" height="330" rx="22" pathLength="100"/></svg><span class="label" style="left:80px; top:442px">Answered first, then back to the lesson</span></div>
+      <audio id="a29" class="clip" src="assets/sfx/pop.mp3" data-start="48.56" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="a30" class="clip" src="assets/audio/n07.m4a" data-start="54.73" data-duration="4.40" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v31" class="clip shot" data-start="54.63" data-duration="4.80" data-track-index="1"><img src="assets/shots/wide-04a-typing.png" alt=""></div>
+      <div id="k32" class="clip callout" data-start="55.03" data-duration="4.40" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="92" y="470" width="480" height="140" rx="22" pathLength="100"/></svg><span class="label" style="left:600px; top:480px">Tap a card, or just say it</span></div>
+      <audio id="a33" class="clip" src="assets/sfx/pop.mp3" data-start="55.38" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="a34" class="clip" src="assets/audio/s04.m4a" data-start="59.43" data-duration="7.81" data-volume="1.0" data-track-index="5"></audio>
+      <div id="c35" class="clip cap-host" data-start="59.43" data-duration="7.81" data-track-index="4"><p class="cap"><b>Saathi</b> “Exactly right, Riya! Without sunlight the leaf can’t catch energy, so making glucose stops.”</p></div>
+      <div id="v36" class="clip shot" data-start="59.43" data-duration="8.01" data-track-index="1"><img src="assets/shots/wide-04a-typing.png" alt=""></div>
+      <audio id="a37" class="clip" src="assets/audio/s06.m4a" data-start="67.54" data-duration="5.90" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v38" class="clip shot" data-start="67.44" data-duration="6.60" data-track-index="1"><img src="assets/shots/wide-06c-reply.png" alt=""></div>
+      <div id="c39" class="clip cap-host" data-start="67.54" data-duration="5.90" data-track-index="4"><p class="cap"><b>Saathi</b> “Recap: the plant makes glucose from sunlight, water and carbon dioxide, and gives out oxygen.”</p></div>
+      <div id="star40" class="clip starburst" data-start="68.14" data-duration="5.70" data-track-index="3"><div class="star">★</div><div class="stxt2">+1 star · topic done</div></div>
+      <audio id="a41" class="clip" src="assets/sfx/star.mp3" data-start="68.14" data-duration="1.20" data-volume="0.5" data-track-index="7"></audio>
+      <div id="s42" class="clip section" data-start="74.04" data-duration="2.00" data-track-index="2"><div class="wipe"></div><div class="stxt"><span class="num">02</span><span class="title">Draw once, reuse forever</span></div></div>
+      <audio id="a43" class="clip" src="assets/sfx/swipe.mp3" data-start="74.04" data-duration="0.80" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="a44" class="clip" src="assets/audio/sta.m4a" data-start="76.14" data-duration="6.31" data-volume="1.0" data-track-index="5"></audio>
+      <div id="c45" class="clip cap-host" data-start="76.14" data-duration="6.31" data-track-index="4"><p class="cap"><b>Saathi</b> “Photosynthesis is how plants make their own food using sunlight…” (Tamil)</p></div>
+      <audio id="a46" class="clip" src="assets/audio/n08.m4a" data-start="82.75" data-duration="7.20" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v47" class="clip shot" data-start="76.04" data-duration="14.21" data-track-index="1"><img src="assets/shots/ta-02c-reply.png" alt=""></div>
+      <div id="k48" class="clip callout" data-start="83.55" data-duration="6.70" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="1100" y="20" width="780" height="330" rx="22" pathLength="100"/></svg><span class="label" style="left:1100px; top:372px">Drawing a new simulation…</span></div>
+      <audio id="a49" class="clip" src="assets/sfx/pop.mp3" data-start="83.90" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="a50" class="clip" src="assets/audio/m09.m4a" data-start="90.25" data-duration="8.80" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v51" class="clip shot" data-start="90.15" data-duration="3.30" data-track-index="1"><img src="assets/shots/magnet-02a-typing.png" alt=""></div>
+      <video id="v52" class="clip shot vid" src="assets/video/magnet-sim-02.mp4" muted playsinline data-start="93.45" data-duration="5.90" data-track-index="1"></video>
+      <div id="k53" class="clip callout" data-start="93.85" data-duration="5.50" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="1100" y="130" width="780" height="545" rx="22" pathLength="100"/></svg><span class="label" style="left:1100px; top:697px">Saved once · served to every child</span></div>
+      <audio id="a54" class="clip" src="assets/sfx/pop.mp3" data-start="94.20" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <div id="s55" class="clip section" data-start="99.35" data-duration="2.00" data-track-index="2"><div class="wipe"></div><div class="stxt"><span class="num">03</span><span class="title">How it works</span></div></div>
+      <audio id="a56" class="clip" src="assets/sfx/swipe.mp3" data-start="99.35" data-duration="0.80" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="a57" class="clip" src="assets/audio/m15.m4a" data-start="101.45" data-duration="16.40" data-volume="1.0" data-track-index="5"></audio>
+      <audio id="a58" class="clip" src="assets/audio/m16.m4a" data-start="118.15" data-duration="7.30" data-volume="1.0" data-track-index="5"></audio>
+      <div id="dg" class="clip diagram" data-start="101.25" data-duration="24.80" data-track-index="2">
+  <svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <path id="w1" d="M420 330 H560" pathLength="100"/><path id="w2" d="M940 330 H1080" pathLength="100"/>
+    <path id="w3" d="M1460 330 C1520 330 1520 250 1560 250" pathLength="100"/><path id="w4" d="M1460 330 C1520 330 1520 420 1560 420" pathLength="100"/>
+    <path id="w5" d="M560 800 H680" pathLength="100"/><path id="w6" d="M1060 800 H1180" pathLength="100"/>
+  </svg>
+  <div class="node n1" style="left:100px;top:250px">🎙️<b>Child's voice</b><span>any of 9 languages</span></div>
+  <div class="node n2" style="left:560px;top:250px">💬<b>Live AI turn</b><span>remembers the conversation</span></div>
+  <div class="node n3" style="left:1080px;top:250px">🔎<b>Library search</b><span>by meaning, on-device model</span></div>
+  <div class="node n4 small good" style="left:1560px;top:190px">⚡<b>Found</b><span>shows instantly</span></div>
+  <div class="node n5 small" style="left:1560px;top:360px">✏️<b>New</b><span>drawn once, saved</span></div>
+  <p class="row2">Hosting</p>
+  <div class="node n6 cf" style="left:180px;top:720px">☁️<b>Cloudflare Worker</b><span>in front</span></div>
+  <div class="node n7 cf" style="left:680px;top:720px">📦<b>Container</b><span>the Saathi app</span></div>
+  <div class="node n8 cf" style="left:1180px;top:720px">🗄️<b>R2 storage</b><span>its data</span></div>
+</div>
+      <audio id="a59" class="clip" src="assets/sfx/pop.mp3" data-start="101.65" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="a60" class="clip" src="assets/sfx/pop.mp3" data-start="103.25" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="a61" class="clip" src="assets/sfx/pop.mp3" data-start="106.45" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="a62" class="clip" src="assets/sfx/pop.mp3" data-start="110.85" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="a63" class="clip" src="assets/sfx/pop.mp3" data-start="113.15" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="a64" class="clip" src="assets/sfx/pop.mp3" data-start="119.05" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="a65" class="clip" src="assets/sfx/pop.mp3" data-start="120.45" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="a66" class="clip" src="assets/sfx/pop.mp3" data-start="122.45" data-duration="0.48" data-volume="0.25" data-track-index="7"></audio>
+      <div id="s67" class="clip section" data-start="125.75" data-duration="2.00" data-track-index="2"><div class="wipe"></div><div class="stxt"><span class="num">04</span><span class="title">For parents and teachers</span></div></div>
+      <audio id="a68" class="clip" src="assets/sfx/swipe.mp3" data-start="125.75" data-duration="0.80" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="a69" class="clip" src="assets/audio/n10.m4a" data-start="127.85" data-duration="7.10" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v70" class="clip shot" data-start="127.75" data-duration="7.50" data-track-index="1"><img src="assets/shots/web-parent-1.png" alt=""></div>
+      <audio id="a71" class="clip" src="assets/audio/n11.m4a" data-start="135.25" data-duration="12.90" data-volume="1.0" data-track-index="5"></audio>
+      <div id="v72" class="clip shot" data-start="135.15" data-duration="5.10" data-track-index="1"><img src="assets/shots/web-lib-2-search.png" alt=""></div>
+      <div id="k73" class="clip callout" data-start="135.85" data-duration="4.40" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="25" y="300" width="760" height="60" rx="22" pathLength="100"/></svg><span class="label" style="left:25px; top:382px">Search by meaning</span></div>
+      <audio id="a74" class="clip" src="assets/sfx/pop.mp3" data-start="136.20" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <div id="v75" class="clip shot" data-start="140.25" data-duration="8.30" data-track-index="1"><img src="assets/shots/web-lib-4-improve.png" alt=""></div>
+      <div id="k76" class="clip callout" data-start="141.25" data-duration="7.30" data-track-index="3" data-layout-allow-overlap><svg class="ring" width="1920" height="1080" viewBox="0 0 1920 1080"><rect x="612" y="218" width="1092" height="424" rx="22" pathLength="100"/></svg><span class="label" style="left:612px; top:664px">Pick who redraws it, and how carefully</span></div>
+      <audio id="a77" class="clip" src="assets/sfx/pop.mp3" data-start="141.60" data-duration="0.48" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="a78" class="clip" src="assets/audio/m17.m4a" data-start="148.65" data-duration="11.00" data-volume="1.0" data-track-index="5"></audio>
+      <div id="stats" class="clip stats" data-hold="true" data-start="148.25" data-duration="12.10" data-track-index="2">
+  <div class="card s1"><b><span class="num" data-to="9">9</span></b><span>Indian languages</span></div>
+  <div class="card s2"><b>~<span class="num" data-to="5">5</span> paise</b><span>of AI per turn</span></div>
+  <div class="card s3"><b><span class="num" data-to="548">548</span></b><span>automated tests</span></div>
+  <div class="card s4"><b>0 keys</b><span>needed to run it</span></div></div>
+      <audio id="a79" class="clip" src="assets/sfx/pop.mp3" data-start="148.65" data-duration="0.48" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="a80" class="clip" src="assets/sfx/pop.mp3" data-start="150.45" data-duration="0.48" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="a81" class="clip" src="assets/sfx/pop.mp3" data-start="153.05" data-duration="0.48" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="a82" class="clip" src="assets/sfx/pop.mp3" data-start="156.05" data-duration="0.48" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="a83" class="clip" src="assets/audio/n14.m4a" data-start="160.55" data-duration="4.80" data-volume="1.0" data-track-index="5"></audio>
+      <div id="end" class="clip endcard" data-start="165.65" data-duration="5.70" data-track-index="2" data-hold="true">
+  <div class="rules"></div><div class="margin"></div>
+  <div class="lockup"><svg viewBox="0 0 240 240" width="220" height="220">  <!-- Saathi mark: a speech bubble (a child's voice) holding a microphone, with sound waves: a tutor that listens. -->
+  <path d="M76 28 H164 A56 56 0 0 1 220 84 V132 A56 56 0 0 1 164 188 H104 L50 224 L62 188 H76 A56 56 0 0 1 20 132 V84 A56 56 0 0 1 76 28 Z" fill="#1F3C88"/>
+  <rect x="98" y="56" width="44" height="76" rx="22" fill="#F2A516"/>
+  <path d="M82 110 A38 38 0 0 0 158 110" fill="none" stroke="#F2A516" stroke-width="9" stroke-linecap="round"/>
+  <path d="M120 148 V164 M104 164 H136" fill="none" stroke="#F2A516" stroke-width="9" stroke-linecap="round"/>
+  <path d="M172 86 A30 30 0 0 1 172 130" fill="none" stroke="#FAFCF8" stroke-width="8" stroke-linecap="round"/>
+  <path d="M190 72 A50 50 0 0 1 190 144" fill="none" stroke="#FAFCF8" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+</svg>
+    <div class="words"><div class="word">Saathi<span class="dev">साथी</span></div>
+    <div class="tagline">Every child gets a patient older brother who listens.</div>
+    <div class="links">saathi.devbhushan.in &nbsp;·&nbsp; github.com/dev12321/eduhelix-saathi<br><span>docker compose up · works with no keys · bring your own key</span></div></div></div></div>
+      <audio id="a84" class="clip" src="assets/sfx/swipe.mp3" data-start="165.55" data-duration="0.80" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="a85" class="clip" src="assets/sfx/hit-logo.mp3" data-start="165.95" data-duration="1.48" data-volume="0.5" data-track-index="7"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      gsap.set("#mark path:nth-of-type(1)", {transformOrigin: "50% 60%"});
+      tl.fromTo(".intro .margin", {scaleY: 0}, {scaleY: 1, duration: 0.6, ease: "power2.out"}, 0);
+      tl.fromTo(".intro .rules", {opacity: 0}, {opacity: 1, duration: 0.6}, 0);
+      tl.from("#mark path:nth-of-type(1)", {scale: 0, rotation: -12, duration: 0.7, ease: "back.out(1.8)"}, 0.45);
+      tl.from("#mark rect", {y: 40, opacity: 0, duration: 0.45, ease: "back.out(2)"}, 0.9);
+      tl.fromTo("#mark path:nth-of-type(2), #mark path:nth-of-type(3)", {strokeDasharray: 200, strokeDashoffset: 200}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.out"}, 1.15);
+      tl.fromTo("#mark path:nth-of-type(4)", {opacity: 0, scale: .6, transformOrigin: "0% 50%"}, {opacity: 1, scale: 1, duration: 0.3, ease: "back.out(3)"}, 1.6);
+      tl.fromTo("#mark path:nth-of-type(5)", {opacity: 0, scale: .6, transformOrigin: "0% 50%"}, {opacity: .7, scale: 1, duration: 0.3, ease: "back.out(3)"}, 1.8);
+      tl.from(".intro .ch", {y: 60, opacity: 0, duration: 0.45, stagger: 0.06, ease: "back.out(2)"}, 2.0);
+      tl.from(".intro .dev", {opacity: 0, x: -20, duration: 0.5, ease: "power2.out"}, 2.55);
+      tl.from(".intro .tagline", {opacity: 0, y: 20, duration: 0.6, ease: "power2.out"}, 3.1);
+      tl.to(".intro .lockup", {scale: 1.04, duration: 2.4, ease: "sine.inOut"}, 3.6);
+      tl.to(".intro .lockup", {opacity: 0, scale: 1.25, duration: 0.45, ease: "power2.in"}, 6.1499999999999995);
+      tl.from("#hook .k1", {opacity: 0, y: 50, duration: 0.5, ease: "power3.out"}, 6.95);
+      tl.from("#hook .k2", {opacity: 0, y: 50, duration: 0.5, ease: "power3.out"}, 8.00);
+      tl.from("#hook .k3", {opacity: 0, y: 50, duration: 0.5, ease: "power3.out"}, 10.20);
+      tl.from("#hook .k4", {opacity: 0, y: 50, duration: 0.5, ease: "power3.out"}, 12.10);
+      gsap.set("#v07 img", {transformOrigin: "50% 60%"}); tl.fromTo("#v07 img", {scale: 1}, {scale: 1.08, duration: 6.30, ease: "sine.inOut"}, 15.50);
+      tl.fromTo("#v07", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 15.50);
+      tl.fromTo("#k08 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 16.80);
+      tl.from("#k08 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 17.15);
+      tl.fromTo("#s10 .wipe", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.inOut"}, 21.80);
+      tl.from("#s10 .num", {opacity: 0, y: 40, duration: 0.4, ease: "power3.out"}, 22.00);
+      tl.from("#s10 .title", {opacity: 0, x: -40, duration: 0.45, ease: "power3.out"}, 22.10);
+      tl.to("#s10 .stxt", {opacity: 0, x: 60, duration: 0.3, ease: "power2.in"}, 23.48);
+      gsap.set("#v13 img", {transformOrigin: "25% 60%"}); tl.fromTo("#v13 img", {scale: 1}, {scale: 1.06, duration: 3.50, ease: "sine.inOut"}, 23.80);
+      tl.fromTo("#v13", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 23.80);
+      gsap.set("#v14 img", {transformOrigin: "50% 45%"}); tl.fromTo("#v14 img", {scale: 1}, {scale: 1.04, duration: 0.70, ease: "sine.inOut"}, 27.30);
+      tl.fromTo("#v14", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 27.30);
+      tl.from("#c16 .cap", {opacity: 0, y: 14, duration: 0.3, ease: "power2.out"}, 28.00);
+      gsap.set("#v18", {transformOrigin: "78% 40%"}); tl.fromTo("#v18", {scale: 1}, {scale: 1.12, duration: 13.81, ease: "sine.inOut"}, 28.00);
+      tl.fromTo("#v18", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 28.00);
+      tl.fromTo("#k19 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 29.00);
+      tl.from("#k19 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 29.35);
+      gsap.set("#v22 img", {transformOrigin: "20% 40%"}); tl.fromTo("#v22 img", {scale: 1}, {scale: 1.08, duration: 5.60, ease: "sine.inOut"}, 41.71);
+      tl.fromTo("#v22", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 41.71);
+      tl.fromTo("#k23 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 42.41);
+      tl.from("#k23 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 42.76);
+      tl.from("#c26 .cap", {opacity: 0, y: 14, duration: 0.3, ease: "power2.out"}, 47.41);
+      gsap.set("#v27", {transformOrigin: "30% 35%"}); tl.fromTo("#v27", {scale: 1}, {scale: 1.08, duration: 7.42, ease: "sine.inOut"}, 47.31);
+      tl.fromTo("#v27", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 47.31);
+      tl.fromTo("#k28 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 48.21);
+      tl.from("#k28 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 48.56);
+      gsap.set("#v31 img", {transformOrigin: "20% 60%"}); tl.fromTo("#v31 img", {scale: 1}, {scale: 1.06, duration: 4.80, ease: "sine.inOut"}, 54.63);
+      tl.fromTo("#v31", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 54.63);
+      tl.fromTo("#k32 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 55.03);
+      tl.from("#k32 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 55.38);
+      tl.from("#c35 .cap", {opacity: 0, y: 14, duration: 0.3, ease: "power2.out"}, 59.43);
+      gsap.set("#v36 img", {transformOrigin: "30% 50%"}); tl.fromTo("#v36 img", {scale: 1}, {scale: 1.05, duration: 8.01, ease: "sine.inOut"}, 59.43);
+      tl.fromTo("#v36", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 59.43);
+      gsap.set("#v38 img", {transformOrigin: "30% 30%"}); tl.fromTo("#v38 img", {scale: 1}, {scale: 1.05, duration: 6.60, ease: "sine.inOut"}, 67.44);
+      tl.fromTo("#v38", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 67.44);
+      tl.from("#c39 .cap", {opacity: 0, y: 14, duration: 0.3, ease: "power2.out"}, 67.54);
+      tl.from("#star40 .star", {scale: 0, rotation: -90, duration: 0.6, ease: "back.out(2.5)"}, 68.14);
+      tl.from("#star40 .stxt2", {opacity: 0, y: 20, duration: 0.4, ease: "power2.out"}, 68.44);
+      tl.fromTo("#s42 .wipe", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.inOut"}, 74.04);
+      tl.from("#s42 .num", {opacity: 0, y: 40, duration: 0.4, ease: "power3.out"}, 74.24);
+      tl.from("#s42 .title", {opacity: 0, x: -40, duration: 0.45, ease: "power3.out"}, 74.34);
+      tl.to("#s42 .stxt", {opacity: 0, x: 60, duration: 0.3, ease: "power2.in"}, 75.72);
+      tl.from("#c45 .cap", {opacity: 0, y: 14, duration: 0.3, ease: "power2.out"}, 76.14);
+      gsap.set("#v47 img", {transformOrigin: "75% 25%"}); tl.fromTo("#v47 img", {scale: 1}, {scale: 1.1, duration: 14.21, ease: "sine.inOut"}, 76.04);
+      tl.fromTo("#v47", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 76.04);
+      tl.fromTo("#k48 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 83.55);
+      tl.from("#k48 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 83.90);
+      gsap.set("#v51 img", {transformOrigin: "25% 50%"}); tl.fromTo("#v51 img", {scale: 1}, {scale: 1.05, duration: 3.30, ease: "sine.inOut"}, 90.15);
+      tl.fromTo("#v51", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 90.15);
+      gsap.set("#v52", {transformOrigin: "78% 35%"}); tl.fromTo("#v52", {scale: 1}, {scale: 1.1, duration: 5.90, ease: "sine.inOut"}, 93.45);
+      tl.fromTo("#v52", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 93.45);
+      tl.fromTo("#k53 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 93.85);
+      tl.from("#k53 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 94.20);
+      tl.fromTo("#s55 .wipe", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.inOut"}, 99.35);
+      tl.from("#s55 .num", {opacity: 0, y: 40, duration: 0.4, ease: "power3.out"}, 99.55);
+      tl.from("#s55 .title", {opacity: 0, x: -40, duration: 0.45, ease: "power3.out"}, 99.65);
+      tl.to("#s55 .stxt", {opacity: 0, x: 60, duration: 0.3, ease: "power2.in"}, 101.03);
+      tl.from("#dg .n1", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 101.65);
+      tl.fromTo("#dg #w1", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut"}, 102.85);
+      tl.from("#dg .n2", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 103.25);
+      tl.fromTo("#dg #w2", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut"}, 106.05);
+      tl.from("#dg .n3", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 106.45);
+      tl.fromTo("#dg #w3", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut"}, 110.45);
+      tl.from("#dg .n4", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 110.85);
+      tl.fromTo("#dg #w4", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut"}, 112.75);
+      tl.from("#dg .n5", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 113.15);
+      tl.from("#dg .row2", {opacity: 0, x: -30, duration: 0.4}, 118.05);
+      tl.from("#dg .n6", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 119.05);
+      tl.fromTo("#dg #w5", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut"}, 120.15);
+      tl.from("#dg .n7", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 120.45);
+      tl.fromTo("#dg #w6", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut"}, 122.15);
+      tl.from("#dg .n8", {opacity: 0, y: 30, scale: .92, duration: 0.45, ease: "back.out(1.8)"}, 122.45);
+      tl.fromTo("#dg", {scale: 1}, {scale: 1.03, duration: 24.80, ease: "none"}, 101.25);
+      tl.fromTo("#s67 .wipe", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.inOut"}, 125.75);
+      tl.from("#s67 .num", {opacity: 0, y: 40, duration: 0.4, ease: "power3.out"}, 125.95);
+      tl.from("#s67 .title", {opacity: 0, x: -40, duration: 0.45, ease: "power3.out"}, 126.05);
+      tl.to("#s67 .stxt", {opacity: 0, x: 60, duration: 0.3, ease: "power2.in"}, 127.43);
+      gsap.set("#v70 img", {transformOrigin: "30% 40%"}); tl.fromTo("#v70 img", {scale: 1}, {scale: 1.06, duration: 7.50, ease: "sine.inOut"}, 127.75);
+      tl.fromTo("#v70", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 127.75);
+      gsap.set("#v72 img", {transformOrigin: "30% 25%"}); tl.fromTo("#v72 img", {scale: 1}, {scale: 1.06, duration: 5.10, ease: "sine.inOut"}, 135.15);
+      tl.fromTo("#v72", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 135.15);
+      tl.fromTo("#k73 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 135.85);
+      tl.from("#k73 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 136.20);
+      gsap.set("#v75 img", {transformOrigin: "55% 40%"}); tl.fromTo("#v75 img", {scale: 1}, {scale: 1.02, duration: 8.30, ease: "sine.inOut"}, 140.25);
+      tl.fromTo("#v75", {opacity: 0}, {opacity: 1, duration: 0.35, ease: "power1.out"}, 140.25);
+      tl.fromTo("#k76 rect", {strokeDashoffset: 100}, {strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut"}, 141.25);
+      tl.from("#k76 .label", {opacity: 0, x: -24, scale: .9, duration: 0.4, ease: "back.out(2)"}, 141.60);
+      tl.from("#stats .s1", {opacity: 0, y: 60, scale: .9, duration: 0.5, ease: "back.out(1.7)"}, 148.65);
+      (() => { const el = document.querySelector("#stats .s1 .num"); if (!el) return; const o = {v: 0}; const to = +el.dataset.to; tl.to(o, {v: to, duration: 0.9, ease: "power2.out", onUpdate: () => { el.textContent = Math.round(o.v); }}, 148.65); })();
+      tl.from("#stats .s2", {opacity: 0, y: 60, scale: .9, duration: 0.5, ease: "back.out(1.7)"}, 150.45);
+      (() => { const el = document.querySelector("#stats .s2 .num"); if (!el) return; const o = {v: 0}; const to = +el.dataset.to; tl.to(o, {v: to, duration: 0.9, ease: "power2.out", onUpdate: () => { el.textContent = Math.round(o.v); }}, 150.45); })();
+      tl.from("#stats .s3", {opacity: 0, y: 60, scale: .9, duration: 0.5, ease: "back.out(1.7)"}, 153.05);
+      (() => { const el = document.querySelector("#stats .s3 .num"); if (!el) return; const o = {v: 0}; const to = +el.dataset.to; tl.to(o, {v: to, duration: 0.9, ease: "power2.out", onUpdate: () => { el.textContent = Math.round(o.v); }}, 153.05); })();
+      tl.from("#stats .s4", {opacity: 0, y: 60, scale: .9, duration: 0.5, ease: "back.out(1.7)"}, 156.05);
+      (() => { const el = document.querySelector("#stats .s4 .num"); if (!el) return; const o = {v: 0}; const to = +el.dataset.to; tl.to(o, {v: to, duration: 0.9, ease: "power2.out", onUpdate: () => { el.textContent = Math.round(o.v); }}, 156.05); })();
+      tl.fromTo("#stats", {scale: 1}, {scale: 1.04, duration: 12.10, ease: "none"}, 148.25);
+      tl.from("#end .lockup > *", {opacity: 0, y: 30, duration: 0.6, stagger: 0.2, ease: "power3.out"}, 165.75);
+      tl.from("#end .words > *", {opacity: 0, y: 20, duration: 0.5, stagger: 0.35, ease: "power2.out"}, 166.05);
+      tl.fromTo("#end .lockup", {scale: 1}, {scale: 1.04, duration: 5.70, ease: "none"}, 165.65);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

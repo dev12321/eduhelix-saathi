@@ -1,0 +1,1654 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 3,
+    "warningCount": 44,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "duplicate_media_discovery_risk",
+        "severity": "warning",
+        "message": "Detected 3 matching img entries with the same source/start/duration.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Avoid duplicated media nodes that can be discovered twice during compilation."
+      },
+      {
+        "code": "video_nested_in_timed_element",
+        "severity": "error",
+        "message": "<video> with data-start is nested inside <div id=\"v18\"> which also has data-start. The frame extractor resolves the video's start from its own data-start without the wrapper's offset, while visibility uses the wrapper's window, so the two disagree: the clip shows the wrong source frames and then disappears partway through its slot.",
+        "selector": "#v18m",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "A <video> takes no timing from its wrapper: time the <video> and leave the wrapper untimed (remove its data-start; it only places or animates), or move the <video> up to be a direct child of the stage."
+      },
+      {
+        "code": "video_nested_in_timed_element",
+        "severity": "error",
+        "message": "<video> with data-start is nested inside <div id=\"v27\"> which also has data-start. The frame extractor resolves the video's start from its own data-start without the wrapper's offset, while visibility uses the wrapper's window, so the two disagree: the clip shows the wrong source frames and then disappears partway through its slot.",
+        "selector": "#v27m",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "A <video> takes no timing from its wrapper: time the <video> and leave the wrapper untimed (remove its data-start; it only places or animates), or move the <video> up to be a direct child of the stage."
+      },
+      {
+        "code": "video_nested_in_timed_element",
+        "severity": "error",
+        "message": "<video> with data-start is nested inside <div id=\"v52\"> which also has data-start. The frame extractor resolves the video's start from its own data-start without the wrapper's offset, while visibility uses the wrapper's window, so the two disagree: the clip shows the wrong source frames and then disappears partway through its slot.",
+        "selector": "#v52m",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "A <video> takes no timing from its wrapper: time the <video> and leave the wrapper untimed (remove its data-start; it only places or animates), or move the <video> up to be a direct child of the stage."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 39 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"intro\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#intro",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"intro\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"hook\"> is a timeline element that contains nested <p>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#hook",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"hook\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v07\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v07",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v07\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k08\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k08",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k08\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"s10\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#s10",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"s10\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v13\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v13",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v13\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v14\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v14",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v14\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"c16\"> is a timeline element that contains nested <p>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#c16",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"c16\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v18\"> is a timeline element that contains nested <video id=\"v18m\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v18",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v18\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k19\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k19",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k19\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v22\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v22",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v22\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k23\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k23",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k23\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"c26\"> is a timeline element that contains nested <p>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#c26",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"c26\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v27\"> is a timeline element that contains nested <video id=\"v27m\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v27",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v27\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k28\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k28",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k28\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v31\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v31",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v31\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k32\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k32",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k32\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"c35\"> is a timeline element that contains nested <p>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#c35",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"c35\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v36\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v36",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v36\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v38\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v38",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v38\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"c39\"> is a timeline element that contains nested <p>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#c39",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"c39\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"star40\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#star40",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"star40\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"s42\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#s42",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"s42\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"c45\"> is a timeline element that contains nested <p>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#c45",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"c45\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v47\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v47",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v47\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k48\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k48",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k48\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v51\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v51",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v51\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v52\"> is a timeline element that contains nested <video id=\"v52m\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v52",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v52\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k53\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k53",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k53\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"s55\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#s55",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"s55\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"dg\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#dg",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"dg\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"s67\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#s67",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"s67\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v70\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v70",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v70\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v72\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v72",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v72\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k73\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k73",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k73\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"v75\"> is a timeline element that contains nested <img>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#v75",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"v75\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"k76\"> is a timeline element that contains nested <svg>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#k76",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"k76\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"stats\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#stats",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"stats\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"end\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#end",
+        "dataAttributes": {},
+        "sourceFile": "/Users/devb/Projects/saathi/docs/video/src/film2/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"end\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 7: assets/sfx/whoosh-logo.mp3 at 0.25-1.45s and assets/sfx/hit-logo.mp3 at 0.75-2.23s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 7: assets/sfx/hit-logo.mp3 at 0.75-2.23s and assets/sfx/ticks-waves.mp3 at 1.55-2.55s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 7: assets/sfx/swipe.mp3 at 163.55-164.35s and assets/sfx/hit-logo.mp3 at 163.95-165.43s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 4,
+    "warningCount": 0,
+    "infoCount": 5,
+    "findings": [
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 27.758,
+        "selector": "#c16 > p:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 428.53,
+          "top": 894.37,
+          "right": 1619.95,
+          "bottom": 994.76,
+          "width": 1191.42,
+          "height": 100.39
+        },
+        "containerSelector": "#v18m",
+        "text": "“Great question, Riya! Plants make their own food, glucose, in their leaves from sunlight, water and carbon dioxide.”",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 27.5,
+          "end": 34.71
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 428.53,
+          "y": 894.37,
+          "width": 1191.42,
+          "height": 100.39
+        },
+        "firstSeen": 27.758,
+        "lastSeen": 27.758,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          27.758
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 27.758,
+        "selector": "#c16 > p:nth-of-type(1) > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 300.05,
+          "top": 894.37,
+          "right": 418.53,
+          "bottom": 945.37,
+          "width": 118.48,
+          "height": 51
+        },
+        "containerSelector": "#v18m",
+        "text": "Saathi",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 27.5,
+          "end": 34.71
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 300.05,
+          "y": 894.37,
+          "width": 118.48,
+          "height": 51
+        },
+        "firstSeen": 27.758,
+        "lastSeen": 27.758,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          27.758
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 64.769,
+        "selector": "#c35 > p:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 421.94,
+          "top": 894.22,
+          "right": 1626.55,
+          "bottom": 994.61,
+          "width": 1204.61,
+          "height": 100.39
+        },
+        "containerSelector": "#v36 > img:nth-of-type(1)",
+        "text": "“Exactly right, Riya! Without sunlight the leaf can’t catch energy, so making glucose stops.”",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 58.93,
+          "end": 66.74
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 421.94,
+          "y": 894.22,
+          "width": 1204.61,
+          "height": 100.39
+        },
+        "firstSeen": 64.769,
+        "lastSeen": 64.769,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          64.769
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 64.769,
+        "selector": "#c35 > p:nth-of-type(1) > b:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 293.45,
+          "top": 894.22,
+          "right": 411.94,
+          "bottom": 945.22,
+          "width": 118.48,
+          "height": 51
+        },
+        "containerSelector": "#v36 > img:nth-of-type(1)",
+        "text": "Saathi",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 58.93,
+          "end": 66.74
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 293.45,
+          "y": 894.22,
+          "width": 118.48,
+          "height": 51
+        },
+        "firstSeen": 64.769,
+        "lastSeen": 64.769,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          64.769
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 27.758,
+        "selector": "#v18",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-start": "27.50",
+          "data-duration": "13.81",
+          "data-track-index": "1"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "firstSeen": 27.758,
+        "lastSeen": 27.758,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          27.758
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 46.264,
+        "selector": "#v22 > img:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -29.91,
+          "top": -33.65,
+          "right": 2039.65,
+          "bottom": 1130.48,
+          "width": 2069.57,
+          "height": 1164.13
+        },
+        "containerSelector": "#v22",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 29.91,
+          "right": 119.65,
+          "top": 33.65,
+          "bottom": 50.48
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "hf-media-17",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": -29.91,
+          "y": -33.65,
+          "width": 2069.57,
+          "height": 1164.13
+        },
+        "firstSeen": 46.264,
+        "lastSeen": 46.264,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          46.264
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 64.769,
+        "selector": "#v36",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-start": "58.93",
+          "data-duration": "8.01",
+          "data-track-index": "1"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "firstSeen": 64.769,
+        "lastSeen": 64.769,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          64.769
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 64.769,
+        "selector": "#v36 > img:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -23.9,
+          "top": -22.41,
+          "right": 1975.78,
+          "bottom": 1102.41,
+          "width": 1999.68,
+          "height": 1124.82
+        },
+        "containerSelector": "#v36",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 23.9,
+          "right": 55.78,
+          "top": 22.41,
+          "bottom": 22.41
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "hf-media-26",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": -23.9,
+          "y": -22.41,
+          "width": 1999.68,
+          "height": 1124.82
+        },
+        "firstSeen": 64.769,
+        "lastSeen": 64.769,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          64.769
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 83.275,
+        "selector": "#v47 > img:nth-of-type(1)",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -89.71,
+          "top": -16.82,
+          "right": 1949.9,
+          "bottom": 1130.46,
+          "width": 2039.62,
+          "height": 1147.28
+        },
+        "containerSelector": "#v47",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "left": 89.71,
+          "right": 29.9,
+          "top": 16.82,
+          "bottom": 50.46
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "hf-media-33",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": -89.71,
+          "y": -16.82,
+          "width": 2039.62,
+          "height": 1147.28
+        },
+        "firstSeen": 83.275,
+        "lastSeen": 83.275,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          83.275
+        ]
+      }
+    ],
+    "duration": 166.55,
+    "samples": [
+      9.253,
+      27.758,
+      46.264,
+      64.769,
+      83.275,
+      101.781,
+      120.286,
+      138.792,
+      157.297
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 9,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 2.57:1; WCAG AA requires 3:1.",
+        "text": "Hosting",
+        "fg": "rgb(243,128,32)",
+        "bg": "rgb(250,252,248)",
+        "ratio": 2.57,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(224,118,29)",
+        "large": true,
+        "selector": "div > div:nth-of-type(31) > p",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 78.67207336425781,
+          "y": 621.9840087890625,
+          "width": 161.2938995361328,
+          "height": 71.7359619140625
+        },
+        "time": 120.286,
+        "times": [
+          120.286
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      9.253,
+      46.264,
+      83.275,
+      120.286,
+      157.297
+    ],
+    "checked": 34,
+    "passed": 33
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 7,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Draw once, reuse forever\" (4 words) is on screen 1.03 s (±0.01 s), under its 1.27 s floor: hold it about 0.5 s + 0.3 s a word (1.70 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Draw once, reuse forever",
+        "selector": "#s42 > div:nth-of-type(2) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 470.82,
+          "y": 457,
+          "width": 1188.21,
+          "height": 166
+        },
+        "time": 73.943,
+        "words": 4,
+        "seconds": 1.026,
+        "floorSeconds": 1.275,
+        "measured": [
+          {
+            "time": 73.126,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 73.404,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 73.682,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 73.96,
+            "opacity": 0.61,
+            "heightPx": 166
+          },
+          {
+            "time": 74.238,
+            "opacity": 1,
+            "heightPx": 166
+          },
+          {
+            "time": 74.517,
+            "opacity": 1,
+            "heightPx": 166
+          },
+          {
+            "time": 74.795,
+            "opacity": 1,
+            "heightPx": 166
+          },
+          {
+            "time": 75.073,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 75.351,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 75.629,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 8 text elements stay under it for 0.5 s or more, the smallest \"any of 9 languages\" at 26 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "any of 9 languages",
+        "selector": "div.node.n1 > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 124.41,
+          "y": 365.7,
+          "width": 227.05,
+          "height": 35.29
+        },
+        "time": 100.375,
+        "times": [
+          100.375,
+          102.043,
+          105.102,
+          109.55,
+          111.775,
+          117.892,
+          119.282,
+          121.228
+        ],
+        "fontPx": 26.03,
+        "floorPx": 28,
+        "seconds": 24.468,
+        "elements": [
+          {
+            "selector": "div.node.n1 > span:nth-of-type(1)",
+            "text": "any of 9 languages",
+            "fontPx": 26.03,
+            "time": 100.375,
+            "seconds": 24.468
+          },
+          {
+            "selector": "div.node.n5 > span:nth-of-type(1)",
+            "text": "drawn once, saved",
+            "fontPx": 26.06,
+            "time": 111.775,
+            "seconds": 13.068
+          },
+          {
+            "selector": "div.node.n2 > span:nth-of-type(1)",
+            "text": "remembers the conversation",
+            "fontPx": 26.08,
+            "time": 102.043,
+            "seconds": 22.8
+          },
+          {
+            "selector": "div.node.n3 > span:nth-of-type(1)",
+            "text": "by meaning, on-device model",
+            "fontPx": 26.11,
+            "time": 105.102,
+            "seconds": 19.741
+          },
+          {
+            "selector": "div.node.n4 > span:nth-of-type(1)",
+            "text": "shows instantly",
+            "fontPx": 26.32,
+            "time": 109.55,
+            "seconds": 15.293
+          },
+          {
+            "selector": "div.node.n6 > span:nth-of-type(1)",
+            "text": "in front",
+            "fontPx": 26.58,
+            "time": 117.892,
+            "seconds": 6.951
+          },
+          {
+            "selector": "div.node.n7 > span:nth-of-type(1)",
+            "text": "the Saathi app",
+            "fontPx": 26.62,
+            "time": 119.282,
+            "seconds": 5.561
+          },
+          {
+            "selector": "div.node.n8 > span:nth-of-type(1)",
+            "text": "its data",
+            "fontPx": 26.68,
+            "time": 121.228,
+            "seconds": 3.615
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"For parents and teachers\" (4 words) is on screen 1.08 s (±0.01 s), under its 1.27 s floor: hold it about 0.5 s + 0.3 s a word (1.70 s here) before it leaves or changes; see references/motion.md.",
+        "text": "For parents and teachers",
+        "selector": "#s67 > div:nth-of-type(2) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 505.86,
+          "y": 457,
+          "width": 1183,
+          "height": 166
+        },
+        "time": 124.635,
+        "words": 4,
+        "seconds": 1.077,
+        "floorSeconds": 1.275,
+        "measured": [
+          {
+            "time": 124.009,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 124.287,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 124.565,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 124.843,
+            "opacity": 0.98,
+            "heightPx": 166
+          },
+          {
+            "time": 125.121,
+            "opacity": 1,
+            "heightPx": 166
+          },
+          {
+            "time": 125.399,
+            "opacity": 1,
+            "heightPx": 166
+          },
+          {
+            "time": 125.677,
+            "opacity": 0.51,
+            "heightPx": 166
+          },
+          {
+            "time": 125.955,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 126.233,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 126.511,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 3.62 s (154.59–158.21 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 154.594,
+        "seconds": 3.615,
+        "floorSeconds": 3,
+        "until": 158.209
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 5.00 s (158.49–163.49 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 158.487,
+        "seconds": 5.004,
+        "floorSeconds": 3,
+        "until": 163.491
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Every child gets a patient older brother who listens.\" (9 words) is on screen 2.02 s (±0.01 s), under the 2.40 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Every child gets a patient older brother who listens.",
+        "selector": "#end > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 567.44,
+          "y": 520.06,
+          "width": 1056.62,
+          "height": 74.97000000000003
+        },
+        "time": 164.535,
+        "words": 9,
+        "seconds": 2.024,
+        "floorSeconds": 2.4,
+        "measured": [
+          {
+            "time": 163.77,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 164.048,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 164.326,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 164.604,
+            "opacity": 0.67,
+            "heightPx": 75
+          },
+          {
+            "time": 164.882,
+            "opacity": 0.85,
+            "heightPx": 75
+          },
+          {
+            "time": 165.16,
+            "opacity": 0.85,
+            "heightPx": 76
+          },
+          {
+            "time": 165.438,
+            "opacity": 0.85,
+            "heightPx": 76
+          },
+          {
+            "time": 165.716,
+            "opacity": 0.85,
+            "heightPx": 76
+          },
+          {
+            "time": 165.994,
+            "opacity": 0.85,
+            "heightPx": 76
+          },
+          {
+            "time": 166.272,
+            "opacity": 0.85,
+            "heightPx": 77
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"saathi.devbhushan.in · github.com/dev12321/eduhelix-saath...\" (19 words) is on screen 1.68 s (±0.01 s), under the 4.65 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "saathi.devbhushan.in · github.com/dev12321/eduhelix-saathi docker compose up · works with no keys · bring your own key",
+        "selector": "div.links",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 566.01,
+          "y": 624.41,
+          "width": 944.22,
+          "height": 55.91999999999996
+        },
+        "time": 164.882,
+        "words": 19,
+        "seconds": 1.677,
+        "floorSeconds": 4.65,
+        "measured": [
+          {
+            "time": 164.048,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 164.326,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 164.604,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 164.882,
+            "opacity": 0.55,
+            "heightPx": 106
+          },
+          {
+            "time": 165.16,
+            "opacity": 0.99,
+            "heightPx": 106
+          },
+          {
+            "time": 165.438,
+            "opacity": 1,
+            "heightPx": 107
+          },
+          {
+            "time": 165.716,
+            "opacity": 1,
+            "heightPx": 107
+          },
+          {
+            "time": 165.994,
+            "opacity": 1,
+            "heightPx": 107
+          },
+          {
+            "time": 166.272,
+            "opacity": 1,
+            "heightPx": 108
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.2779999999999987,
+    "samples": 599
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

@@ -17,6 +17,7 @@
 !next-env.d.ts
 !tsconfig.json
 !postcss.config.mjs
+!instrumentation.ts
 
 # Runtime data the image ships (voice ids, no secrets)
 !voices.json

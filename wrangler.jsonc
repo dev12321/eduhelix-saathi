@@ -1,0 +1,18 @@
+// Cloudflare hosting for the live demo (optional: docker compose needs none of this).
+// Deploy: npx wrangler deploy   (needs the Workers Paid plan and Docker/Podman).
+{
+  "name": "saathi",
+  "main": "cf/worker.ts",
+  "compatibility_date": "2026-11-29",
+  "containers": [
+    {
+      "class_name": "SaathiContainer",
+      "scheduling_policy": "durable_object",
+      "images": { "base": { "dockerfile": "./Dockerfile" } }
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "SAATHI", "class_name": "SaathiContainer" }] },
+  "exports": { "SaathiContainer": { "type": "durable-object", "storage": "sqlite" } },
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "saathi-data" }],
+  "observability": { "enabled": true }
+}

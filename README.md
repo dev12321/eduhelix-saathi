@@ -6,7 +6,7 @@ Built for the Wispr HackOS hackathon, theme **Inclusive education**.
 
 **Live:** https://saathi.devbhushan.in (open in Chrome on a phone and allow the microphone). Teachers and parents: [/parent](https://saathi.devbhushan.in/parent) and the simulation library [/library](https://saathi.devbhushan.in/library).
 
-**Video walkthrough (2:34):** https://www.youtube.com/watch?v=Pw0OkgW_3wk
+**Video walkthrough (2:56):** https://www.youtube.com/watch?v=X77_ER_NwNY
 
 **Teacher PIN for the live demo: `938026`.** Judges: use it on [/library](https://saathi.devbhushan.in/library) to improve, edit, restore or delete simulations (type it in the PIN box at the top, or in the delete confirmation).
 

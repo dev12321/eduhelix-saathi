@@ -125,6 +125,16 @@ export function visualUserPrompt(idea: string, ctx: { title?: string; explain?: 
   return `Topic: ${String(ctx.title || '').slice(0, 80)}\nWhat Saathi explained: ${String(ctx.explain || '').slice(0, 600)}\nDraw this: ${String(idea).slice(0, 400)}`;
 }
 
+/** A teacher's change to an existing simulation: the whole snippet comes back rewritten. */
+export function improveUserPrompt(sim: { title: string; description: string; html: string }, instruction: string): string {
+  return `This simulation is about "${String(sim.title).slice(0, 80)}": ${String(sim.description).slice(0, 300)}
+CURRENT CODE:
+${sim.html}
+
+A teacher asked for this change: "${String(instruction).slice(0, 600)}"
+Rewrite the whole snippet with that change. Keep everything else that works (the scene, the animation, the controls, the labels' language). Same rules and size limit as before.`;
+}
+
 const MAX_VISUAL_BYTES = 40000; // room for a real animated simulation
 // The real protection is the iframe: sandbox="allow-scripts" (no same-origin, no
 // top navigation) plus a CSP that blocks every network request. A regex cannot

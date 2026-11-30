@@ -1,29 +1,42 @@
 # Saathi: one container, Next.js standalone server on port 3000.
 # Builds and starts with no API keys; keys are read from the environment at request time.
+# Debian slim (not Alpine): the simulation library's local search model runs on
+# onnxruntime, whose native binaries need glibc.
 
-FROM node:22-alpine AS deps
+FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-FROM node:22-alpine AS build
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
+# The library's search model (all-MiniLM-L6-v2, 8-bit, ~23 MB) is built into the image,
+# so nothing is downloaded at run time. If the download fails the build still succeeds
+# and the library falls back to key-word search.
+RUN mkdir -p /app/models && (node -e "import('@huggingface/transformers').then(async (t) => { t.env.cacheDir = '/app/models'; const f = await t.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', { dtype: 'q8' }); const o = await f('test', { pooling: 'mean', normalize: true }); console.log('search model ready', o.dims); })" || echo "search model not downloaded: key-word search only")
+# Only the Linux binaries of the ONNX runtime (Next.js does not copy native packages).
+RUN mkdir -p /app/ort && cp -r node_modules/onnxruntime-node node_modules/onnxruntime-common /app/ort/ \
+ && rm -rf /app/ort/onnxruntime-node/bin/napi-v*/darwin /app/ort/onnxruntime-node/bin/napi-v*/win32
 
-FROM node:22-alpine AS run
+FROM node:22-bookworm-slim AS run
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    DATA_DIR=/app/data
+    DATA_DIR=/app/data \
+    EMBED_CACHE_DIR=/app/models \
+    EMBED_OFFLINE=1
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/voices.json ./voices.json
+COPY --from=build --chown=node:node /app/ort/ ./node_modules/
+COPY --from=build --chown=node:node /app/models ./models
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node
 EXPOSE 3000

@@ -37,11 +37,13 @@ services:
       RATE_LIMIT_IP_HEADER: ${RATE_LIMIT_IP_HEADER:-}
       RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
+      # Set a PIN to protect changes to the simulation library (recommended on a public site).
+      TEACHER_PIN: ${TEACHER_PIN:-}
     volumes:
       # Sessions (first names and lesson results) survive container recreation.
       - saathi-data:/app/data
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/status"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/status').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

@@ -41,6 +41,10 @@ Copy `.env.example` to `.env` and fill in only what you have, or export the vari
 
 ## How the conversation works
 
+**With an AI key, every turn is live.** Claude (or the configured LLM) runs each turn with the recent conversation (last 16 messages), the child's name, language, topic and score, and the library simulations that match what was just said. It answers follow-up questions ("sunlight hi kyun chahiye?") before going on, judges spoken answers itself, asks one small question at a time, offers tap-able replies, and wraps a topic up with a recap and a star after 2-4 questions. Replies take about 3-5 seconds. Its JSON reply is turned into the same screen output as before (`lib/engine/live.ts`). Repeat, slower and silence stay instant, and if the AI fails a turn the offline tutor answers that turn.
+
+**Without a key**, the offline scripted tutor below runs:
+
 ```
 name → doubt → clear (exact topic, heard confidently or typed) → straight into the lesson
              ↘ heard with low confidence → check: "Aap pooch rahe ho: fraction, sahi?"
@@ -66,7 +70,9 @@ recap + ⭐ → next doubt
 
 Each language is one file in `lib/locales/` (spoken lines, word lists, number words, lesson text, interface text, demo lines) and one entry in `lib/lang/registry.ts`. `tests/locales.test.ts` runs every language's demos through the real tutor, so a new language must work before it ships.
 
-**Progress and a growing simulation library.** Progress (first names, lessons, stars, doubts for teachers) is saved in a SQLite database (`DATA_DIR/saathi.db`, Node's built-in `node:sqlite`, no extra packages). Every AI-drawn simulation is saved too, per language, and reused when a later lesson asks for the same thing, even worded differently. The first time a topic is drawn takes a minute or more; after that it is instant, and it even works without an AI key. `GET /api/simulations` lists the library.
+**Progress and a growing simulation library.** Progress (first names, lessons, stars, doubts for teachers) is saved in a SQLite database (`DATA_DIR/saathi.db`, Node's built-in `node:sqlite`). Every AI-drawn simulation is saved per language with an English title, description and tags, and found again **by meaning**: a small local embedding model (`all-MiniLM-L6-v2`, 8-bit, ~23 MB, run with Transformers.js and built into the Docker image, no key or network needed) ranks the library for each turn, and the AI picks a stored simulation by id or asks for a new one. A "new" one that is really already stored (similarity ≥ 0.85) is reused instead of redrawn. The first drawing of a topic takes a minute or two; after that it shows in milliseconds. If the model is unavailable, search falls back to key words.
+
+**Simulation library for teachers** (`/library`, linked from `/parent`): search every simulation, watch it, edit its title, description and tags, **improve it with AI** by describing the change (a draft you preview, then save), or edit its HTML by hand. Every change is a new version; older versions can be viewed and restored, and children always get the newest. Edited HTML passes the same safety filter as AI drawings. Set `TEACHER_PIN` to require a PIN for changes (recommended on a public site; without it, changes are open, which suits a local demo).
 
 **Parents & teachers** (`/parent`): a summary you can play aloud, strengths, weak spots, lesson history, and the doubts Saathi couldn't answer, for the teacher to review.
 

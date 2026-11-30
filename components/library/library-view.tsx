@@ -70,7 +70,7 @@ export function LibraryView() {
   useEffect(() => { if (rows?.length && sel === null) open(rows[0].id); }, [rows, sel, open]);
 
   const fail = async (r: Response, what: string) => {
-    if (r.status === 401) return setMsg({ text: 'That needs the teacher PIN. Enter it at the top and try again.', bad: true });
+    if (r.status === 401) return setMsg({ text: pin ? 'That teacher PIN is not right. It is the TEACHER_PIN value set on the server.' : 'That needs the teacher PIN. Type it in the PIN box and try again.', bad: true });
     let reason = '';
     try { const b = await r.json(); reason = b.message || b.error || ''; } catch { /* no body */ }
     setMsg({ text: `${what} didn't work${reason ? `: ${reason}` : ''}.`, bad: true });
@@ -123,8 +123,9 @@ export function LibraryView() {
     setBusy('delete');
     const { id, title } = detail.simulation;
     const r = await fetch(`/api/simulations/${id}`, { method: 'DELETE', headers: headers() });
-    setBusy(null); setConfirmDelete(false);
-    if (!r.ok) return fail(r, 'Deleting');
+    setBusy(null);
+    if (!r.ok) return fail(r, 'Deleting'); // the confirm box stays open to try again
+    setConfirmDelete(false);
     const rest = (rows || []).filter((x) => x.id !== id);
     setRows(rest);
     setDetail(null);
@@ -214,8 +215,6 @@ export function LibraryView() {
                 ) : null}
               </div>
 
-              {msg ? <p className={`notice${msg.bad ? ' bad' : ''}`} role="status">{msg.text}</p> : null}
-
               <h3>Improve with AI</h3>
               <form className="lib-form" onSubmit={(e) => { e.preventDefault(); improve(); }}>
                 <label htmlFor="instr">What should change?</label>
@@ -263,6 +262,12 @@ export function LibraryView() {
               {confirmDelete ? (
                 <div className="danger-zone" role="group" aria-label="Confirm delete">
                   <p>Delete "{s.title}" and all {detail?.versions.length ?? 1} versions for good? This can't be undone.</p>
+                  {pinRequired ? (
+                    <label className="pin">
+                      <span>Teacher PIN</span>
+                      <input id="pin-delete" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => { setPin(e.target.value); writePin(e.target.value); }} />
+                    </label>
+                  ) : null}
                   <div className="tools left">
                     <button type="button" className="btn danger" disabled={busy !== null} onClick={remove}><Trash2 size={18} aria-hidden="true" /> {busy === 'delete' ? 'Deleting…' : 'Yes, delete it'}</button>
                     <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>Keep it</button>
@@ -272,9 +277,17 @@ export function LibraryView() {
                 <div className="tools left"><button type="button" className="btn ghost danger-text" disabled={busy !== null} onClick={() => setConfirmDelete(true)}><Trash2 size={18} aria-hidden="true" /> Delete this simulation</button></div>
               )}
             </section>
-          ) : msg ? <p className={`notice${msg.bad ? ' bad' : ''}`} role="status">{msg.text}</p> : null}
+          ) : null}
         </div>
       </main>
+      <div className="lib-toast-wrap" aria-live="polite">
+        {msg ? (
+          <p className={`lib-toast${msg.bad ? ' bad' : ''}`} role={msg.bad ? 'alert' : 'status'}>
+            <span>{msg.text}</span>
+            <button type="button" className="link" onClick={() => setMsg(null)}>Close</button>
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

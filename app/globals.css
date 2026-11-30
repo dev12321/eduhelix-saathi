@@ -433,3 +433,7 @@ body {
 .btn.danger { background: var(--margin); border-color: var(--margin); color: #fff; }
 .btn.danger:hover { background: color-mix(in srgb, var(--margin) 85%, black); }
 .btn.danger-text { color: var(--margin); }
+.lib-toast-wrap { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); pointer-events: none; z-index: 20; }
+.lib-toast { pointer-events: auto; margin: 0; max-width: 40rem; display: flex; gap: 1rem; align-items: center; background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: .8rem; padding: .6rem .9rem; box-shadow: 3px 3px 0 var(--ink); font-weight: 600; }
+.lib-toast.bad { border-color: var(--margin); box-shadow: 3px 3px 0 var(--margin); }
+.danger-zone .pin input { border-color: var(--margin); }

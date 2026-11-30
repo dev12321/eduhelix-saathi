@@ -17,5 +17,13 @@
     "prompt": "A warm, patient young Indian man around 20, speaking clear Hinglish like a kind older brother (bhaiya) helping a younger sibling with homework. Gentle, encouraging, smiling tone, medium pace, light North Indian accent, clear studio-quality recording.",
     "chosen_from": "3 Voice Design previews; picked for male read (earshot), cleanest noise floor (-85 dBFS), -13.4 LUFS",
     "note": "voice_id is the default for every language; an entry in voices.<lang> overrides it for that language (e.g. a Tamil-accented voice designed for ta)."
+  },
+  "narrator": {
+    "name": "Saathi narrator",
+    "voice_id": "cZW3wdzs0PDGe6ZauSOH",
+    "model": "eleven_v4",
+    "prompt": "A warm, confident Indian woman in her early thirties narrating a short documentary about children and learning. Clear Indian English with a gentle North Indian accent, friendly and hopeful, medium pace, crisp studio-quality recording with no background noise.",
+    "use": "Narrator of the hackathon walkthrough video (docs/video).",
+    "chosen_from": "3 Voice Design previews; picked as female narration (earshot), -14.3 LUFS"
   }
 }

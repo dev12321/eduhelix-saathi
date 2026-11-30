@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --paper: #FAFCF8; --ink: #1F3C88; --haldi: #F2A516; --margin: #E2574C; --font: "Nunito"; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+      #root { position: relative; width: 1920px; height: 1080px; font-family: var(--font), sans-serif; color: var(--ink); background: var(--paper); }
+      .shot { position: absolute; inset: 0; overflow: hidden; background: var(--paper); }
+      .shot img, video.shot { width: 1920px; height: 1080px; object-fit: cover; display: block; transform-origin: 50% 40%; }
+      .card { position: absolute; inset: 0; background: var(--ink); color: #fff; display: flex; align-items: center; padding: 0 200px; }
+      .card .inner { display: flex; flex-direction: column; gap: 28px; max-width: 1400px; }
+      .card .eyebrow { font-size: 34px; font-weight: 800; color: var(--haldi); letter-spacing: .01em; }
+      .card h1 { font-size: 128px; font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; }
+      .card h1.tag { font-size: 88px; line-height: 1.08; }
+      .card h2 { font-size: 76px; font-weight: 900; line-height: 1.05; }
+      .card .sub { font-size: 52px; font-weight: 600; line-height: 1.3; opacity: .9; }
+      .card pre { font-family: "JetBrains Mono", monospace; font-size: 56px; background: rgba(255,255,255,.1); border: 3px solid var(--haldi); border-radius: 20px; padding: 22px 34px; width: max-content; color: #fff; }
+      .card .pills { list-style: none; display: flex; flex-wrap: wrap; gap: 16px; }
+      .card .pills li { font-size: 34px; font-weight: 700; border: 3px solid rgba(255,255,255,.55); border-radius: 999px; padding: 10px 28px; }
+      .card .links { font-size: 40px; font-weight: 700; line-height: 1.5; color: var(--haldi); }
+      .chip-host { position: absolute; left: 64px; bottom: 30px; }
+      .chip { display: inline-block; font-size: 32px; font-weight: 800; color: #fff; background: var(--ink); border-radius: 18px; padding: 12px 26px; box-shadow: 5px 5px 0 var(--haldi); max-width: 760px; }
+      .cap-host { position: absolute; left: 0; right: 0; bottom: 120px; display: flex; justify-content: center; }
+      .cap { max-width: 1480px; font-size: 40px; font-weight: 700; line-height: 1.32; color: #fff; background: rgba(20, 30, 70, .9); border-radius: 18px; padding: 18px 32px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="153.95" data-width="1920" data-height="1080">
+      <div id="v00" class="clip shot" data-start="9.30" data-duration="6.30" data-track-index="1"><img src="assets/shots/wide-00-home.png" alt=""></div>
+      <div id="v01" class="clip shot" data-start="15.40" data-duration="3.50" data-track-index="1"><img src="assets/shots/wide-02a-typing.png" alt=""></div>
+      <div id="v02" class="clip shot" data-start="18.90" data-duration="0.80" data-track-index="1"><img src="assets/shots/wide-02b-thinking.png" alt=""></div>
+      <video id="v03" class="clip shot" src="assets/video/wide-sim-02.mp4" muted playsinline data-start="19.70" data-duration="15.61" data-track-index="1"></video>
+      <div id="v04" class="clip shot" data-start="35.31" data-duration="5.50" data-track-index="1"><img src="assets/shots/wide-03a-typing.png" alt=""></div>
+      <video id="v05" class="clip shot" src="assets/video/wide-sim-03.mp4" muted playsinline data-start="40.81" data-duration="17.11" data-track-index="1"></video>
+      <div id="v06" class="clip shot" data-start="57.92" data-duration="12.81" data-track-index="1"><img src="assets/shots/wide-04a-typing.png" alt=""></div>
+      <div id="v07" class="clip shot" data-start="70.73" data-duration="6.40" data-track-index="1"><img src="assets/shots/wide-06c-reply.png" alt=""></div>
+      <div id="v08" class="clip shot" data-start="77.13" data-duration="14.11" data-track-index="1"><img src="assets/shots/ta-02c-reply.png" alt=""></div>
+      <div id="v09" class="clip shot" data-start="91.25" data-duration="3.90" data-track-index="1"><img src="assets/shots/magnet-02a-typing.png" alt=""></div>
+      <video id="v10" class="clip shot" src="assets/video/magnet-sim-02.mp4" muted playsinline data-start="95.15" data-duration="5.80" data-track-index="1"></video>
+      <div id="v11" class="clip shot" data-start="100.95" data-duration="5.80" data-track-index="1"><img src="assets/shots/web-lib-2-search.png" alt=""></div>
+      <div id="v12" class="clip shot" data-start="106.75" data-duration="7.40" data-track-index="1"><img src="assets/shots/web-parent-1.png" alt=""></div>
+      <div id="v13" class="clip shot" data-start="114.15" data-duration="5.10" data-track-index="1"><img src="assets/shots/web-lib-3-magnet.png" alt=""></div>
+      <div id="v14" class="clip shot" data-start="119.25" data-duration="8.10" data-track-index="1"><img src="assets/shots/web-lib-4-improve.png" alt=""></div>
+      <div id="v15" class="clip shot" data-start="127.35" data-duration="6.70" data-track-index="1"><img src="assets/shots/web-lib-5-versions-delete.png" alt=""></div>
+      <div id="card-hook" class="clip card" data-start="0.00" data-duration="9.30" data-track-index="2"><div class="inner"><p class="eyebrow">Saathi · साथी</p><h1>Riya, Class 7.</h1><p class="sub">A doubt about photosynthesis.<br>No one at home to ask.</p></div></div>
+      <div id="card-tech" class="clip card" data-start="134.05" data-duration="12.40" data-track-index="2"><div class="inner"><h2>Runs anywhere. Works with no keys.</h2><pre>docker compose up</pre><ul class="pills"><li>Offline tutor + browser voice</li><li>Bring your own key</li><li>Claude · OpenAI · Gemini</li><li>ElevenLabs · Sarvam speech</li><li>9 Indian languages</li></ul></div></div>
+      <div id="card-end" class="clip card" data-start="146.35" data-duration="7.60" data-track-index="2" data-hold="true"><div class="inner"><p class="eyebrow">Saathi · साथी</p><h1 class="tag">Every child gets a patient older brother who listens.</h1><p class="links">saathi.devbhushan.in<br>github.com/dev12321/eduhelix-saathi</p></div></div>
+      <div id="chip00" class="clip chip-host" data-start="9.70" data-duration="5.90" data-track-index="3"><span class="chip">saathi.devbhushan.in  ·  9 languages</span></div>
+      <div id="chip01" class="clip chip-host" data-start="15.60" data-duration="3.10" data-track-index="3"><span class="chip">She asks out loud (typed here for the demo)</span></div>
+      <div id="chip02" class="clip chip-host" data-start="29.11" data-duration="6.00" data-track-index="3"><span class="chip">Live simulation, reused from the library</span></div>
+      <div id="chip03" class="clip chip-host" data-start="35.41" data-duration="5.20" data-track-index="3"><span class="chip">A follow-up question mid-lesson</span></div>
+      <div id="chip04" class="clip chip-host" data-start="58.02" data-duration="4.40" data-track-index="3"><span class="chip">Answer cards, or just say it</span></div>
+      <div id="chip05" class="clip chip-host" data-start="70.83" data-duration="5.90" data-track-index="3"><span class="chip">Topic done: +1 star</span></div>
+      <div id="chip06" class="clip chip-host" data-start="83.85" data-duration="7.20" data-track-index="3"><span class="chip">Tamil: a new simulation is being drawn</span></div>
+      <div id="chip07" class="clip chip-host" data-start="91.35" data-duration="3.60" data-track-index="3"><span class="chip">Next child asks about magnets…</span></div>
+      <div id="chip08" class="clip chip-host" data-start="95.25" data-duration="5.60" data-track-index="3"><span class="chip">…and gets the saved simulation instantly</span></div>
+      <div id="chip09" class="clip chip-host" data-start="101.05" data-duration="5.50" data-track-index="3"><span class="chip">Matched by meaning, not keywords</span></div>
+      <div id="chip10" class="clip chip-host" data-start="106.85" data-duration="7.10" data-track-index="3"><span class="chip">For parents and teachers</span></div>
+      <div id="chip11" class="clip chip-host" data-start="114.25" data-duration="4.90" data-track-index="3"><span class="chip">Simulation library: search, preview, improve</span></div>
+      <div id="chip12" class="clip chip-host" data-start="119.35" data-duration="7.80" data-track-index="3"><span class="chip">Choices in plain words</span></div>
+      <div id="chip13" class="clip chip-host" data-start="127.45" data-duration="6.40" data-track-index="3"><span class="chip">Versions · PIN-protected changes</span></div>
+      <div id="cap00" class="clip cap-host" data-start="19.70" data-duration="9.11" data-track-index="4"><p class="cap">“Great question, Riya! Plants make their own food, glucose, in their leaves from sunlight, water and carbon dioxide. They also give out oxygen.”</p></div>
+      <div id="cap01" class="clip cap-host" data-start="41.11" data-duration="12.71" data-track-index="4"><p class="cap">“Sunlight is energy, like the electricity a phone needs to charge. The leaf catches it and joins water and carbon dioxide into glucose.”</p></div>
+      <div id="cap02" class="clip cap-host" data-start="62.72" data-duration="7.81" data-track-index="4"><p class="cap">“Exactly right, Riya! Without sunlight the leaf can’t catch energy, so making glucose stops.”</p></div>
+      <div id="cap03" class="clip cap-host" data-start="70.83" data-duration="5.90" data-track-index="4"><p class="cap">“Recap: the plant makes glucose from sunlight, water and carbon dioxide, and gives out oxygen.”</p></div>
+      <div id="cap04" class="clip cap-host" data-start="77.23" data-duration="6.31" data-track-index="4"><p class="cap">“Photosynthesis is how plants make their own food using sunlight…” (Tamil)</p></div>
+      <audio id="a-n01" class="clip" src="assets/audio/n01.m4a" data-start="0.60" data-duration="8.50" data-track-index="5"></audio>
+      <audio id="a-n02" class="clip" src="assets/audio/n02.m4a" data-start="9.40" data-duration="5.90" data-track-index="5"></audio>
+      <audio id="a-n03" class="clip" src="assets/audio/n03.m4a" data-start="15.60" data-duration="3.10" data-track-index="5"></audio>
+      <audio id="a-s02" class="clip" src="assets/audio/s02.m4a" data-start="19.70" data-duration="9.11" data-track-index="5"></audio>
+      <audio id="a-n04" class="clip" src="assets/audio/n04.m4a" data-start="29.11" data-duration="6.00" data-track-index="5"></audio>
+      <audio id="a-n05" class="clip" src="assets/audio/n05.m4a" data-start="35.41" data-duration="5.20" data-track-index="5"></audio>
+      <audio id="a-s03" class="clip" src="assets/audio/s03.m4a" data-start="41.11" data-duration="12.71" data-track-index="5"></audio>
+      <audio id="a-n06" class="clip" src="assets/audio/n06.m4a" data-start="54.12" data-duration="3.60" data-track-index="5"></audio>
+      <audio id="a-n07" class="clip" src="assets/audio/n07.m4a" data-start="58.02" data-duration="4.40" data-track-index="5"></audio>
+      <audio id="a-s04" class="clip" src="assets/audio/s04.m4a" data-start="62.72" data-duration="7.81" data-track-index="5"></audio>
+      <audio id="a-s06" class="clip" src="assets/audio/s06.m4a" data-start="70.83" data-duration="5.90" data-track-index="5"></audio>
+      <audio id="a-sta" class="clip" src="assets/audio/sta.m4a" data-start="77.23" data-duration="6.31" data-track-index="5"></audio>
+      <audio id="a-n08" class="clip" src="assets/audio/n08.m4a" data-start="83.85" data-duration="7.20" data-track-index="5"></audio>
+      <audio id="a-n09" class="clip" src="assets/audio/n09.m4a" data-start="91.35" data-duration="15.20" data-track-index="5"></audio>
+      <audio id="a-n10" class="clip" src="assets/audio/n10.m4a" data-start="106.85" data-duration="7.10" data-track-index="5"></audio>
+      <audio id="a-n11" class="clip" src="assets/audio/n11.m4a" data-start="114.25" data-duration="12.90" data-track-index="5"></audio>
+      <audio id="a-n12" class="clip" src="assets/audio/n12.m4a" data-start="127.45" data-duration="6.40" data-track-index="5"></audio>
+      <audio id="a-n13" class="clip" src="assets/audio/n13.m4a" data-start="134.25" data-duration="12.00" data-track-index="5"></audio>
+      <audio id="a-n14" class="clip" src="assets/audio/n14.m4a" data-start="146.55" data-duration="4.80" data-track-index="5"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#v00 img", {scale: 1}, {scale: 1.035, duration: 6.30, ease: "none"}, 9.30);
+      tl.fromTo("#v01 img", {scale: 1}, {scale: 1.035, duration: 3.50, ease: "none"}, 15.40);
+      tl.fromTo("#v02 img", {scale: 1}, {scale: 1.035, duration: 0.80, ease: "none"}, 18.90);
+      tl.fromTo("#v04 img", {scale: 1}, {scale: 1.035, duration: 5.50, ease: "none"}, 35.31);
+      tl.fromTo("#v06 img", {scale: 1}, {scale: 1.035, duration: 12.81, ease: "none"}, 57.92);
+      tl.fromTo("#v07 img", {scale: 1}, {scale: 1.035, duration: 6.40, ease: "none"}, 70.73);
+      tl.fromTo("#v08 img", {scale: 1}, {scale: 1.035, duration: 14.11, ease: "none"}, 77.13);
+      tl.fromTo("#v09 img", {scale: 1}, {scale: 1.035, duration: 3.90, ease: "none"}, 91.25);
+      tl.fromTo("#v11 img", {scale: 1}, {scale: 1.035, duration: 5.80, ease: "none"}, 100.95);
+      tl.fromTo("#v12 img", {scale: 1}, {scale: 1.035, duration: 7.40, ease: "none"}, 106.75);
+      tl.fromTo("#v13 img", {scale: 1}, {scale: 1.035, duration: 5.10, ease: "none"}, 114.15);
+      tl.fromTo("#v14 img", {scale: 1}, {scale: 1.035, duration: 8.10, ease: "none"}, 119.25);
+      tl.fromTo("#v15 img", {scale: 1}, {scale: 1.035, duration: 6.70, ease: "none"}, 127.35);
+      tl.fromTo("#card-hook .inner", {scale: 1}, {scale: 1.04, duration: 9.30, ease: "none"}, 0.00);
+      tl.from("#card-hook .sub", {opacity: 0, y: 24, duration: 0.6, ease: "power3.out"}, 3.60);
+      tl.fromTo("#card-tech .inner", {scale: 1}, {scale: 1.04, duration: 12.40, ease: "none"}, 134.05);
+      tl.from("#card-tech h2, #card-tech pre", {opacity: 0, y: 24, duration: 0.5, stagger: 0.4, ease: "power3.out"}, 134.15);
+      tl.from("#card-tech .pills li", {opacity: 0, y: 18, duration: 0.4, stagger: 1.6, ease: "power2.out"}, 136.25);
+      tl.fromTo("#card-end .inner", {scale: 1}, {scale: 1.04, duration: 7.60, ease: "none"}, 146.35);
+      tl.from("#card-end .inner > *", {opacity: 0, y: 24, duration: 0.5, stagger: 0.25, ease: "power3.out"}, 146.45);
+      tl.from("#chip00 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 9.70);
+      tl.from("#chip01 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 15.60);
+      tl.from("#chip02 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 29.11);
+      tl.from("#chip03 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 35.41);
+      tl.from("#chip04 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 58.02);
+      tl.from("#chip05 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 70.83);
+      tl.from("#chip06 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 83.85);
+      tl.from("#chip07 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 91.35);
+      tl.from("#chip08 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 95.25);
+      tl.from("#chip09 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 101.05);
+      tl.from("#chip10 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 106.85);
+      tl.from("#chip11 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 114.25);
+      tl.from("#chip12 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 119.35);
+      tl.from("#chip13 .chip", {opacity: 0, x: -20, duration: 0.35, ease: "power2.out"}, 127.45);
+      tl.from("#cap00 .cap", {opacity: 0, y: 12, duration: 0.3, ease: "power2.out"}, 19.70);
+      tl.from("#cap01 .cap", {opacity: 0, y: 12, duration: 0.3, ease: "power2.out"}, 41.11);
+      tl.from("#cap02 .cap", {opacity: 0, y: 12, duration: 0.3, ease: "power2.out"}, 62.72);
+      tl.from("#cap03 .cap", {opacity: 0, y: 12, duration: 0.3, ease: "power2.out"}, 70.83);
+      tl.from("#cap04 .cap", {opacity: 0, y: 12, duration: 0.3, ease: "power2.out"}, 77.23);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

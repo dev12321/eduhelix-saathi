@@ -11,3 +11,10 @@ data/
 # Wrangler local state
 .wrangler/
 .dev.vars
+
+# Walkthrough video: the MP4 is published elsewhere; raw captures and tools stay local
+docs/video/*.mp4
+docs/video/src/cap/node_modules/
+docs/video/src/cap/out/
+docs/video/src/cap/chrome-path.txt
+docs/video/src/film/assets/

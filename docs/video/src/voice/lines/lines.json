@@ -1,0 +1,16 @@
+{
+ "n01": "[warm] Meet Riya. Class seven, a small town in India. [pause] She's stuck on photosynthesis, and there's no one at home to ask.",
+ "n02": "[hopeful] So she asks Saathi. A voice-first tutor that listens, in nine Indian languages.",
+ "n03": "She asks the way she thinks, in Hinglish.",
+ "n04": "[impressed] Saathi answers in her language, and a moving simulation appears, straight from its library.",
+ "n05": "[curious] Now a follow-up. Not an answer, a real question: why sunlight?",
+ "n06": "It answers that first, then checks she understood.",
+ "n07": "[warm] Answers are judged kindly. And a finished topic earns a star.",
+ "n08": "Same tutor, in Tamil. And for a topic it hasn't drawn yet, a new simulation starts drawing on the fly.",
+ "n09": "[thoughtful] Drawing is the slow part. So every simulation is saved, with a title, a description and tags. [pause] The next child who asks, in any words, gets it instantly, matched by meaning with a small search model inside the app.",
+ "n10": "Parents and teachers hear a short summary, with strengths, weak spots, and the doubts Saathi couldn't answer.",
+ "n11": "In the simulation library, a teacher can search everything Saathi has drawn, and improve it. [pause] Describe the change, then choose who redraws it, and how carefully it thinks, all in plain words.",
+ "n12": "Every change is a new version, children always see the newest, and changes need a teacher PIN.",
+ "n13": "Saathi runs with one command, docker compose up, even with no keys, using an offline tutor and the browser's own voice. Bring your own key for Claude, OpenAI or Gemini.",
+ "n14": "[warm] Saathi. Every child gets a patient older brother who listens."
+}

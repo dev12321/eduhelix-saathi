@@ -39,6 +39,12 @@ Use HTTPS for any hosted deployment.
 
 Copy `.env.example` to `.env` and fill in only what you have, or export the variables before `docker compose up`. `LLM_PROVIDER`, `STT_PROVIDER` and `TTS_PROVIDER` force a provider (`auto`, a provider id, or `browser`/`none`). In `auto` mode a user's own key is used before the server's; `STT_ORDER` / `LLM_ORDER` / `TTS_ORDER` (and per language, e.g. `STT_ORDER_EN`) set the priority, and a failing provider falls through to the next one. `/api/turn`, `/api/stt`, `/api/tts` and `/api/visual` are rate-limited per IP (`RATE_LIMIT_*`). Sessions are kept in the `saathi-data` Docker volume.
 
+### Hosting on Cloudflare (how the live link runs)
+
+The live site runs the same Docker image on [Cloudflare Containers](https://developers.cloudflare.com/containers/): a small Worker (`cf/worker.ts`, `wrangler.jsonc`) answers saathi.devbhushan.in and forwards every request to one container. The container's disk is temporary, so its SQLite database is restored from an R2 bucket on start and copied back after every change (`lib/server/backup.ts`, off unless `SAATHI_BACKUP_URL` is set). Keys are Worker secrets. The instance is pinned to Western Europe because Anthropic's API refuses requests from some regions (a container placed in Hong Kong got 403).
+
+Deploy: build for `linux/amd64` (`podman build --platform linux/amd64 -t saathi:amd64 .`), push with `podman push --format v2s2 <registry.cloudflare.com/...>`, put the pushed digest in `wrangler.jsonc`, then `npx wrangler deploy` and `npx wrangler secret bulk <file>`.
+
 ## How the conversation works
 
 **With an AI key, every turn is live** (on Claude Haiku 5.5 at low effort by default: fast and cheap; first drawings use Haiku too). Claude (or the configured LLM) runs each turn with the recent conversation (last 16 messages), the child's name, language, topic and score, and the library simulations that match what was just said. It answers follow-up questions ("sunlight hi kyun chahiye?") before going on, judges spoken answers itself, asks one small question at a time, offers tap-able replies, and wraps a topic up with a recap and a star after 2-4 questions. Replies take about 3-5 seconds. Its JSON reply is turned into the same screen output as before (`lib/engine/live.ts`). Repeat, slower and silence stay instant, and if the AI fails a turn the offline tutor answers that turn.

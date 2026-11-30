@@ -45,12 +45,14 @@ export class SaathiContainer extends DurableObject<Env> {
       for (const k of PASS) if (typeof this.env[k] === 'string' && this.env[k]) env[k] = this.env[k] as string;
       c.start({ image: c.images.base, instance: 'standard-1', enableInternet: true, env });
     }
-    await c.setInactivityTimeout(KEEP_AWAKE_MS);
     // Wait until the web server answers (it first restores the database from R2).
     for (let i = 0; i < 300; i++) {
       try {
         const r = await c.getTcpPort(PORT).fetch('http://container/api/status', { signal: AbortSignal.timeout(2000) });
-        if (r.ok) return;
+        if (r.ok) {
+          await c.setInactivityTimeout(KEEP_AWAKE_MS).catch((err) => console.warn('[saathi] keep-awake not set:', String(err)));
+          return;
+        }
       } catch { /* not up yet */ }
       await new Promise((ok) => setTimeout(ok, 500));
     }
@@ -63,6 +65,7 @@ export class SaathiContainer extends DurableObject<Env> {
       this.ready ??= this.start();
       await this.ready;
     } catch (err) {
+      console.error('[saathi] container start failed:', err instanceof Error ? err.stack || err.message : String(err));
       this.ready = null;
       return new Response('Saathi is starting up. Please try again in a minute.', { status: 503, headers: { 'retry-after': '30' } });
     }
@@ -73,8 +76,16 @@ export class SaathiContainer extends DurableObject<Env> {
   }
 }
 
+/**
+ * The one Saathi instance. Pinned to Western Europe: Anthropic's API refuses
+ * requests from some regions (a container placed in Hong Kong got 403), and
+ * Europe is close to India.
+ */
+const INSTANCE = 'saathi-weur';
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return env.SAATHI.getByName('saathi').fetch(request);
+    const stub = env.SAATHI.get(env.SAATHI.idFromName(INSTANCE), { locationHint: 'weur' });
+    return stub.fetch(request);
   },
 };

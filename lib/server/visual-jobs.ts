@@ -75,6 +75,8 @@ export const normalizeIdea = (idea: string): string => String(idea).trim().slice
 function safeFind(q: { lang: string; title: string; idea: string }) {
   try { return findSimulation(q, { count: false }); } catch (err) { console.warn('[library] lookup failed:', (err as Error).message); return null; }
 }
-function safeSave(s: { lang: string; title: string; idea: string; html: string; provider: string | null }) {
-  try { saveSimulation(s); } catch (err) { console.warn('[library] save failed:', (err as Error).message); }
+function safeSave(s: { lang: string; title: string; idea: string; html: string; provider: string | null; description?: string; tags?: string[] }): Promise<number | null> {
+  try {
+    return saveSimulation(s).catch((err) => { console.warn('[library] save failed:', (err as Error).message); return null; });
+  } catch (err) { console.warn('[library] save failed:', (err as Error).message); return Promise.resolve(null); }
 }

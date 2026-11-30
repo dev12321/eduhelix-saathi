@@ -31,6 +31,25 @@ const MIGRATIONS: string[] = [
      last_used_at TEXT
    );
    CREATE INDEX IF NOT EXISTS simulations_lang ON simulations(lang);`,
+  // 2: searchable, editable library (description, tags, meaning vector, versions)
+  `ALTER TABLE simulations ADD COLUMN description TEXT NOT NULL DEFAULT '';
+   ALTER TABLE simulations ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
+   ALTER TABLE simulations ADD COLUMN embedding TEXT;
+   ALTER TABLE simulations ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+   ALTER TABLE simulations ADD COLUMN updated_at TEXT;
+   CREATE TABLE IF NOT EXISTS simulation_versions (
+     sim_id INTEGER NOT NULL,
+     version INTEGER NOT NULL,
+     title TEXT NOT NULL,
+     description TEXT NOT NULL,
+     tags TEXT NOT NULL,
+     html TEXT NOT NULL,
+     note TEXT,
+     created_at TEXT NOT NULL,
+     PRIMARY KEY (sim_id, version)
+   );
+   INSERT OR IGNORE INTO simulation_versions (sim_id, version, title, description, tags, html, note, created_at)
+     SELECT id, 1, title, '', '[]', html, 'first drawing', created_at FROM simulations;`,
 ];
 
 const g = globalThis as unknown as { __saathiDb?: { db: DatabaseSync; file: string } };

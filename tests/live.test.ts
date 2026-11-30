@@ -106,4 +106,13 @@ describe('applying a live reply', () => {
     expect(s.chat?.length).toBe(LIVE_HISTORY);
     expect(s.chat?.at(-1)?.text).toBe('ok ' + (LIVE_HISTORY + 9));
   });
+
+  it('English: no Hinglish examples to copy, and cards and titles must match the language', () => {
+    const s = session(); s.lang = 'en';
+    const p = livePrompt(s, { text: 'what is friction' }, []);
+    expect(p.system).not.toMatch(/ek example do|Kuch aur/);
+    expect(p.system).toMatch(/cards, the topic title and captions in the same language as "say"/);
+    const hi = livePrompt(session(), { text: 'friction kya hai' }, []);
+    expect(hi.system).toMatch(/ek example do/); // Hinglish keeps its own example
+  });
 });

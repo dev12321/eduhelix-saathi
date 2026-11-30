@@ -115,4 +115,13 @@ describe('applying a live reply', () => {
     const hi = livePrompt(session(), { text: 'friction kya hai' }, []);
     expect(hi.system).toMatch(/ek example do/); // Hinglish keeps its own example
   });
+
+  it('English: the topic title is the plain English name, never "Gharshan (Friction)"', () => {
+    const s = session(); s.lang = 'en';
+    const a = applyLiveReply(s, JSON.stringify({ say: 'Friction slows things.', topic: { title: 'Gharshan (Friction)', titleEn: 'Friction' } }), { text: 'what is friction' }, []);
+    expect(a.out.show.title).toBe('Friction');
+    const t = session(); t.lang = 'en';
+    const b = applyLiveReply(t, JSON.stringify({ say: 'ok', topic: { title: 'Gharshan (Friction)' } }), { text: 'x' }, []);
+    expect(b.out.show.title).toBe('Friction');
+  });
 });

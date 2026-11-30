@@ -142,7 +142,13 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   if (name && /\p{L}/u.test(name)) s.name = nameInSpokenScript(name, s.lang);
 
   const topic = x.topic && typeof x.topic === 'object' ? (x.topic as Record<string, unknown>) : null;
-  const title = clean(topic?.title, 60);
+  let title = clean(topic?.title, 60);
+  if (s.lang === 'en' && title) {
+    // English shows the English name only (the model sometimes writes "Gharshan (Friction)").
+    const en = clean(topic?.titleEn, 60);
+    const inBrackets = title.match(/^.+?\(\s*([A-Za-z][A-Za-z \-']*)\s*\)$/);
+    title = en || (inBrackets ? inBrackets[1].trim() : title);
+  }
   if (title && title !== s.live?.title) {
     record(s, false);
     const titleEn = clean(topic?.titleEn, 60), emoji = clean(topic?.emoji, 8), subject = clean(topic?.subject, 20);

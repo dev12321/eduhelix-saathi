@@ -116,9 +116,13 @@ Rules:
 - Never touch window.parent, top, opener, location, cookies, storage or the network.
 - Size budget: aim for 8-15 KB (under 12,000 characters). Write compact code: reuse small helper functions and loops to draw repeated parts, short names, no comments, no long path data.`;
 
+const ENGLISH_LABELS = '- ALL visible text (labels, the live caption, button text) in plain, simple English for a Class 6-8 child, with no Hindi or Hinglish words (these drawings are shared by children who speak Tamil, Telugu, Kannada, Bengali, Marathi and Gujarati). Labels short. Numbers as digits.';
+
 export function visualSystemPrompt(lang: Lang): string {
   const l = specOf(lang);
-  return VISUAL_SYSTEM.replace('LANGUAGE', l.prompt.style).replace('SCRIPT', SCRIPT_NAMES[l.script]);
+  const base = VISUAL_SYSTEM.replace('LANGUAGE', l.prompt.style).replace('SCRIPT', SCRIPT_NAMES[l.script]);
+  // The Hinglish label example would be copied into English drawings.
+  return lang === 'en' ? base.replace(/^- ALL visible text .*$/m, ENGLISH_LABELS) : base;
 }
 
 export function visualUserPrompt(idea: string, ctx: { title?: string; explain?: string }): string {

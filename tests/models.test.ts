@@ -65,3 +65,14 @@ describe('improve with AI: the teacher picks the model and effort', () => {
     expect(await anthropic.complete('s', 'u', ctx, { task: 'live' })).toBeNull();
   });
 });
+
+describe('simulation labels', () => {
+  test('English drawings (shared by the translated languages) are plain English, with no Hinglish examples to copy', async () => {
+    const { visualSystemPrompt } = await import('@/lib/plugins/llm/prompt');
+    const en = visualSystemPrompt('en');
+    expect(en).toMatch(/plain, simple English/);
+    expect(en).toMatch(/no Hindi or Hinglish/);
+    expect(en).not.toMatch(/Aane wali kiran|Darpan/);
+    expect(visualSystemPrompt('hi')).toMatch(/Aane wali kiran/); // Hinglish keeps its example
+  });
+});

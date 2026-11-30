@@ -295,6 +295,7 @@ export const ta: Locale = {
       empty: 'இன்னும் lesson எதுவும் இல்ல. சாத்தியில ஒரு lesson முடிச்சா இங்கே தெரியும்.',
       openSaathi: 'சாத்தியைத் திறங்க',
       library: 'சிமுலேஷன் நூலகம்',
+      settings: 'AI அமைப்புகள்',
       children: 'குழந்தைகள்',
       lastActive: (when) => `கடைசியா ${when}`,
       play: 'Summary கேளுங்க',

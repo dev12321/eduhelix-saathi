@@ -17,9 +17,9 @@ export function envValue(env: Env, name: string | undefined): string | undefined
 
 /** Default models (each overridable by its env var). */
 export const MODELS = {
-  // Gameplay (conversation, lessons, first drawings) runs on Haiku: fast and cheap.
-  // Teachers pick a stronger model when they improve a simulation (llm/choices.ts).
-  anthropic: { env: 'CLAUDE_MODEL', default: 'claude-haiku-5-5' },
+  // Claude's models are chosen per job on /settings (llm/choices.ts: chat = Sonnet, drawing =
+  // Opus by default); this is only the fallback when no choice applies.
+  anthropic: { env: 'CLAUDE_MODEL', default: 'claude-sonnet-5-5' },
   openai: { env: 'OPENAI_MODEL', default: 'chat-latest' },
   gemini: { env: 'GEMINI_MODEL', default: 'gemini-3.8-flash' },
   elevenlabsStt: { env: 'ELEVENLABS_STT_MODEL', default: 'scribe_v2' },
@@ -49,7 +49,7 @@ export const TASKS: Record<Task, { timeoutMs: number; maxTokens: number; effort:
   // One live conversation turn: a few spoken sentences plus a little JSON.
   live: { timeoutMs: 30_000, maxTokens: 2500, effort: 'low' }, // Indian scripts cost several times the tokens
   // A rich animated simulation is a lot of SVG and script.
-  visual: { timeoutMs: 240_000, maxTokens: 24000, effort: 'medium' },
+  visual: { timeoutMs: 300_000, maxTokens: 24000, effort: 'medium' }, // Opus by default: careful, and slower
 };
 
 /** Speech calls: one short clip or one line of speech. */

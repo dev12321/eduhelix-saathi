@@ -30,7 +30,7 @@ const MOOD_SETTINGS: Record<Mood, { stability: number; similarity_boost: number;
 };
 
 const CACHE_MAX = 200;
-const cache = new Map<string, Uint8Array>();
+const cache = new Map<string, Speech>();
 export const clearTtsCache = () => cache.clear();
 
 // ---------- voices.json: { "saathi": { "voice_id": default, "voices": { "<lang>": id } } } ----------
@@ -88,9 +88,27 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-type Opts = { voicesFile?: string };
+type Opts = { voicesFile?: string; /** Also return when each character is spoken (for the typewriter). */ timing?: boolean };
+export interface Speech { audio: Uint8Array; mime: string; /** Start time (seconds) of each character of the spoken text (whitespace collapsed). */ times?: number[] }
+interface Alignment { characters?: string[]; character_start_times_seconds?: number[]; character_end_times_seconds?: number[] }
 
-export const elevenlabsTts: TTSPlugin & { synthesize(text: string, mood: Mood, lang: Lang, ctx: Ctx, opts?: Opts): ReturnType<TTSPlugin['synthesize']> } = {
+/**
+ * Per-character start times for `chunk`, from ElevenLabs' alignment of `${tag} ${chunk}`.
+ * The mood tag is not shown, so its characters are skipped. Falls back to even spacing
+ * when the alignment does not line up with the text.
+ */
+export function chunkTimes(chunk: string, tagged: string, a: Alignment | undefined, duration: number): number[] {
+  const starts = a?.character_start_times_seconds || [];
+  const chars = a?.characters || [];
+  const skip = tagged.length - chunk.length;
+  if (chars.length === tagged.length && starts.length === chars.length) return starts.slice(skip).map((t) => Math.max(0, t));
+  const n = chunk.length || 1;
+  return Array.from({ length: chunk.length }, (_, i) => (i / n) * duration);
+}
+
+const b64 = (s: string): Uint8Array => Uint8Array.from(Buffer.from(s, 'base64'));
+
+export const elevenlabsTts: TTSPlugin & { synthesize(text: string, mood: Mood, lang: Lang, ctx: Ctx, opts?: Opts): Promise<Speech | null> } = {
   id: 'elevenlabs',
   label: 'ElevenLabs',
   kind: 'tts',
@@ -114,24 +132,39 @@ export const elevenlabsTts: TTSPlugin & { synthesize(text: string, mood: Mood, l
     if (!chunks.length) return null;
 
     // Scoped to the caller's key: cached audio is only ever served to a key that produced it.
-    const cacheKey = [fingerprint('elevenlabs', ctx.key), voice, TTS_MODEL, code, format, m, chunks.join(' ')].join('|');
+    const cacheKey = [fingerprint('elevenlabs', ctx.key), voice, TTS_MODEL, code, format, m, opts.timing ? 't' : 'a', chunks.join(' ')].join('|');
     const hit = cache.get(cacheKey);
-    if (hit) return { audio: hit, mime: 'audio/mpeg' };
+    if (hit) return hit;
 
     const parts: Uint8Array[] = [];
-    for (const chunk of chunks) {
-      const res = await call('elevenlabs', `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=${format}`, {
+    const times: number[] = [];
+    let offset = 0; // seconds of audio before this chunk
+    for (const [i, chunk] of chunks.entries()) {
+      const tagged = `${MOOD_TAGS[m]} ${chunk}`;
+      const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}${opts.timing ? '/with-timestamps' : ''}?output_format=${format}`;
+      const res = await call('elevenlabs', url, {
         method: 'POST',
-        headers: { 'xi-api-key': ctx.key, 'content-type': 'application/json', accept: 'audio/mpeg' },
-        body: JSON.stringify({ text: `${MOOD_TAGS[m]} ${chunk}`, model_id: TTS_MODEL, language_code: code, voice_settings: MOOD_SETTINGS[m] }),
+        headers: { 'xi-api-key': ctx.key, 'content-type': 'application/json', accept: opts.timing ? 'application/json' : 'audio/mpeg' },
+        body: JSON.stringify({ text: tagged, model_id: TTS_MODEL, language_code: code, voice_settings: MOOD_SETTINGS[m] }),
       }, ctx, SPEECH_TIMEOUT_MS);
-      const audio = new Uint8Array(await res.arrayBuffer());
+      let audio: Uint8Array;
+      if (opts.timing) {
+        const j = (await res.json()) as { audio_base64?: string; alignment?: Alignment };
+        audio = b64(j.audio_base64 || '');
+        const ends = j.alignment?.character_end_times_seconds || [];
+        const duration = ends.length ? ends[ends.length - 1] : 0;
+        if (i > 0) times.push(offset); // the space joining two chunks
+        times.push(...chunkTimes(chunk, tagged, j.alignment, duration).map((t) => t + offset));
+        offset += duration;
+      } else {
+        audio = new Uint8Array(await res.arrayBuffer());
+      }
       if (!audio.length) throw new ProviderError('elevenlabs', 'server', res.status, 'empty audio');
       parts.push(audio);
     }
-    const audio = concat(parts);
-    cache.set(cacheKey, audio);
+    const speech: Speech = { audio: concat(parts), mime: 'audio/mpeg', ...(opts.timing ? { times } : {}) };
+    cache.set(cacheKey, speech);
     if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
-    return { audio, mime: 'audio/mpeg' };
+    return speech;
   },
 };

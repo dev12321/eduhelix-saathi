@@ -237,6 +237,7 @@ export const en: Locale = {
       empty: 'No lessons yet. Finish one lesson in Saathi and it will show up here.',
       openSaathi: 'Open Saathi',
       library: 'Simulation library',
+      settings: 'AI settings',
       children: 'Children',
       lastActive: (when) => `last active ${when}`,
       play: 'Listen to summary',

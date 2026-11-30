@@ -47,12 +47,22 @@ export async function status(s: ByokSettings): Promise<Status | null> {
 }
 
 /** Server voice. Null means "use the browser voice" (no key, rejected key or failure); "busy" means just this once. */
-export async function tts(text: string, mood: Mood, lang: Lang, s: ByokSettings, onRejected?: Rejected): Promise<Blob | null | Busy> {
+/** Saathi's voice for one line: the audio, and (when the provider gives it) when each character is spoken. */
+export interface SpokenLine { blob: Blob; text: string; times: number[] | null }
+
+export async function tts(text: string, mood: Mood, lang: Lang, s: ByokSettings, onRejected?: Rejected): Promise<SpokenLine | null | Busy> {
   try {
-    const res = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json', ...toHeaders(s) }, body: JSON.stringify({ text, mood, lang }) });
+    const res = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json', ...toHeaders(s) }, body: JSON.stringify({ text, mood, lang, timing: true }) });
     if (res.status === 429) return 'busy';
     if (res.status === 401) onRejected?.('tts');
-    return res.ok ? res.blob() : null;
+    if (!res.ok) return null;
+    const j = (await res.json()) as { audio?: string; mime?: string; text?: string; times?: unknown };
+    if (!j.audio) return null;
+    const bin = atob(j.audio);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const times = Array.isArray(j.times) && j.times.every((x) => typeof x === 'number') ? (j.times as number[]) : null;
+    return { blob: new Blob([bytes], { type: j.mime || 'audio/mpeg' }), text: j.text || text, times };
   } catch {
     return null;
   }

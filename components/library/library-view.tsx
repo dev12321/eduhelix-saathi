@@ -8,13 +8,13 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadSettings, toHeaders } from '@/lib/client/keys';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { buildSandboxDoc, diagramHeight } from '@/lib/client/sandbox';
+import { ChoiceGroup, type Choice } from '@/components/ui/choice-group';
+import { buildSandboxDoc, diagramHeight, SIM_THEME } from '@/lib/client/sandbox';
 import { LANGUAGES, LANG_CODES, isLang } from '@/lib/lang/registry';
 
 interface Row { id: number; lang: string; title: string; description: string; tags: string[]; uses: number; version: number; bytes: number; score: number; updatedAt: string | null; createdAt: string }
 interface Version { version: number; title: string; note: string | null; createdAt: string; bytes: number }
 interface Detail { simulation: Row & { html: string; idea: string }; versions: Version[] }
-interface Choice { id: string; label: string; hint: string }
 interface Options { provider: string | null; providerLabel: string | null; choices: { models: Choice[]; efforts: Choice[]; defaultModel: string; defaultEffort: string } | null }
 type Preview = { kind: 'current' } | { kind: 'draft'; html: string; note: string } | { kind: 'old'; version: number; html: string };
 
@@ -171,9 +171,10 @@ export function LibraryView() {
           {pinRequired ? (
             <label className="pin">
               <span>Teacher PIN</span>
-              <input id="pin" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => { setPin(e.target.value); writePin(e.target.value); }} />
+              <input id="pin" type="password" inputMode="numeric" autoComplete="off" placeholder="PIN" aria-label="Teacher PIN" value={pin} onChange={(e) => { setPin(e.target.value); writePin(e.target.value); }} />
             </label>
           ) : <span className="status">Simulation library</span>}
+          <Link className="btn ghost" href="/settings">Settings</Link>
         </span>
       </header>
       <main className="library">
@@ -330,11 +331,9 @@ function SimFrame({ html, lang, title }: { html: string; lang: string; title: st
   const [height, setHeight] = useState<number | null>(null);
   const doc = useMemo(() => {
     if (!html || typeof window === 'undefined') return '';
-    const css = getComputedStyle(document.documentElement);
+    // Always light paper: the drawings use fixed light colours (see SIM_THEME).
     return buildSandboxDoc(html, {
-      ink: css.getPropertyValue('--ink').trim() || '#1F3C88',
-      paper: css.getPropertyValue('--card').trim() || '#fff',
-      accent: css.getPropertyValue('--haldi').trim() || '#F2A516',
+      ...SIM_THEME,
       font: isLang(lang) ? LANGUAGES[lang].font : undefined,
     });
   }, [html, lang]);
@@ -349,21 +348,4 @@ function SimFrame({ html, lang, title }: { html: string; lang: string; title: st
   }, []);
   if (!doc) return null;
   return <iframe ref={frame} className="visual-frame lib-frame" title={`Simulation: ${title}`} sandbox="allow-scripts" srcDoc={doc} referrerPolicy="no-referrer" style={height ? { height } : undefined} />;
-}
-
-function ChoiceGroup({ name, legend, items, value, onChange }: { name: string; legend: string; items: Choice[]; value: string; onChange: (v: string) => void }) {
-  return (
-    <fieldset className="choice-group">
-      <legend>{legend}</legend>
-      <div className="choice-row">
-        {items.map((c) => (
-          <label key={c.id} className="choice-card" data-on={c.id === value}>
-            <input type="radio" name={name} value={c.id} checked={c.id === value} onChange={() => onChange(c.id)} />
-            <b>{c.label}</b>
-            <span>{c.hint}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
 }

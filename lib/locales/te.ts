@@ -268,6 +268,7 @@ export const te: Locale = {
       empty: 'ఇంకా ఏ లెసన్ లేదు. సాథీలో ఒక లెసన్ పూర్తి చేస్తే, అది ఇక్కడ కనిపిస్తుంది.',
       openSaathi: 'సాథీ తెరవండి',
       library: 'సిమ్యులేషన్ లైబ్రరీ',
+      settings: 'AI సెట్టింగ్‌లు',
       children: 'పిల్లలు',
       lastActive: (when) => `చివరిసారి ${when}`,
       play: 'సారాంశం వినండి',

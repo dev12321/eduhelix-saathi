@@ -10,7 +10,8 @@ import * as api from '@/lib/client/api';
 import { EMPTY_SETTINGS, loadSettings, type ByokSettings } from '@/lib/client/keys';
 import { Listener, type ListenErrorKind } from '@/lib/client/listener';
 import { LevelMeter } from '@/lib/client/meter';
-import { Speaker } from '@/lib/client/speaker';
+import { Speaker, spokenText } from '@/lib/client/speaker';
+import { revealed } from '@/lib/client/typewriter';
 import { createRunGuard } from '@/lib/client/run-guard';
 import { requestMicOnce } from '@/lib/client/mic-permission';
 import { heardInput } from '@/lib/client/recognition';
@@ -63,6 +64,8 @@ export function TutorApp() {
   const toggleDev = () => setDevMode((on) => { try { localStorage.setItem('saathi-dev-mode', on ? '0' : '1'); } catch { /* ignore */ } return !on; });
   const [demoRunning, setDemoRunning] = useState(false);
   const [burst, setBurst] = useState(0);
+  // The typewriter: characters of Saathi's line spoken so far (null = show it all).
+  const [spoken, setSpoken] = useState<number | null>(null);
 
   const sessionId = useRef<string | null>(null);
   const demo = useRef<{ cancelled: boolean; savedSession: string | null; savedOut: api.TurnResponse | null } | null>(null);
@@ -110,6 +113,7 @@ export function TutorApp() {
   const guard = useMemo(() => createRunGuard(), []);
   const interrupt = useCallback(() => {
     const t = guard.begin();
+    setSpoken(null);
     voice.speaker.stop();
     voice.listener.stop();
     return t;
@@ -118,8 +122,11 @@ export function TutorApp() {
   const speak = useCallback(async (r: api.TurnResponse, t: number) => {
     if (!guard.isCurrent(t)) return;
     setUi('speaking');
+    setSpoken(0);
     // The voice follows the language of the line (an offline lesson may differ from the UI language).
-    await voice.speaker.speak(r.say, { mood: r.mood, rate: r.rate, lang: r.lang });
+    // The line is typed on screen in step with the voice.
+    await voice.speaker.speak(r.say, { mood: r.mood, rate: r.rate, lang: r.lang, onProgress: (n) => { if (guard.isCurrent(t)) setSpoken(n); } });
+    if (guard.isCurrent(t)) setSpoken(null);
   }, [guard, voice]);
 
   /** Sends one turn. Returns null if a newer run started meanwhile (the reply is dropped). */
@@ -141,7 +148,7 @@ export function TutorApp() {
     return r;
   }, [guard, onRejected]);
 
-  const finish = useCallback((t: number) => { if (guard.isCurrent(t)) setUi('idle'); }, [guard]);
+  const finish = useCallback((t: number) => { if (guard.isCurrent(t)) { setUi('idle'); setSpoken(null); } }, [guard]);
   const micOk = useRef(false);
 
   const onListenError = useCallback((kind: ListenErrorKind) => {
@@ -295,6 +302,7 @@ export function TutorApp() {
     voice.speaker.stop();
     if (run) endDemo(run);
     setUi('idle');
+    setSpoken(null);
   }, [guard, voice, endDemo]);
 
   useEffect(() => {
@@ -322,6 +330,15 @@ export function TutorApp() {
       ].join(' · ')
     : '';
   const stars = out?.show.stars ?? 0;
+  // Saathi's turn begins with thinking dots, which stay until the voice actually starts.
+  const thinking = ui === 'thinking' || (ui === 'speaking' && spoken === 0);
+  const line = useMemo(() => {
+    if (!out || spoken === null || reduce) return null;
+    const full = spokenText(out.say);
+    if (spoken >= full.length) return null;
+    const shown = revealed(full, spoken);
+    return { shown, rest: full.slice(shown.length) };
+  }, [out, spoken, reduce]);
   const busy = ui === 'thinking' || demoRunning;
   const hintText = demoRunning ? t.demoRunning : hint ? t[hint] : t[(`hint${ui[0].toUpperCase()}${ui.slice(1)}`) as 'hintIdle'];
 
@@ -354,19 +371,32 @@ export function TutorApp() {
 
         <VisualExplainer visual={out?.show.visual ?? null} context={{ title: out?.show.title ?? null, explain: out?.say ?? '', lang, settings, t }} />
 
-        {/* One stable live region: screen readers (TalkBack) announce each new line reliably. */}
-        <div className="saathi-live" aria-live="polite" aria-atomic="true" lang={out ? LANGUAGES[out.lang]?.htmlLang : undefined}>
+        {/* One stable live region: screen readers (TalkBack) announce each whole line once; the
+            typewriter and thinking dots on screen are hidden from them. */}
+        <div className="saathi-live" lang={out ? LANGUAGES[out.lang]?.htmlLang : undefined}>
+          <p className="sr-only" aria-live="polite" aria-atomic="true">{out ? out.say : t.tapMic}</p>
           <AnimatePresence mode="wait" initial={false}>
-            <motion.p
-              key={out ? `${sessionId.current}-${out.say}-${out.rate}` : 'intro'}
-              className="saathi"
-              initial={reduce ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? undefined : { opacity: 0 }}
-              transition={{ duration: 0.25 }}
-            >
-              {out ? out.say : t.tapMic}
-            </motion.p>
+            {thinking ? (
+              <motion.div key="thinking" className="thinking" aria-hidden="true"
+                initial={reduce ? false : { opacity: 0, scale: 0.9, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0, scale: 0.95 }} transition={{ duration: 0.2 }}>
+                <span className="thinking-face">🤔</span>
+                <span className="thinking-dots"><i /><i /><i /></span>
+              </motion.div>
+            ) : (
+              <motion.p
+                key={out ? `${sessionId.current}-${out.say}-${out.rate}` : 'intro'}
+                className="saathi" aria-hidden="true"
+                initial={reduce ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                {line === null ? (out ? out.say : t.tapMic) : (
+                  <>{line.shown}<span className="type-caret" /><span className="type-rest">{line.rest}</span></>
+                )}
+              </motion.p>
+            )}
           </AnimatePresence>
         </div>
 
@@ -410,8 +440,10 @@ export function TutorApp() {
           </button>
           {devMode ? <span className="status" lang="en">{statusLine}</span> : null}
         </nav>
-        <NoKeysNotice notice={noKeysNotice(caps)} onAddKeys={() => setKeysOpen(true)} />
       </footer>
+      {/* Below the dock, not inside it: the dock sticks to the bottom of the screen, and on a
+          phone this notice would make it taller than the screen and cover the lesson. */}
+      <div className="below-dock"><NoKeysNotice notice={noKeysNotice(caps)} onAddKeys={() => setKeysOpen(true)} /></div>
 
       {demoRunning ? <button type="button" className="demo-stop" onClick={stopDemo}>{t.demoStop}</button> : null}
 

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
 vi.mock('@/lib/client/api', () => ({
-  tts: vi.fn(() => new Promise<Blob>((r) => setTimeout(() => r(new Blob([new Uint8Array([1])])), 20))),
+  tts: vi.fn((text: string) => new Promise((r) => setTimeout(() => r({ blob: new Blob([new Uint8Array([1])]), text, times: null }), 20))),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -98,4 +98,21 @@ test('a newer speak() supersedes an older one still fetching', async () => {
   const b = s.speak('new');
   await Promise.all([a, b]);
   expect(played.length).toBe(1);
+});
+
+test('the typewriter reaches the end of the line when the server voice finishes', async () => {
+  class FakeAudio extends EventTarget {
+    playbackRate = 1; currentTime = 0; duration = 1;
+    constructor(public src: string) { super(); }
+    play() { setTimeout(() => this.dispatchEvent(new Event('ended')), 1); return Promise.resolve(); }
+    pause() {}
+  }
+  vi.stubGlobal('Audio', FakeAudio);
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+  const { Speaker } = await import('@/lib/client/speaker');
+  const s = new Speaker(() => ({ settings: { keys: {}, choice: {}, remember: false }, lang: 'hi' }), () => {}, () => {});
+  s.serverOn = true;
+  const seen: number[] = [];
+  await s.speak('Hello  there', { onProgress: (n) => seen.push(n) });
+  expect(seen.at(-1)).toBe('Hello there'.length);
 });

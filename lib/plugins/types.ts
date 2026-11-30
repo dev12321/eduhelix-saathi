@@ -60,7 +60,7 @@ export interface STTPlugin extends PluginBase<'stt'> {
 }
 
 export interface TTSPlugin extends PluginBase<'tts'> {
-  synthesize(text: string, mood: Mood, lang: Lang, ctx: Ctx): Promise<{ audio: Uint8Array; mime: string } | null>;
+  synthesize(text: string, mood: Mood, lang: Lang, ctx: Ctx, opts?: { timing?: boolean }): Promise<{ audio: Uint8Array; mime: string; times?: number[] } | null>;
 }
 
 export type Plugin = LLMPlugin | STTPlugin | TTSPlugin;

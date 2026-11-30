@@ -32,8 +32,26 @@ describe('applying a live reply', () => {
     expect(out.say).toBe('Achha sawaal! Sunlight se energy milti hai.');
     expect(out.listen).toBe(true);
     expect(out.show.title).toBe('Photosynthesis');
-    expect(out.show.cards[0]).toEqual({ label: 'Haan, samjha', emoji: '👍', value: 'say:Haan, samjha' });
+    expect(out.show.cards).toEqual([]); // the child talks; buttons only when stuck
     expect(s.chat?.map((m) => m.who)).toEqual(['child', 'saathi']);
+  });
+
+  it('shows answer buttons only after two misses in a row, and hides them after a right answer', () => {
+    const s = session();
+    const cards = [{ label: 'Sunlight', emoji: '☀️' }];
+    const a = applyLiveReply(s, reply({ say: 'Nahi, phir socho.', check: { question: 'Roshni?', correct: false }, cards }), { text: 'paani' }, []);
+    expect(a.out.show.cards).toEqual([]);
+    const b = applyLiveReply(s, reply({ say: 'Kya kaha? Phir se bolo.', confused: true, cards }), { text: 'hmm' }, []);
+    expect(b.out.show.cards[0]).toEqual({ label: 'Sunlight', emoji: '☀️', value: 'say:Sunlight' });
+    const c = applyLiveReply(s, reply({ say: 'Sahi!', check: { question: 'Roshni?', correct: true }, cards }), { text: 'sunlight', tapped: true }, []);
+    expect(c.out.show.cards).toEqual([]);
+  });
+
+  it('unclear speech counts as a miss', () => {
+    const s = session();
+    const cards = [{ label: 'Haan' }];
+    applyLiveReply(s, reply({ say: 'Phir se?', cards }), { text: 'mm', confidence: 0.3 }, []);
+    expect(applyLiveReply(s, reply({ say: 'Ek baar aur?', cards }), { text: 'hm', confidence: 0.2 }, []).out.show.cards).toHaveLength(1);
   });
 
   it('learns the name', () => {

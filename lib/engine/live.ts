@@ -12,6 +12,10 @@ import type { Card, ChatMessage, Lang, Mood, Session, TurnOutput, Visual } from 
 
 /** Messages kept in the session and sent with each turn. */
 export const LIVE_HISTORY = 16;
+/** Answer buttons are a help for a stuck child, not the way to talk: they appear after this many misses in a row. */
+export const CARDS_AFTER_MISSES = 2;
+/** Below this speech-recogniser confidence, Saathi was not sure what it heard (a miss). */
+const UNSURE_HEARING = 0.5;
 
 /** What the prompt needs to know about a library simulation. */
 export interface LibraryHit { id: number; lang: string; title: string; description: string; tags: string[]; score: number }
@@ -63,7 +67,8 @@ Reply ONLY with one JSON object, no prose:
  "topic": {"title": topic name in ${l.prompt.name} (${script}), "titleEn": the same in English, "emoji": one emoji, "subject": "Maths"|"Science"|"Other"} when a topic starts or changes, else omit,
  "check": {"question": the question you had asked, "correct": true|false} ONLY when the child just answered a question you asked,
  "topicDone": true when you wrap up a topic,
- "cards": up to 3 short tappable replies the child might want (answer choices, ${exampleCard}, a next topic), each {"label": "...", "emoji": "..."}, or [],
+ "confused": true when you could not make sense of what the child said, or had to ask them to say it again or confirm what they meant,
+ "cards": up to 3 short tappable replies (answer choices for the question you just asked, ${exampleCard}, a next topic), each {"label": "...", "emoji": "..."}, or []. The child talks by voice; these buttons are only shown when they are stuck, so always include them when you ask a question,
  "sim": ... (see above, optional), "visual": ... (optional),
  "unsure": true only if you could not help with their question,
  "distress": true only when the child may be unsafe (see above)}`;
@@ -137,6 +142,7 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   const say = clean(x?.say, 1200); // room for translated text (Indian scripts run longer)
   if (!x || !say) {
     // Keep the conversation as it was; the child just says it again.
+    if (!input.opening) s.stuck = (s.stuck || 0) + 1;
     return { out: output(s, L.msg.notUnderstood, 'calm', [], input.text, null), sim: null };
   }
   if (!input.opening) push(s, { who: 'child', text: clean(input.text, 300) });
@@ -172,6 +178,11 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
     if (check.correct) s.live.correct += 1;
     else s.live.missed.push(clean(check.question, 120) || '?');
   }
+  // Misses in a row decide whether the answer buttons help this turn.
+  const heardBadly = typeof input.confidence === 'number' && input.confidence < UNSURE_HEARING && !input.tapped;
+  if (input.opening) s.stuck = 0;
+  else if (check?.correct === true) s.stuck = 0;
+  else if (check?.correct === false || x.confused === true || heardBadly) s.stuck = (s.stuck || 0) + 1;
 
   // Pictures: a library simulation it was offered, a new one, a maths picture, or hide.
   let sim: SimRequest | null = null;
@@ -202,13 +213,13 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   const shown = s.live;
   if (x.unsure === true) s.unsure.push({ doubt: clean(input.text, 200), at: now(), reason: 'ai-failed' });
   if (x.distress === true) s.unsure.push({ doubt: clean(input.text, 200), at: now(), reason: 'distress' }); // for the teacher's review
-  const cards: Card[] = Array.isArray(x.cards)
+  const cards: Card[] = (s.stuck || 0) >= CARDS_AFTER_MISSES && Array.isArray(x.cards)
     ? (x.cards as Record<string, unknown>[]).filter((c) => c && typeof c === 'object').slice(0, 3)
       .map((c) => ({ label: clean(c.label, 80), emoji: clean(c.emoji, 8) }))
       .filter((c) => c.label)
       .map((c) => ({ label: c.label, ...(c.emoji ? { emoji: c.emoji } : {}), value: 'say:' + c.label }))
     : [];
-  if (done) record(s, true);
+  if (done) { record(s, true); s.stuck = 0; }
   const mood = MOODS.includes(x.mood as Mood) ? (x.mood as Mood) : 'warm';
   const out = output(s, say, mood, cards, input.text, done ? 'recap' : null, shown);
   return { out, sim };

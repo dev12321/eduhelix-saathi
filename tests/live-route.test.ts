@@ -92,7 +92,7 @@ describe('live AI turns', () => {
         return new Response(JSON.stringify({ translated_text: b.input.split('\n').map((l) => `TA(${l})`).join('\n') }), { status: 200 });
       }
       claudeBodies.push(String(init.body));
-      return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ say: 'Plants make food from sunlight.', topic: { title: 'Photosynthesis', native: 'ஒளிச்சேர்க்கை' }, cards: [{ label: 'Give an example' }] }) }], stop_reason: 'end_turn' }), { status: 200 });
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ say: 'Plants make food from sunlight.', topic: { title: 'Photosynthesis', native: 'ஒளிச்சேர்க்கை' }, confused: true, cards: [{ label: 'Give an example' }] }) }], stop_reason: 'end_turn' }), { status: 200 });
     }));
     const tamil = { ...H, 'x-saathi-key-sarvam': 'sk' };
     const { POST } = await import('@/app/api/turn/route');
@@ -102,10 +102,11 @@ describe('live AI turns', () => {
     expect(r.say).toBe('TA(Plants make food from sunlight.)');
     expect(r.show.title).toBe('ஒளிச்சேர்க்கை'); // the school-book term, not a translation of one word
     expect(r.show.subtitle).toBe('Photosynthesis');
-    expect(r.show.cards[0].label).toBe('TA(Give an example)');
+    expect(r.show.cards).toEqual([]); // one miss: no buttons yet
     expect(sarvamBodies.some((b) => b.target_language_code === 'ta-IN')).toBe(true);
     expect(JSON.parse(claudeBodies[0]).system).toMatch(/translated into Tamil/);
-    await send({ sessionId: start.sessionId, text: 'ஏன்?', confidence: 0.9 });
+    const r2 = await send({ sessionId: start.sessionId, text: 'ஏன்?', confidence: 0.9 });
+    expect(r2.show.cards[0].label).toBe('TA(Give an example)'); // second miss: translated buttons
     const second = JSON.parse(claudeBodies[1]).messages[0].content as string;
     expect(second).toContain('Saathi: Plants make food from sunlight.'); // its own English, not the translation
   });

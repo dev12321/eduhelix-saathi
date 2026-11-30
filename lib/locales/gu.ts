@@ -253,6 +253,7 @@ export const gu: Locale = {
       empty: 'હજી કોઈ lesson નથી. સાથીમાં એક lesson પૂરો કરો, તે અહીં દેખાશે.',
       openSaathi: 'સાથી ખોલો',
       library: 'સિમ્યુલેશન લાઇબ્રેરી',
+      settings: 'AI સેટિંગ્સ',
       children: 'બાળકો',
       lastActive: (when) => `છેલ્લે ${when}`,
       play: 'Summary સાંભળો',

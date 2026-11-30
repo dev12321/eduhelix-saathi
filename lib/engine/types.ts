@@ -127,6 +127,8 @@ export interface Session {
   live?: LiveTopic | null;
   /** Live AI mode: the picture or simulation on screen (stays until replaced or hidden). */
   visualNow?: Visual | null;
+  /** Live mode: misses in a row (wrong answers, unclear speech, replies Saathi had to ask about again). Answer buttons show from 2. */
+  stuck?: number;
 }
 
 export interface ChatMessage { who: 'child' | 'saathi'; text: string }

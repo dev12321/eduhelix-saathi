@@ -8,14 +8,20 @@ export const DIAGRAM_MAX_H = 1400;
 
 const REPORTER = `<script>(function(){var last=0;function send(){var h=Math.ceil(Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0));if(h&&Math.abs(h-last)>2){last=h;parent.postMessage({type:${JSON.stringify(DIAGRAM_HEIGHT_MSG)},height:h},'*');}}addEventListener('load',send);if(typeof ResizeObserver!=='undefined'){new ResizeObserver(send).observe(document.documentElement);}setTimeout(send,50);setTimeout(send,600);})();</script>`;
 
-export function buildSandboxDoc(snippet: string, theme: { ink: string; paper: string; accent: string; font?: string }): string {
+/**
+ * Simulations are always shown on light paper, in dark mode too: the AI draws them with
+ * fixed light colours (white fills, dark labels), which would vanish on a dark page.
+ */
+export const SIM_THEME = { ink: '#1F3C88', paper: '#FFFFFF', accent: '#F2A516' } as const;
+
+export function buildSandboxDoc(snippet: string, theme: { ink: string; paper: string; accent: string; font?: string } = SIM_THEME): string {
   const safe = (c: string) => (/^[#a-zA-Z0-9(),.\s%-]{1,40}$/.test(c) ? c : '#000');
   const font = theme.font && /^[\w\s",-]{1,80}$/.test(theme.font) ? theme.font : '"Baloo 2"';
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; media-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root { --ink: ${safe(theme.ink)}; --paper: ${safe(theme.paper)}; --accent: ${safe(theme.accent)}; color-scheme: light dark; }
+:root { --ink: ${safe(theme.ink)}; --paper: ${safe(theme.paper)}; --accent: ${safe(theme.accent)}; color-scheme: light; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 ${font}, system-ui, sans-serif; }
 body { padding: 8px; }
 svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }

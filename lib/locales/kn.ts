@@ -270,6 +270,7 @@ export const kn: Locale = {
       empty: 'ಇನ್ನೂ ಯಾವ ಲೆಸನ್ ಇಲ್ಲ. ಸಾಥಿಯಲ್ಲಿ ಒಂದು ಲೆಸನ್ ಮುಗಿಸಿ, ಅದು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತೆ.',
       openSaathi: 'ಸಾಥಿ ತೆರೆಯಿರಿ',
       library: 'ಸಿಮ್ಯುಲೇಶನ್ ಲೈಬ್ರರಿ',
+      settings: 'AI ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
       children: 'ಮಕ್ಕಳು',
       lastActive: (when) => `ಕೊನೆಯ ಸಲ ${when}`,
       play: 'ಸಾರಾಂಶ ಕೇಳಿ',

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { anthropic } from '@/lib/plugins/llm/anthropic';
-import { improveChoices, resolveImproveChoice } from '@/lib/plugins/llm/choices';
+import { improveChoices, resolveImproveChoice, ROLE_DEFAULTS } from '@/lib/plugins/llm/choices';
+import { getAiSettings, saveAiSettings } from '@/lib/server/ai-settings';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -14,20 +15,37 @@ const capture = (stop = 'end_turn') => {
 };
 const ctx = { key: 'k' };
 
-describe('gameplay runs on the cheap, fast model', () => {
-  test('Claude Haiku by default, at low effort for a conversation turn', async () => {
+describe('site-wide models: Sonnet talks, Opus draws (changeable on /settings)', () => {
+  afterEach(() => { saveAiSettings({ chat: ROLE_DEFAULTS.chat, sim: ROLE_DEFAULTS.sim }); });
+
+  test('a conversation turn uses Claude Sonnet at low effort by default', async () => {
     const seen = capture();
     expect(await anthropic.complete('s', 'u', ctx, { task: 'live' })).toBe('ok');
-    expect(seen[0].body.model).toBe('claude-haiku-5-5');
+    expect(seen[0].body.model).toBe('claude-sonnet-5-5');
     expect(seen[0].body.output_config).toEqual({ effort: 'low' });
-    expect(seen[0].body.fallbacks).toBeUndefined(); // Haiku has no server-side fallback
   });
 
-  test('drawing a simulation during play also uses Haiku', async () => {
+  test('drawing a simulation uses Claude Opus at medium effort by default', async () => {
     const seen = capture();
+    await anthropic.complete('s', 'u', ctx, { task: 'visual' });
+    expect(seen[0].body.model).toBe('claude-opus-5-5');
+    expect(seen[0].body.output_config).toEqual({ effort: 'medium' });
+  });
+
+  test('a saved setting changes the model and effort for that job only', async () => {
+    saveAiSettings({ chat: { model: 'quick', effort: 'medium' } });
+    const seen = capture();
+    await anthropic.complete('s', 'u', ctx, { task: 'live' });
     await anthropic.complete('s', 'u', ctx, { task: 'visual' });
     expect(seen[0].body.model).toBe('claude-haiku-5-5');
     expect(seen[0].body.output_config).toEqual({ effort: 'medium' });
+    expect(seen[0].body.fallbacks).toBeUndefined(); // Haiku has no server-side fallback
+    expect(seen[1].body.model).toBe('claude-opus-5-5');
+  });
+
+  test('unknown values are stored as the defaults', () => {
+    expect(saveAiSettings({ chat: { model: 'gpt-9', effort: 'ultra' } }).chat).toEqual(ROLE_DEFAULTS.chat);
+    expect(getAiSettings().sim).toEqual(ROLE_DEFAULTS.sim);
   });
 });
 

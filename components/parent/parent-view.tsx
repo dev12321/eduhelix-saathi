@@ -2,7 +2,7 @@
 // Parent & teacher page: a short spoken summary per child, strengths, weak spots,
 // lesson history, and the doubts Saathi could not answer (for the teacher to review).
 // Text comes from the saved language's locale (ui.parent).
-import { ArrowLeft, Shapes, Volume2 } from 'lucide-react';
+import { ArrowLeft, Settings2, Shapes, Volume2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { loadSettings } from '@/lib/client/keys';
@@ -59,7 +59,10 @@ export function ParentView() {
       <main className="parent">
         <h1>{p.title}</h1>
         <p className="lede">{p.lede}</p>
-        <p><Link className="btn ghost" href="/library"><Shapes size={18} aria-hidden="true" /> {p.library}</Link></p>
+        <p className="parent-links">
+          <Link className="btn ghost" href="/library"><Shapes size={18} aria-hidden="true" /> {p.library}</Link>
+          <Link className="btn ghost" href="/settings"><Settings2 size={18} aria-hidden="true" /> {p.settings}</Link>
+        </p>
 
         {children === null ? <p role="status">{p.loading}</p> : null}
         {children && !children.length ? (

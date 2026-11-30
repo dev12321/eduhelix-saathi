@@ -292,6 +292,7 @@ export const bn: Locale = {
       empty: 'এখনও কোনো lesson নেই। সাথীতে একটা lesson শেষ করলে এখানে দেখা যাবে।',
       openSaathi: 'সাথী খুলুন',
       library: 'সিমুলেশন লাইব্রেরি',
+      settings: 'এআই সেটিংস',
       children: 'বাচ্চারা',
       lastActive: (when) => `শেষবার ${when}`,
       play: 'Summary শুনুন',

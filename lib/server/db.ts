@@ -50,6 +50,12 @@ const MIGRATIONS: string[] = [
    );
    INSERT OR IGNORE INTO simulation_versions (sim_id, version, title, description, tags, html, note, created_at)
      SELECT id, 1, title, '', '[]', html, 'first drawing', created_at FROM simulations;`,
+  // 3: site-wide settings set by a teacher (which AI model talks and which draws)
+  `CREATE TABLE IF NOT EXISTS settings (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );`,
 ];
 
 const g = globalThis as unknown as { __saathiDb?: { db: DatabaseSync; file: string } };

@@ -2,6 +2,8 @@ import { call } from '../http';
 import { KEY_ENV, MODELS, TASKS } from '../config';
 import type { LLMPlugin } from '../types';
 import { lessonVia, limits, noteStop, visualVia } from './shared';
+import { resolveRolePick, roleOfTask } from './choices';
+import { getAiSettings } from '@/lib/server/ai-settings';
 
 /** Models that can hand a declined request to a fallback model inside the same call. */
 const HAS_FALLBACK = /^claude-(sonnet|opus)-5-5$/;
@@ -15,7 +17,11 @@ export const anthropic: LLMPlugin = {
   defaultModel: MODELS.anthropic.default,
   async complete(system, user, ctx, opts = {}) {
     const { maxTokens, timeoutMs, task } = limits(opts);
-    const model = opts.model || ctx.model || this.defaultModel;
+    // A teacher's one-off choice (improving a simulation), else the site-wide setting for
+    // this job (chat: talking and lessons; sim: drawing), from /settings.
+    const role = resolveRolePick('anthropic', getAiSettings()[roleOfTask(task)]);
+    const model = opts.model || role.model || ctx.model || this.defaultModel;
+    const effort = opts.effort || role.effort || TASKS[task].effort;
     const fallback = HAS_FALLBACK.test(model);
     const res = await call('anthropic', 'https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -26,7 +32,7 @@ export const anthropic: LLMPlugin = {
       body: JSON.stringify({
         model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }],
         // Thinking is adaptive on current Claude models; effort sets how much (and how fast).
-        output_config: { effort: opts.effort || TASKS[task].effort },
+        output_config: { effort },
         ...(fallback ? { fallbacks: 'default' } : {}),
       }),
     }, ctx, timeoutMs);

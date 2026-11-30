@@ -122,3 +122,13 @@ describe('parseVisualHtml does not reject normal SVG and JS', () => {
     expect(parseVisualHtml('<svg></svg><script>top.location="x"</script>')).toBeNull();
   });
 });
+
+describe('simulations in dark mode', () => {
+  test('are always drawn on light paper (the AI uses fixed light colours)', () => {
+    const doc = buildSandboxDoc('<svg></svg>');
+    expect(doc).toContain('--paper: #FFFFFF');
+    expect(doc).toContain('--ink: #1F3C88');
+    expect(doc).toContain('color-scheme: light;');
+    expect(doc).not.toContain('light dark');
+  });
+});

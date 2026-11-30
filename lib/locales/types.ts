@@ -233,6 +233,8 @@ export interface UiStrings {
     openSaathi: string;
     /** Link to the simulation library (teacher tool). */
     library: string;
+    /** Link to the site-wide AI settings (teacher tool). */
+    settings: string;
     children: string;
     lastActive: (when: string) => string;
     play: string;

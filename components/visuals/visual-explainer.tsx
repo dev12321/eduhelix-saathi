@@ -10,7 +10,7 @@ import type { Visual } from '@/lib/engine/visuals';
 import type { ByokSettings } from '@/lib/client/keys';
 import { customCaption, visualToShow } from './caption';
 import { visual as visualApi } from '@/lib/client/api';
-import { buildSandboxDoc, diagramHeight } from '@/lib/client/sandbox';
+import { buildSandboxDoc, diagramHeight, SIM_THEME } from '@/lib/client/sandbox';
 import { LANGUAGES } from '@/lib/lang/registry';
 import type { UiStrings } from '@/lib/client/i18n';
 
@@ -301,11 +301,9 @@ function Custom({ v, context }: { v: Extract<Visual, { kind: 'custom' }>; contex
 
   const doc = useMemo(() => {
     if (!state.html || typeof window === 'undefined') return '';
-    const css = getComputedStyle(document.documentElement);
+    // Always light paper: the drawings use fixed light colours (see SIM_THEME).
     return buildSandboxDoc(state.html, {
-      ink: css.getPropertyValue('--ink').trim() || '#1F3C88',
-      paper: css.getPropertyValue('--card').trim() || '#fff',
-      accent: css.getPropertyValue('--haldi').trim() || '#F2A516',
+      ...SIM_THEME,
       font: LANGUAGES[lang]?.font,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

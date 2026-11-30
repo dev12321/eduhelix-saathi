@@ -91,7 +91,7 @@ export function livePrompt(s: Session, input: LiveInput, hits: LibraryHit[], o: 
   lines.push(chat.length ? `CONVERSATION SO FAR:\n${chat.map((m) => `${m.who === 'child' ? 'Child' : 'Saathi'}: ${m.text}`).join('\n')}` : 'CONVERSATION SO FAR: (just started)');
   const sure = typeof input.confidence === 'number' && input.confidence < 1 ? ` (speech recogniser ${Math.round(input.confidence * 100)}% sure)` : '';
   lines.push(input.opening
-    ? 'THE CHILD JUST OPENED SAATHI (nothing said yet). Greet them warmly in one or two short sentences, say you are Saathi, and ask their first name. No cards, no topic.'
+    ? `THE CHILD JUST OPENED SAATHI (nothing said yet). Greet them warmly in one or two short sentences, say you are Saathi, and ask their first name. Write it only in ${o.viaEnglish ? 'English' : l.prompt.name}${o.viaEnglish || l.code === 'en' ? ' (a plain English greeting such as "Hello", no Hindi words)' : ''}. No cards, no topic.`
     : input.tapped ? `THE CHILD TAPPED: "${clean(input.text, 120)}"` : `THE CHILD JUST SAID${sure}: "${clean(input.text, 500)}"`);
   return { system: system(l, o.viaEnglish), user: lines.join('\n\n') };
 }

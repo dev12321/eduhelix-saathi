@@ -124,4 +124,12 @@ describe('applying a live reply', () => {
     const b = applyLiveReply(t, JSON.stringify({ say: 'ok', topic: { title: 'Gharshan (Friction)' } }), { text: 'x' }, []);
     expect(b.out.show.title).toBe('Friction');
   });
+
+  it('the greeting instruction names the language (Claude greeted an English child in Hinglish)', () => {
+    const s = session(); s.lang = 'en';
+    expect(livePrompt(s, { text: '', opening: true }, []).user).toMatch(/only in English/);
+    const t = session(); t.lang = 'ta';
+    expect(livePrompt(t, { text: '', opening: true }, [], { viaEnglish: true }).user).toMatch(/only in English/); // translated afterwards
+    expect(livePrompt(session(), { text: '', opening: true }, []).user).toMatch(/only in Hinglish/);
+  });
 });

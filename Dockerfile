@@ -2,13 +2,24 @@
 # Builds and starts with no API keys; keys are read from the environment at request time.
 # Debian slim (not Alpine): the simulation library's local search model runs on
 # onnxruntime, whose native binaries need glibc.
+#
+# Cross-platform: the app is compiled on the build machine's own platform (fast, and
+# Next.js's native compiler does not run under emulation), then the final image gets
+# the native runtime packages for the target platform (e.g. linux/amd64 for Cloudflare
+# Containers built on an ARM Mac). On a single platform this is a normal build.
 
-FROM node:22-bookworm-slim AS deps
+# Native packages for the target platform (installing them needs no compiler).
+FROM node:22-bookworm-slim AS target-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund --omit=dev
+
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-FROM node:22-bookworm-slim AS build
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
@@ -18,9 +29,6 @@ RUN npm run build
 # so nothing is downloaded at run time. If the download fails the build still succeeds
 # and the library falls back to key-word search.
 RUN mkdir -p /app/models && (node -e "import('@huggingface/transformers').then(async (t) => { t.env.cacheDir = '/app/models'; const f = await t.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', { dtype: 'q8' }); const o = await f('test', { pooling: 'mean', normalize: true }); console.log('search model ready', o.dims); })" || echo "search model not downloaded: key-word search only")
-# Only the Linux binaries of the ONNX runtime (Next.js does not copy native packages).
-RUN mkdir -p /app/ort && cp -r node_modules/onnxruntime-node node_modules/onnxruntime-common /app/ort/ \
- && rm -rf /app/ort/onnxruntime-node/bin/napi-v*/darwin /app/ort/onnxruntime-node/bin/napi-v*/win32
 
 FROM node:22-bookworm-slim AS run
 WORKDIR /app
@@ -35,9 +43,15 @@ COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/voices.json ./voices.json
-COPY --from=build --chown=node:node /app/ort/ ./node_modules/
 COPY --from=build --chown=node:node /app/models ./models
-RUN mkdir -p /app/data && chown node:node /app/data
+# Native runtime packages built for this image's platform (the ONNX runtime is not
+# copied by Next.js; sharp's binary must match the platform).
+COPY --from=target-deps --chown=node:node /app/node_modules/onnxruntime-node ./node_modules/onnxruntime-node
+COPY --from=target-deps --chown=node:node /app/node_modules/onnxruntime-common ./node_modules/onnxruntime-common
+COPY --from=target-deps --chown=node:node /app/node_modules/@img ./node_modules/@img
+COPY --from=target-deps --chown=node:node /app/node_modules/sharp ./node_modules/sharp
+RUN rm -rf node_modules/onnxruntime-node/bin/napi-v*/darwin node_modules/onnxruntime-node/bin/napi-v*/win32 \
+ && mkdir -p /app/data && chown node:node /app/data
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

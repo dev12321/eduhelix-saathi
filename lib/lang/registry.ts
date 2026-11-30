@@ -29,6 +29,12 @@ export interface LanguageSpec {
   tts: { elevenlabs?: string };
   /** How the LLM should write lessons in this language. */
   prompt: { name: string; style: string };
+  /**
+   * 'sarvam': the AI tutor writes in English and Sarvam Translate turns it into this
+   * language (much better than an LLM writing it directly). Needs a Sarvam key;
+   * without one the LLM writes in the language itself.
+   */
+  translateVia?: 'sarvam';
 }
 
 const nativeStyle = (name: string) =>
@@ -58,36 +64,42 @@ export const LANGUAGES: Record<LangCode, LanguageSpec> = {
     script: 'Deva', answerScripts: ['Deva', 'Latn'], font: '"Baloo 2"',
     stt: { elevenlabs: 'mar', sarvam: 'mr-IN', openai: 'mr' }, tts: { elevenlabs: 'mr' },
     prompt: { name: 'Marathi', style: nativeStyle('Marathi') },
+    translateVia: 'sarvam',
   },
   bn: {
     code: 'bn', label: 'বাংলা', englishName: 'Bengali', htmlLang: 'bn', bcp47: 'bn-IN',
     script: 'Beng', answerScripts: ['Beng', 'Latn'], font: '"Baloo Da 2"',
     stt: { elevenlabs: 'ben', sarvam: 'bn-IN', openai: 'bn' }, tts: { elevenlabs: 'bn' },
     prompt: { name: 'Bengali', style: nativeStyle('Bengali') },
+    translateVia: 'sarvam',
   },
   ta: {
     code: 'ta', label: 'தமிழ்', englishName: 'Tamil', htmlLang: 'ta', bcp47: 'ta-IN',
     script: 'Taml', answerScripts: ['Taml', 'Latn'], font: '"Baloo Thambi 2"',
     stt: { elevenlabs: 'tam', sarvam: 'ta-IN', openai: 'ta' }, tts: { elevenlabs: 'ta' },
     prompt: { name: 'Tamil', style: nativeStyle('Tamil') },
+    translateVia: 'sarvam',
   },
   te: {
     code: 'te', label: 'తెలుగు', englishName: 'Telugu', htmlLang: 'te', bcp47: 'te-IN',
     script: 'Telu', answerScripts: ['Telu', 'Latn'], font: '"Baloo Tammudu 2"',
     stt: { elevenlabs: 'tel', sarvam: 'te-IN', openai: 'te' }, tts: { elevenlabs: 'te' },
     prompt: { name: 'Telugu', style: nativeStyle('Telugu') },
+    translateVia: 'sarvam',
   },
   kn: {
     code: 'kn', label: 'ಕನ್ನಡ', englishName: 'Kannada', htmlLang: 'kn', bcp47: 'kn-IN',
     script: 'Knda', answerScripts: ['Knda', 'Latn'], font: '"Baloo Tamma 2"',
     stt: { elevenlabs: 'kan', sarvam: 'kn-IN', openai: 'kn' }, tts: { elevenlabs: 'kn' },
     prompt: { name: 'Kannada', style: nativeStyle('Kannada') },
+    translateVia: 'sarvam',
   },
   gu: {
     code: 'gu', label: 'ગુજરાતી', englishName: 'Gujarati', htmlLang: 'gu', bcp47: 'gu-IN',
     script: 'Gujr', answerScripts: ['Gujr', 'Latn'], font: '"Baloo Bhai 2"',
     stt: { elevenlabs: 'guj', sarvam: 'gu-IN', openai: 'gu' }, tts: { elevenlabs: 'gu' },
     prompt: { name: 'Gujarati', style: nativeStyle('Gujarati') },
+    translateVia: 'sarvam',
   },
 };
 

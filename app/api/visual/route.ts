@@ -9,6 +9,7 @@ import { failure, json } from '@/lib/server/run-plugin';
 import { rateLimited } from '@/lib/server/rate-limit';
 import { normalizeIdea, visualJob, visualJobById, type VisualJob } from '@/lib/server/visual-jobs';
 import { countUse, findSimulation, getSimulation } from '@/lib/server/simulations';
+import { translatesVia } from '@/lib/server/translate';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,9 @@ export async function POST(req: Request) {
   if (typeof body.simId === 'number' && Number.isInteger(body.simId)) {
     try {
       const sim = getSimulation(body.simId);
-      if (sim && (!isLang(body.lang) || sim.lang === body.lang)) {
+      const want = isLang(body.lang) ? body.lang : null;
+      const shared = want && translatesVia(want, req.headers) ? 'en' : want; // translated languages share English drawings
+      if (sim && (!want || sim.lang === want || sim.lang === shared)) {
         countUse(sim.id);
         return json({ html: sim.html, provider: sim.provider, library: true, id: sim.id, version: sim.version });
       }
@@ -40,8 +43,10 @@ export async function POST(req: Request) {
   if (!idea) return json({ error: 'missing-idea' }, 400);
   const title = typeof body.title === 'string' ? body.title.slice(0, 80) : '';
   const explain = typeof body.explain === 'string' ? body.explain.slice(0, 600) : '';
-  const lang = body.lang ?? DEFAULT_LANG;
-  if (!isLang(lang)) return json({ error: 'unsupported-lang' }, 400);
+  const asked = body.lang ?? DEFAULT_LANG;
+  if (!isLang(asked)) return json({ error: 'unsupported-lang' }, 400);
+  // Translated languages (Tamil, Telugu, ...) draw once in English and share it.
+  const lang = translatesVia(asked, req.headers) ? 'en' : asked;
 
   // From the library: instant, and works even without an AI key (it is already drawn).
   let saved = null;

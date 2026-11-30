@@ -29,8 +29,13 @@ const specOf = (lang: Lang): LanguageSpec => LANGUAGES[lang] || LANGUAGES[DEFAUL
 const clean = (x: unknown, max: number): string => (typeof x === 'string' ? x.replace(/[<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const now = () => new Date().toISOString();
 
-function system(l: LanguageSpec): string {
+function system(target: LanguageSpec, viaEnglish = false): string {
+  // Translated languages: the tutor writes English, Sarvam translates it for the child.
+  const l = viaEnglish ? LANGUAGES.en : target;
   const script = SCRIPT_NAMES[l.script];
+  const translated = viaEnglish
+    ? `\n- The child's language is ${target.prompt.name}. They may speak ${target.prompt.name} or English. Write everything (say, cards, titles, captions) in simple, plain English: it is translated into ${target.prompt.name} for them automatically. Keep sentences short and clear so they translate well, and do not mix in ${target.prompt.name} words. The one exception: when you give "topic", also add "native": the topic's usual name in ${target.prompt.name} school books, written in ${SCRIPT_NAMES[target.script]} (for example ஒளிச்சேர்க்கை for Photosynthesis in Tamil).`
+    : '';
   return `You are Saathi, a warm, patient older-brother tutor talking by VOICE with a Class 6-8 child in small-town India.
 This is a live conversation: you see what was said so far and reply to what the child just said.
 How to talk:
@@ -41,7 +46,7 @@ How to talk:
 - If you do not know their name yet, ask for it once, kindly; never insist.
 - Never guess the child's gender from their name. Where the language marks the listener's gender, use forms that do not (Hinglish: "kya seekhna hai?", not "seekhna chahogi/chahoge"), unless the child has told you.
 - Stay with school learning and be safe. Gently steer anything else back.
-- Language: ${l.prompt.style}. Write in ${script}. Write for text-to-speech: no markdown, no lists, no symbols, numbers as digits. Saathi is male: use masculine forms for yourself only where ${l.prompt.name} grammar marks the speaker.
+- Language: ${l.prompt.style}. Write in ${script}.${translated} Write for text-to-speech: no markdown, no lists, no symbols, numbers as digits. Saathi is male: use masculine forms for yourself only where ${l.prompt.name} grammar marks the speaker.
 Pictures (show one only when it really helps; it stays on screen until you change or hide it):
 - SIMULATIONS for anything physical that happens or moves (plants, the body, light, sound, forces, electricity, magnets, water cycle, states of matter, the solar system): first look at LIBRARY below. If one fits what you are teaching, use it: "sim":{"use":ID,"caption":"..."}. Otherwise ask for a new one: "sim":{"new":{"title":"English topic name","description":"one English sentence: what the simulation shows","tags":["3 to 6 English keywords"],"idea":"English drawing instruction for the artist: the real scene drawn as pictures (not a flowchart), what moves, and one slider or button the child uses"},"caption":"..."}. A new one takes a minute to draw: keep talking meanwhile. "caption" is one short line telling the child what to try, in the child's language.
 - MATHS pictures (instant): "visual": {"kind":"fraction","parts":N,"shaded":K,"shape":"roti"|"pizza"|"bar"} | {"kind":"percent","shaded":0-100} | {"kind":"area","w":1-10,"h":1-10,"unit":"m"} | {"kind":"share","total":N,"groups":G,"emoji":"🍬"} | {"kind":"number-line","min":A,"max":B,"marks":[{"value":X,"label":"short"}]}.
@@ -58,14 +63,21 @@ Reply ONLY with one JSON object, no prose:
  "unsure": true only if you could not help with their question}`;
 }
 
-export function livePrompt(s: Session, input: LiveInput, hits: LibraryHit[]): { system: string; user: string } {
+export interface LiveOptions {
+  /** The tutor writes English and the reply is translated for the child (Sarvam). */
+  viaEnglish?: boolean;
+  /** Language of library simulations to offer and accept (English for translated languages). */
+  simLang?: string;
+}
+
+export function livePrompt(s: Session, input: LiveInput, hits: LibraryHit[], o: LiveOptions = {}): { system: string; user: string } {
   const l = specOf(s.lang);
   const lines: string[] = [];
   lines.push(`CHILD: ${s.name ? `first name ${s.name}` : 'name not known yet'}. Stars so far: ${s.stars}. Topics finished: ${s.lessons.slice(-6).map((x) => `${x.title} (${x.correct}/${x.total})`).join(', ') || 'none'}.`);
   lines.push(s.live ? `CURRENT TOPIC: ${s.live.title}. Their answers so far: ${s.live.correct} right of ${s.live.total}.` : 'CURRENT TOPIC: none yet.');
   const v = s.visualNow;
   lines.push(`ON SCREEN: ${!v ? 'nothing' : v.kind === 'custom' ? `simulation${v.simId ? ` #${v.simId}` : ''} (${clean(v.caption || v.idea, 80)})` : `a ${v.kind} picture`}.`);
-  const lib = hits.filter((h) => h.lang === s.lang).slice(0, 5);
+  const lib = hits.filter((h) => h.lang === (o.simLang ?? s.lang)).slice(0, 5);
   lines.push(lib.length
     ? `LIBRARY (ready-made simulations in this language that may fit; match is 0-1):\n${lib.map((h) => `#${h.id} ${h.title}: ${h.description}${h.tags.length ? ` [${h.tags.join(', ')}]` : ''} (match ${h.score.toFixed(2)})`).join('\n')}`
     : 'LIBRARY: no ready-made simulation fits.');
@@ -73,7 +85,7 @@ export function livePrompt(s: Session, input: LiveInput, hits: LibraryHit[]): { 
   lines.push(chat.length ? `CONVERSATION SO FAR:\n${chat.map((m) => `${m.who === 'child' ? 'Child' : 'Saathi'}: ${m.text}`).join('\n')}` : 'CONVERSATION SO FAR: (just started)');
   const sure = typeof input.confidence === 'number' && input.confidence < 1 ? ` (speech recogniser ${Math.round(input.confidence * 100)}% sure)` : '';
   lines.push(input.tapped ? `THE CHILD TAPPED: "${clean(input.text, 120)}"` : `THE CHILD JUST SAID${sure}: "${clean(input.text, 500)}"`);
-  return { system: system(l), user: lines.join('\n\n') };
+  return { system: system(l, o.viaEnglish), user: lines.join('\n\n') };
 }
 
 function parseJson(text: string): Record<string, unknown> | null {
@@ -110,7 +122,7 @@ function record(s: Session, done: boolean) {
  * model asked for a new simulation, what to draw. Never throws: a broken reply
  * becomes a gentle "say that again".
  */
-export function applyLiveReply(s: Session, text: string, input: LiveInput, hits: LibraryHit[]): { out: TurnOutput; sim: SimRequest | null } {
+export function applyLiveReply(s: Session, text: string, input: LiveInput, hits: LibraryHit[], o: LiveOptions & { english?: string } = {}): { out: TurnOutput; sim: SimRequest | null } {
   const L = getLocale(s.lang);
   s.turns += 1;
   const x = parseJson(String(text || ''));
@@ -120,7 +132,8 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
     return { out: output(s, L.msg.notUnderstood, 'calm', [], input.text, null), sim: null };
   }
   push(s, { who: 'child', text: clean(input.text, 300) });
-  push(s, { who: 'saathi', text: say });
+  // The tutor's own words go back to it next turn (English for translated languages).
+  push(s, { who: 'saathi', text: clean(o.english, 700) || say });
 
   const name = clean(x.name, 30).split(' ')[0];
   if (name && /\p{L}/u.test(name)) s.name = nameInSpokenScript(name, s.lang);
@@ -147,7 +160,7 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   const caption = clean(sx?.caption, 140);
   if (sx?.hide === true) s.visualNow = null;
   else if (sx && typeof sx.use === 'number') {
-    const h = hits.find((k) => k.id === sx.use && k.lang === s.lang);
+    const h = hits.find((k) => k.id === sx.use && k.lang === (o.simLang ?? s.lang));
     if (h) s.visualNow = { kind: 'custom', idea: h.description || h.title, simId: h.id, ...(caption ? { caption } : {}) };
   } else if (sx?.new && typeof sx.new === 'object') {
     const n = sx.new as Record<string, unknown>;

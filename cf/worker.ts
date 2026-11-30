@@ -14,7 +14,7 @@ const PORT = 3000;
 /** Keep the one container awake through judging (it otherwise sleeps when idle). */
 const KEEP_AWAKE_MS = 96 * 60 * 60 * 1000;
 /** Worker secrets passed to the container as environment variables (only those that are set). */
-const PASS = ['ANTHROPIC_API_KEY', 'CLAUDE_MODEL', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID', 'SARVAM_API_KEY', 'TEACHER_PIN', 'LLM_PROVIDER', 'STT_PROVIDER', 'TTS_PROVIDER'];
+const PASS = ['SAATHI_IMAGE', 'ANTHROPIC_API_KEY', 'CLAUDE_MODEL', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID', 'SARVAM_API_KEY', 'TEACHER_PIN', 'LLM_PROVIDER', 'STT_PROVIDER', 'TTS_PROVIDER'];
 
 /** The container's only way into R2: GET/PUT one object by name. */
 export class R2Gateway extends WorkerEntrypoint<Env> {
@@ -36,7 +36,7 @@ export class R2Gateway extends WorkerEntrypoint<Env> {
 export class SaathiContainer extends DurableObject<Env> {
   private ready: Promise<void> | null = null;
 
-  /** The settings the container should run with; a change (new secret) restarts it. */
+  /** The settings the container should run with; a change (new secret or image) restarts it. */
   private wanted(): Record<string, string> {
     const env: Record<string, string> = { SAATHI_BACKUP_URL: 'http://saathi.r2/saathi.db', RATE_LIMIT_IP_HEADER: 'cf-connecting-ip' };
     for (const k of PASS) if (typeof this.env[k] === 'string' && this.env[k]) env[k] = this.env[k] as string;
@@ -51,7 +51,7 @@ export class SaathiContainer extends DurableObject<Env> {
   private async start(): Promise<void> {
     const c = this.ctx.container!;
     const env = this.wanted();
-    const fp = await this.fingerprint(env);
+    const fp = await this.fingerprint({ ...env, __image: c.images.base ?? '' }); // a new image or secret restarts it
     if (c.running && (await this.ctx.storage.get<string>('env-fingerprint')) !== fp) {
       console.log('[saathi] settings changed: restarting the container');
       await c.destroy().catch(() => {});

@@ -12,6 +12,8 @@ import { applyLiveReply, livePrompt, type LiveInput } from '@/lib/engine/live';
 import type { Session, TurnOutput } from '@/lib/engine/types';
 import { nearDuplicate, searchSimulations } from '@/lib/server/simulations';
 import { warmEmbedder } from '@/lib/server/embed';
+import { translateLines, translateLiveReply, translatesVia } from '@/lib/server/translate';
+import { getLocale } from '@/lib/locales';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,23 +27,33 @@ const OFFER_SCORE = 0.3;
 
 /** One live AI turn. Null when the AI gave no reply (the caller falls back to the offline tutor). */
 async function liveTurn(headers: Headers, s: Session, input: LiveInput): Promise<{ out: TurnOutput; llm: { id: string | null; state: string | null } } | null> {
+  // Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati: the tutor writes English and
+  // Sarvam translates; simulations are drawn once in English and shared by all of them.
+  const via = translatesVia(s.lang, headers);
+  const simLang = via ? 'en' : s.lang;
   const topic = s.live ? ` ${s.live.titleEn || s.live.title}` : '';
-  const hits = await searchSimulations({ query: input.text + topic, lang: s.lang, limit: 5 })
+  const hits = await searchSimulations({ query: input.text + topic, lang: simLang, limit: 5 })
     .then((h) => h.filter((x) => x.score >= OFFER_SCORE))
     .catch((err) => { console.warn('[library] search failed:', (err as Error).message); return []; });
-  const p = livePrompt(s, input, hits);
+  const p = livePrompt(s, input, hits, { viaEnglish: Boolean(via), simLang });
   const run = await runPlugin('llm', headers, (pl, ctx) => pl.complete(p.system, p.user, ctx, { json: true, task: 'live' }), { lang: s.lang });
   if (!run.value) return null;
-  const { out, sim } = applyLiveReply(s, run.value, input, hits);
+  let reply = run.value;
+  let english: string | undefined;
+  if (via) {
+    const t = await translateLiveReply(reply, via);
+    if (t) { reply = t.text; english = t.english; } // else the child sees the English reply
+  }
+  const { out, sim } = applyLiveReply(s, reply, input, hits, { simLang, english });
   if (sim) {
     // Already in the library under other words: show that one, nothing to draw.
-    const dup = await nearDuplicate({ lang: s.lang, ...sim }).catch(() => null);
+    const dup = await nearDuplicate({ lang: simLang, ...sim }).catch(() => null);
     const caption = s.visualNow?.kind === 'custom' ? s.visualNow.caption : undefined;
     if (dup) {
       s.visualNow = { kind: 'custom', idea: dup.description || dup.title, simId: dup.id, ...(caption ? { caption } : {}) };
       out.show.visual = s.visualNow;
     } else {
-      visualJob(headers, sim.idea, { title: sim.title, explain: out.say.slice(0, 600), description: sim.description, tags: sim.tags }, s.lang);
+      visualJob(headers, sim.idea, { title: sim.title, explain: (english || out.say).slice(0, 600), description: sim.description, tags: sim.tags }, simLang as typeof s.lang);
     }
   }
   return { out, llm: { id: run.provider, state: run.state } };
@@ -124,5 +136,13 @@ export async function POST(req: Request) {
   // A lesson with an AI simulation: start drawing it now, while Saathi talks.
   const v = out.show.visual;
   if (r.plugin && v && v.kind === 'custom') visualJob(req.headers, v.idea, { title: out.show.title ?? '', explain: out.say.slice(0, 600) }, s.lang);
+  // Scripted lines (greeting, "are you there?") in translated languages: Sarvam's
+  // translation of the English line, when the tutor is live.
+  const via = r.plugin && (action === 'start' || action === 'silence') ? translatesVia(s.lang, req.headers) : null;
+  if (via) {
+    const en = getLocale('en').msg;
+    const t = await translateLines([action === 'start' ? en.greet : en.silence], via.target, via.key, via.lang);
+    if (t?.[0]) { out.say = t[0]; if (s.last) s.last.say = t[0]; putSession(s); }
+  }
   return json({ sessionId: s.id, ...out, ...(llm ? { providers: { llm } } : {}) });
 }

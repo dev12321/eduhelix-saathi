@@ -80,4 +80,44 @@ describe('live AI turns', () => {
     const r = await turn({ sessionId: start.sessionId, text: 'mera naam Riya hai', confidence: 0.9 });
     expect(r.say).toContain('Riya'); // the offline tutor took the name
   });
+
+  test('Tamil: Claude writes English, Sarvam translates; the child gets Tamil and Claude keeps its English', async () => {
+    const claudeBodies: string[] = [];
+    const sarvamBodies: Record<string, string>[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (String(url).includes('sarvam.ai')) {
+        const b = JSON.parse(String(init.body)) as Record<string, string>;
+        sarvamBodies.push(b);
+        return new Response(JSON.stringify({ translated_text: b.input.split('\n').map((l) => `TA(${l})`).join('\n') }), { status: 200 });
+      }
+      claudeBodies.push(String(init.body));
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ say: 'Plants make food from sunlight.', topic: { title: 'Photosynthesis', native: 'ஒளிச்சேர்க்கை' }, cards: [{ label: 'Give an example' }] }) }], stop_reason: 'end_turn' }), { status: 200 });
+    }));
+    const tamil = { ...H, 'x-saathi-key-sarvam': 'sk' };
+    const { POST } = await import('@/app/api/turn/route');
+    const send = async (b: object) => (await POST(new Request('http://x/api/turn', { method: 'POST', headers: tamil, body: JSON.stringify({ lang: 'ta', ...b }) }))).json();
+    const start = await send({ action: 'start' });
+    const r = await send({ sessionId: start.sessionId, text: 'ஒளிச்சேர்க்கை என்றால் என்ன?', confidence: 0.9 });
+    expect(r.say).toBe('TA(Plants make food from sunlight.)');
+    expect(r.show.title).toBe('ஒளிச்சேர்க்கை'); // the school-book term, not a translation of one word
+    expect(r.show.subtitle).toBe('Photosynthesis');
+    expect(r.show.cards[0].label).toBe('TA(Give an example)');
+    expect(sarvamBodies.some((b) => b.target_language_code === 'ta-IN')).toBe(true);
+    expect(JSON.parse(claudeBodies[0]).system).toMatch(/translated into Tamil/);
+    await send({ sessionId: start.sessionId, text: 'ஏன்?', confidence: 0.9 });
+    const second = JSON.parse(claudeBodies[1]).messages[0].content as string;
+    expect(second).toContain('Saathi: Plants make food from sunlight.'); // its own English, not the translation
+  });
+
+  test('Tamil without a Sarvam key: Claude writes Tamil itself (as before)', async () => {
+    vi.stubEnv('SARVAM_API_KEY', '');
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', claude({ say: 'வணக்கம்' }, bodies));
+    const { POST } = await import('@/app/api/turn/route');
+    const send = async (b: object) => (await POST(new Request('http://x/api/turn', { method: 'POST', headers: H, body: JSON.stringify({ lang: 'ta', ...b }) }))).json();
+    const start = await send({ action: 'start' });
+    const r = await send({ sessionId: start.sessionId, text: 'வணக்கம்', confidence: 0.9 });
+    expect(r.say).toBe('வணக்கம்');
+    expect(JSON.parse(bodies[0]).system).not.toMatch(/translated into/);
+  });
 });

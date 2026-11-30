@@ -6,6 +6,8 @@ Built for the Wispr HackOS hackathon, theme **Inclusive education**.
 
 **Live:** https://saathi.devbhushan.in (open in Chrome on a phone and allow the microphone). Teachers and parents: [/parent](https://saathi.devbhushan.in/parent) and the simulation library [/library](https://saathi.devbhushan.in/library).
 
+**Video walkthrough (2:34):** https://www.youtube.com/watch?v=Pw0OkgW_3wk
+
 ## Run it
 
 ```bash

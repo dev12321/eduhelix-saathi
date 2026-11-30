@@ -26,6 +26,7 @@ import { ChoiceCards } from './choice-cards';
 import { MicButton, type UiState } from './mic-button';
 import { TopicHeader } from './topic-header';
 import { NoKeysNotice } from './no-keys-notice';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { noKeysNotice } from '@/lib/client/no-keys';
 import { VisualExplainer } from '@/components/visuals/visual-explainer';
 
@@ -56,6 +57,10 @@ export function TutorApp() {
   const [typeLabel, setTypeLabel] = useState<TypeLabelKey>('typeLabel');
   const [demoOpen, setDemoOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  // Dev mode: shows which providers are actually in use (lessons, listening, voice). Remembered per browser.
+  const [devMode, setDevMode] = useState(false);
+  useEffect(() => { try { setDevMode(localStorage.getItem('saathi-dev-mode') === '1'); } catch { /* private mode */ } }, []);
+  const toggleDev = () => setDevMode((on) => { try { localStorage.setItem('saathi-dev-mode', on ? '0' : '1'); } catch { /* ignore */ } return !on; });
   const [demoRunning, setDemoRunning] = useState(false);
   const [burst, setBurst] = useState(0);
 
@@ -330,6 +335,7 @@ export function TutorApp() {
           <span>Saathi</span><span className="brand-hi" lang="hi">साथी</span>
         </Link>
         <div className="bar-right">
+          <ThemeToggle />
           <span className="stars" role="img" aria-label={t.stars(stars)}><span aria-hidden="true">⭐</span> <b aria-hidden="true">{stars}</b></span>
           <label className="lang">
             <span className="sr-only">{t.language}</span>
@@ -399,7 +405,10 @@ export function TutorApp() {
         <nav className="foot-links" aria-label={t.more}>
           <button type="button" className="link" onClick={() => setDemoOpen(true)} disabled={demoRunning}>{t.demo}</button>
           <Link className="link" href="/parent">{t.parents}</Link>
-          <span className="status">{statusLine}</span>
+          <button type="button" className="link dev-toggle" lang="en" role="switch" aria-checked={devMode} onClick={toggleDev}>
+            <span className="dev-switch" aria-hidden="true" /> Dev mode
+          </button>
+          {devMode ? <span className="status" lang="en">{statusLine}</span> : null}
         </nav>
         <NoKeysNotice notice={noKeysNotice(caps)} onAddKeys={() => setKeysOpen(true)} />
       </footer>

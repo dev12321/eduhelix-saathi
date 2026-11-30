@@ -461,3 +461,11 @@ body {
 .no-keys-close { position: absolute; top: .4rem; right: .4rem; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; background: transparent; border: 0; border-radius: .5rem; color: var(--ink-soft); cursor: pointer; }
 .no-keys-close:hover { background: var(--card); color: var(--ink); }
 .no-keys-pill { margin: .6rem auto 0; display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .82rem; color: var(--haldi-deep); background: transparent; border: 1.5px solid var(--haldi-deep); border-radius: 2rem; padding: .2rem .7rem; cursor: pointer; }
+
+/* ---------- dev mode toggle (shows the providers in use) ---------- */
+.dev-toggle { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+.dev-switch { position: relative; width: 1.9rem; height: 1.05rem; border-radius: 1rem; background: var(--rule); transition: background-color .15s ease; flex: none; }
+.dev-switch::after { content: ""; position: absolute; top: .15rem; left: .15rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s ease; }
+.dev-toggle[aria-checked="true"] .dev-switch { background: var(--haldi-deep); }
+.dev-toggle[aria-checked="true"] .dev-switch::after { transform: translateX(.85rem); }
+@media (prefers-reduced-motion: reduce) { .dev-switch, .dev-switch::after { transition: none; } }

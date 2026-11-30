@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { BASE_FONT_HREF, earlyLangScript } from '@/lib/client/i18n';
 import { DEFAULT_LANG, LANGUAGES } from '@/lib/lang/registry';
+import { earlyThemeScript } from '@/lib/client/theme';
 
 export const metadata: Metadata = {
   title: 'Saathi',
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href={BASE_FONT_HREF} />
         <script dangerouslySetInnerHTML={{ __html: earlyLangScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: earlyThemeScript() }} />
       </head>
       <body>{children}</body>
     </html>

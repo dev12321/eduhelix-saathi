@@ -7,6 +7,7 @@ import { ArrowLeft, History, Save, Search, Sparkles, Trash2, Undo2 } from 'lucid
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadSettings, toHeaders } from '@/lib/client/keys';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { buildSandboxDoc, diagramHeight } from '@/lib/client/sandbox';
 import { LANGUAGES, LANG_CODES, isLang } from '@/lib/lang/registry';
 
@@ -166,6 +167,7 @@ export function LibraryView() {
       <header className="bar">
         <Link className="brand" href="/parent" translate="no" aria-label="Back to the parents and teachers page"><ArrowLeft size={20} aria-hidden="true" /> <span>Saathi</span><span className="brand-hi" lang="hi">साथी</span></Link>
         <span className="bar-right">
+          <ThemeToggle />
           {pinRequired ? (
             <label className="pin">
               <span>Teacher PIN</span>

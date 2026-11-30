@@ -6,6 +6,7 @@ import { ArrowLeft, Shapes, Volume2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { loadSettings } from '@/lib/client/keys';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { Speaker } from '@/lib/client/speaker';
 import * as api from '@/lib/client/api';
 import { ensureFont, formatDate, formatNumber, htmlLang, loadSavedLang, strings } from '@/lib/client/i18n';
@@ -53,7 +54,7 @@ export function ParentView() {
     <div className="app" style={{ gridTemplateRows: 'auto 1fr' }}>
       <header className="bar">
         <Link className="brand" href="/" translate="no" aria-label={p.openSaathi}><ArrowLeft size={20} aria-hidden="true" /> <span>Saathi</span><span className="brand-hi" lang="hi">साथी</span></Link>
-        <span className="status">{t.parents}</span>
+        <span className="bar-right"><span className="status">{t.parents}</span><ThemeToggle /></span>
       </header>
       <main className="parent">
         <h1>{p.title}</h1>

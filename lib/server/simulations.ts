@@ -203,6 +203,21 @@ export function versionHtml(id: number, version: number): string | null {
   return r ? r.html : null;
 }
 
+/** Removes a simulation and all its versions for good. False when there was none. */
+export function deleteSimulation(id: number): boolean {
+  const d = db();
+  d.exec('BEGIN');
+  try {
+    d.prepare('DELETE FROM simulation_versions WHERE sim_id = ?').run(id);
+    const r = d.prepare('DELETE FROM simulations WHERE id = ?').run(id);
+    d.exec('COMMIT');
+    return Number(r.changes) > 0;
+  } catch (err) {
+    d.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 /** Brings back an older version, as a new version (nothing is lost). */
 export async function revertSimulation(id: number, version: number): Promise<Simulation | null> {
   const v = db().prepare('SELECT title, description, tags, html FROM simulation_versions WHERE sim_id = ? AND version = ?').get(id, version) as { title: string; description: string; tags: string; html: string } | undefined;

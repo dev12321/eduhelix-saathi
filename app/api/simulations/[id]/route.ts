@@ -1,9 +1,10 @@
 // One library simulation: GET it with its HTML and version history (or the HTML of
 // one older version with ?version=N); PATCH changes it (title, description, tags,
-// HTML), saved as a new version that children see from then on.
+// HTML), saved as a new version that children see from then on; DELETE removes it
+// and its whole history (a child who asks again later gets a fresh drawing).
 import { json } from '@/lib/server/run-plugin';
 import { parseVisualHtml } from '@/lib/plugins/llm/prompt';
-import { cleanTags, getSimulation, listVersions, updateSimulation, versionHtml } from '@/lib/server/simulations';
+import { cleanTags, deleteSimulation, getSimulation, listVersions, updateSimulation, versionHtml } from '@/lib/server/simulations';
 import { needPin } from '@/lib/server/teacher';
 
 export const runtime = 'nodejs';
@@ -45,4 +46,12 @@ export async function PATCH(req: Request, p: P) {
   const note = typeof b.note === 'string' && b.note.trim() ? b.note.trim().slice(0, 200) : patch.html ? 'edited' : 'details edited';
   const sim = await updateSimulation(id, patch, note);
   return json({ simulation: sim, versions: listVersions(id) });
+}
+
+export async function DELETE(req: Request, p: P) {
+  const denied = needPin(req);
+  if (denied) return denied;
+  const id = await idOf(p);
+  if (!id || !deleteSimulation(id)) return json({ error: 'not-found' }, 404);
+  return json({ deleted: id });
 }

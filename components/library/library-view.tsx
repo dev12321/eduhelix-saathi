@@ -34,6 +34,7 @@ export function LibraryView() {
   const [instruction, setInstruction] = useState('');
   const [htmlText, setHtmlText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const stopPoll = useRef(false);
 
@@ -59,7 +60,7 @@ export function LibraryView() {
 
   const open = useCallback(async (id: number) => {
     stopPoll.current = true;
-    setSel(id); setMsg(null); setPreview({ kind: 'current' }); setInstruction('');
+    setSel(id); setMsg(null); setPreview({ kind: 'current' }); setInstruction(''); setConfirmDelete(false);
     const d = (await (await fetch(`/api/simulations/${id}`, { cache: 'no-store' })).json()) as Detail;
     setDetail(d);
     setForm({ title: d.simulation.title, description: d.simulation.description, tags: d.simulation.tags.join(', ') });
@@ -115,6 +116,20 @@ export function LibraryView() {
     const d = (await r.json()) as Detail;
     setDetail(d); setHtmlText(d.simulation.html); setPreview({ kind: 'current' });
     setMsg({ text: `Version ${version} is back, saved as version ${d.simulation.version}.` });
+  };
+
+  const remove = async () => {
+    if (!detail) return;
+    setBusy('delete');
+    const { id, title } = detail.simulation;
+    const r = await fetch(`/api/simulations/${id}`, { method: 'DELETE', headers: headers() });
+    setBusy(null); setConfirmDelete(false);
+    if (!r.ok) return fail(r, 'Deleting');
+    const rest = (rows || []).filter((x) => x.id !== id);
+    setRows(rest);
+    setDetail(null);
+    if (rest.length) await open(rest[0].id); else setSel(null);
+    setMsg({ text: `Deleted "${title}". If a child asks about it again, Saathi draws a new one.` });
   };
 
   const viewOld = async (version: number) => {
@@ -243,8 +258,21 @@ export function LibraryView() {
                   </li>
                 ))}
               </ol>
+
+              <h3><Trash2 size={18} aria-hidden="true" /> Delete</h3>
+              {confirmDelete ? (
+                <div className="danger-zone" role="group" aria-label="Confirm delete">
+                  <p>Delete "{s.title}" and all {detail?.versions.length ?? 1} versions for good? This can't be undone.</p>
+                  <div className="tools left">
+                    <button type="button" className="btn danger" disabled={busy !== null} onClick={remove}><Trash2 size={18} aria-hidden="true" /> {busy === 'delete' ? 'Deleting…' : 'Yes, delete it'}</button>
+                    <button type="button" className="btn ghost" onClick={() => setConfirmDelete(false)}>Keep it</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="tools left"><button type="button" className="btn ghost danger-text" disabled={busy !== null} onClick={() => setConfirmDelete(true)}><Trash2 size={18} aria-hidden="true" /> Delete this simulation</button></div>
+              )}
             </section>
-          ) : null}
+          ) : msg ? <p className={`notice${msg.bad ? ' bad' : ''}`} role="status">{msg.text}</p> : null}
         </div>
       </main>
     </div>

@@ -96,4 +96,15 @@ describe('simulation library API', () => {
     const { GET: one } = await item();
     expect((await (await one(new Request(`http://x/api/simulations/${id}`), params(id))).json()).simulation.version).toBe(1);
   });
+
+  test('delete removes a simulation and its versions; it needs the PIN when one is set', async () => {
+    vi.stubEnv('TEACHER_PIN', '4321');
+    const { DELETE, GET } = await item();
+    expect((await DELETE(new Request(`http://x/api/simulations/${id}`, { method: 'DELETE' }), params(id))).status).toBe(401);
+    const ok = await DELETE(new Request(`http://x/api/simulations/${id}`, { method: 'DELETE', headers: { 'x-saathi-teacher-pin': '4321' } }), params(id));
+    expect(ok.status).toBe(200);
+    expect((await GET(new Request(`http://x/api/simulations/${id}`), params(id))).status).toBe(404);
+    expect(db().prepare('SELECT COUNT(*) AS n FROM simulation_versions WHERE sim_id = ?').get(id)).toEqual({ n: 0 });
+    expect((await DELETE(new Request(`http://x/api/simulations/${id}`, { method: 'DELETE', headers: { 'x-saathi-teacher-pin': '4321' } }), params(id))).status).toBe(404);
+  });
 });

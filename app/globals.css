@@ -448,3 +448,16 @@ body {
 .choice-card:hover { border-color: var(--ink-soft); }
 .choice-card:has(input:focus-visible) { outline: 3px solid var(--haldi-deep); outline-offset: 2px; }
 .choice-note { margin: .25rem 0 0; font-size: .9rem; }
+
+/* ---------- no-keys notice (basic offline mode) ---------- */
+.no-keys { box-sizing: border-box; position: relative; width: 100%; max-width: 44rem; margin: .75rem auto 0; text-align: left; background: color-mix(in srgb, var(--haldi) 16%, var(--card)); border: 2px solid var(--haldi-deep); border-radius: .9rem; padding: .75rem 2.75rem .8rem 1rem; color: var(--ink); }
+.no-keys-body { display: grid; gap: .4rem; }
+.no-keys p { margin: 0; font-size: .92rem; line-height: 1.5; }
+.no-keys p:first-child { display: flex; gap: .4rem; align-items: flex-start; font-size: .98rem; }
+.no-keys p:first-child svg { flex: none; margin-top: .2rem; color: var(--haldi-deep); }
+.no-keys code { font-size: .85em; background: var(--card); border: 1px solid var(--rule); border-radius: .3rem; padding: 0 .3rem; }
+.no-keys .tools { margin-top: .2rem; }
+.no-keys .btn { min-height: 2.4rem; font-size: .92rem; text-decoration: none; }
+.no-keys-close { position: absolute; top: .4rem; right: .4rem; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; background: transparent; border: 0; border-radius: .5rem; color: var(--ink-soft); cursor: pointer; }
+.no-keys-close:hover { background: var(--card); color: var(--ink); }
+.no-keys-pill { margin: .6rem auto 0; display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .82rem; color: var(--haldi-deep); background: transparent; border: 1.5px solid var(--haldi-deep); border-radius: 2rem; padding: .2rem .7rem; cursor: pointer; }

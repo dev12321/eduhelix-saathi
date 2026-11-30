@@ -25,6 +25,8 @@ import { ProvidersSheet } from '@/components/settings/providers-sheet';
 import { ChoiceCards } from './choice-cards';
 import { MicButton, type UiState } from './mic-button';
 import { TopicHeader } from './topic-header';
+import { NoKeysNotice } from './no-keys-notice';
+import { noKeysNotice } from '@/lib/client/no-keys';
 import { VisualExplainer } from '@/components/visuals/visual-explainer';
 
 type TypeLabelKey = 'typeLabel' | 'typeNoVoice' | 'typeNoPermission' | 'typeNoNetwork';
@@ -399,6 +401,7 @@ export function TutorApp() {
           <Link className="link" href="/parent">{t.parents}</Link>
           <span className="status">{statusLine}</span>
         </nav>
+        <NoKeysNotice notice={noKeysNotice(caps)} onAddKeys={() => setKeysOpen(true)} />
       </footer>
 
       {demoRunning ? <button type="button" className="demo-stop" onClick={stopDemo}>{t.demoStop}</button> : null}

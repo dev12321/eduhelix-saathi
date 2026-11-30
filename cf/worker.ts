@@ -36,14 +36,32 @@ export class R2Gateway extends WorkerEntrypoint<Env> {
 export class SaathiContainer extends DurableObject<Env> {
   private ready: Promise<void> | null = null;
 
+  /** The settings the container should run with; a change (new secret) restarts it. */
+  private wanted(): Record<string, string> {
+    const env: Record<string, string> = { SAATHI_BACKUP_URL: 'http://saathi.r2/saathi.db', RATE_LIMIT_IP_HEADER: 'cf-connecting-ip' };
+    for (const k of PASS) if (typeof this.env[k] === 'string' && this.env[k]) env[k] = this.env[k] as string;
+    return env;
+  }
+
+  private async fingerprint(env: Record<string, string>): Promise<string> {
+    const bytes = new TextEncoder().encode(JSON.stringify(Object.entries(env).sort()));
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
   private async start(): Promise<void> {
     const c = this.ctx.container!;
+    const env = this.wanted();
+    const fp = await this.fingerprint(env);
+    if (c.running && (await this.ctx.storage.get<string>('env-fingerprint')) !== fp) {
+      console.log('[saathi] settings changed: restarting the container');
+      await c.destroy().catch(() => {});
+      for (let i = 0; i < 60 && c.running; i++) await new Promise((ok) => setTimeout(ok, 500));
+    }
     if (!c.running) {
       const exportsLoopback = (this.ctx as unknown as { exports: Record<string, (o: object) => Fetcher> }).exports;
       await c.interceptOutboundHttp('saathi.r2', exportsLoopback.R2Gateway({ props: {} }));
-      const env: Record<string, string> = { SAATHI_BACKUP_URL: 'http://saathi.r2/saathi.db', RATE_LIMIT_IP_HEADER: 'cf-connecting-ip' };
-      for (const k of PASS) if (typeof this.env[k] === 'string' && this.env[k]) env[k] = this.env[k] as string;
       c.start({ image: c.images.base, instance: 'standard-1', enableInternet: true, env });
+      await this.ctx.storage.put('env-fingerprint', fp);
     }
     // Wait until the web server answers (it first restores the database from R2).
     for (let i = 0; i < 300; i++) {

@@ -8,6 +8,8 @@ Built for the Wispr HackOS hackathon, theme **Inclusive education**.
 
 **Video walkthrough (2:34):** https://www.youtube.com/watch?v=Pw0OkgW_3wk
 
+**Teacher PIN for the live demo: `938026`.** Judges: use it on [/library](https://saathi.devbhushan.in/library) to improve, edit, restore or delete simulations (type it in the PIN box at the top, or in the delete confirmation).
+
 ## Run it
 
 ```bash

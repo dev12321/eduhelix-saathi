@@ -418,7 +418,7 @@ export function TutorApp() {
           <form className="typebox" onSubmit={(e) => { e.preventDefault(); const v = typed.current?.value || ''; if (typed.current) typed.current.value = ''; onTyped(v); }}>
             <label htmlFor="typed" className="typebox-label">{t[typeLabel]}</label>
             <div className="typebox-row">
-              <input ref={typed} id="typed" name="doubt" type="text" autoComplete="off" enterKeyHint="send" placeholder={t.typePlaceholder} />
+              <input ref={typed} id="typed" name="doubt" type="text" autoComplete="off" enterKeyHint="send" />
               <button type="submit" className="btn" disabled={busy}>{t.send}</button>
             </div>
           </form>

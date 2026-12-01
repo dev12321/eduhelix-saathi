@@ -533,3 +533,27 @@ body {
   .notebook > .visual { order: 2; }
   .notebook > :not(.topic, .saathi-live, .visual) { order: 3; }
 }
+
+/* ---------- first visit: pick a language ---------- */
+.lang-welcome { width: min(40rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; box-shadow: 4px 4px 0 var(--ink); }
+.lang-welcome-head { display: flex; gap: .75rem; align-items: flex-start; margin-bottom: 1rem; }
+.lang-welcome-head svg { flex: none; }
+.lang-welcome h2 { margin: 0 0 .2rem; font-size: 1.35rem; line-height: 1.3; }
+.lang-welcome-head p { margin: 0; color: var(--ink-soft); font-size: .95rem; line-height: 1.45; }
+.lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
+.lang-tile {
+  display: grid; gap: .1rem; justify-items: start; text-align: left; cursor: pointer; color: var(--ink);
+  background: var(--card); border: 2px solid var(--rule); border-radius: .9rem; padding: .65rem .8rem; min-height: 5rem;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.lang-tile b { font-size: 1.2rem; line-height: 1.35; font-weight: 700; }
+.lang-hello { font-size: .85rem; color: var(--ink-soft); line-height: 1.4; }
+.lang-en { font-size: .82rem; color: var(--ink-soft); line-height: 1.3; }
+.lang-tile:hover { border-color: var(--ink); transform: translateY(-2px); }
+.lang-tile[data-on="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--haldi) 22%, var(--card)); }
+@media (max-width: 30rem) {
+  .lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .lang-tile { min-height: 4.4rem; padding: .5rem .6rem; }
+  .lang-tile b { font-size: 1.05rem; }
+  .lang-welcome h2 { font-size: 1.15rem; }
+}

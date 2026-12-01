@@ -15,7 +15,7 @@ import { revealed } from '@/lib/client/typewriter';
 import { createRunGuard } from '@/lib/client/run-guard';
 import { requestMicOnce } from '@/lib/client/mic-permission';
 import { heardInput } from '@/lib/client/recognition';
-import { ensureFont, htmlLang, loadSavedLang, pickerLangs, providerName, readSavedLang, saveLang, strings, type UiStrings } from '@/lib/client/i18n';
+import { ensureFont, hasSavedLang, htmlLang, loadSavedLang, pickerLangs, providerName, readSavedLang, saveLang, strings, type UiStrings } from '@/lib/client/i18n';
 import { DEFAULT_LANG, LANGUAGES } from '@/lib/lang/registry';
 import { getLocale } from '@/lib/locales';
 import type { Card, Lang } from '@/lib/engine/types';
@@ -27,6 +27,7 @@ import { ChoiceCards } from './choice-cards';
 import { MicButton, type UiState } from './mic-button';
 import { TopicHeader } from './topic-header';
 import { NoKeysNotice } from './no-keys-notice';
+import { LanguageWelcome } from './language-welcome';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { noKeysNotice } from '@/lib/client/no-keys';
 import { VisualExplainer } from '@/components/visuals/visual-explainer';
@@ -58,6 +59,8 @@ export function TutorApp() {
   const [typeLabel, setTypeLabel] = useState<TypeLabelKey>('typeLabel');
   const [demoOpen, setDemoOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  // First visit on this device: the language picker comes up before anything else.
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   // Dev mode: shows which providers are actually in use (lessons, listening, voice). Remembered per browser.
   const [devMode, setDevMode] = useState(false);
   useEffect(() => { try { setDevMode(localStorage.getItem('saathi-dev-mode') === '1'); } catch { /* private mode */ } }, []);
@@ -95,6 +98,7 @@ export function TutorApp() {
     const s = loadSettings();
     setSettings(s);
     setLang(loadSavedLang());
+    setWelcomeOpen(!hasSavedLang());
     refreshStatus(s);
   }, [refreshStatus]);
 
@@ -455,6 +459,8 @@ export function TutorApp() {
         ) : null}
       </AnimatePresence>
 
+      <LanguageWelcome open={welcomeOpen} langs={langs} current={lang}
+        onPick={(l) => { const v = readSavedLang(l, langs); setLang(v); saveLang(v); setWelcomeOpen(false); }} />
       <DemoSheet open={demoOpen} onOpenChange={setDemoOpen} onRun={runDemo} demos={demos} t={t} />
       <ProvidersSheet open={keysOpen} onOpenChange={setKeysOpen} settings={settings} status={status} t={t}
         onSaved={(s) => { setSettings(s); voice.speaker.failed = false; voice.listener.failed = false; setNotice(null); refreshStatus(s); }} />

@@ -25,6 +25,11 @@ export function loadSavedLang(available: readonly LangCode[] = availableLangs())
   try { return readSavedLang(window.localStorage.getItem(LANG_STORE_KEY), available); } catch { return readSavedLang(null, available); }
 }
 
+/** True once the child (or a parent) has picked a language on this device. */
+export function hasSavedLang(): boolean {
+  try { return isLang(window.localStorage.getItem(LANG_STORE_KEY)); } catch { return true; } // storage blocked: don't nag every visit
+}
+
 export function saveLang(lang: LangCode): void {
   try { window.localStorage.setItem(LANG_STORE_KEY, lang); } catch { /* storage blocked */ }
 }

@@ -20,7 +20,7 @@ export interface LibraryHit { id: number; lang: string; title: string; descripti
 /** A new simulation the model asked for (the route draws and saves it). */
 export interface SimRequest { title: string; description: string; tags: string[]; idea: string }
 
-export interface LiveInput { text: string; confidence?: number; tapped?: boolean; /** The child just opened Saathi: greet them (nothing said yet). */ opening?: boolean }
+export interface LiveInput { text: string; confidence?: number; tapped?: boolean; /** The child just opened Saathi: greet them (nothing said yet). */ opening?: boolean; /** The child just changed the language: ask the last question again in it. */ relang?: boolean }
 
 const MOODS: Mood[] = ['warm', 'cheerful', 'calm', 'excited', 'encouraging', 'playful'];
 const SCRIPT_NAMES: Record<string, string> = {
@@ -45,7 +45,7 @@ function system(target: LanguageSpec, viaEnglish = false): string {
 This is a live conversation: you see what was said so far and reply to what the child just said.
 How to talk:
 - Reply to exactly what the child said. If they ask a question, answer THAT question first, simply, then carry on. If they answer your question, judge it yourself (speech recognition mishears, so be generous with near-misses and other scripts), tell them warmly, then go on. If they want another topic, switch.
-- Short: at most 3 short spoken sentences (about 50 words). One idea at a time, with an everyday Indian example (roti, cricket, bus fare, mela, kirana shop).
+- Very short: the child may read slowly. At most 2 short sentences (about 25 words in all) before your question, then the question as its own sentence. One idea at a time, with an everyday Indian example (roti, cricket, bus fare, mela, kirana shop).
 - Teach by asking: after explaining, ask one small question they can answer aloud in a few words. Never say "wrong"; encourage. If they are stuck twice, give the answer kindly and try the idea another way.
 - There is no fixed lesson plan and no set number of questions. You decide how to teach the topic and when it is done: keep going (new examples, a different angle, a slightly harder question) until the child shows they really understand it, by answering correctly in their own words or explaining it back to you. Only then wrap up with a one-line recap and set "topicDone". If they want to stop or change topic, follow them.
 - If you do not know their name yet, ask for it once, kindly; never insist.
@@ -65,6 +65,7 @@ Reply ONLY with one JSON object, no prose:
  "topic": {"title": topic name in ${l.prompt.name} (${script}), "titleEn": the same in English, "emoji": one emoji, "subject": "Maths"|"Science"|"Other"} when a topic starts or changes, else omit,
  "check": {"question": the question you had asked, "correct": true|false} ONLY when the child just replied to a question you asked ("I don't know", a guess or no real answer counts as "correct": false),
  "topicDone": true when you wrap up a topic,
+ "learned": with "topicDone" only: 2 or 3 very short lines (under 8 words each) of what the child can now explain, in the same language as "say", written as the child would say them,
  "confused": true when you could not make sense of what the child said, or had to ask them to say it again or confirm what they meant,
  "cards": up to 3 short tappable replies you write for this moment (answer choices for the question you just asked, ${exampleCard}, a next topic), each {"label": "...", "emoji": "..."}, or []. The child talks by voice, so buttons are a help, not the way to talk: usually send []. Send them only when the child is stuck (they missed twice in a row, could not confirm what they meant, or said they do not know) or when picking is clearly easier than saying (choosing the next topic after a recap),
  "sim": ... (see above, optional), "visual": ... (optional),
@@ -96,6 +97,7 @@ export function livePrompt(s: Session, input: LiveInput, hits: LibraryHit[], o: 
   const sure = typeof input.confidence === 'number' && input.confidence < 1 ? ` (speech recogniser ${Math.round(input.confidence * 100)}% sure)` : '';
   lines.push(input.opening
     ? `THE CHILD JUST OPENED SAATHI (nothing said yet). Greet them warmly in one or two short sentences, say you are Saathi, and ask their first name. Write it only in ${o.viaEnglish ? 'English' : l.prompt.name}${o.viaEnglish || l.code === 'en' ? ' (a plain English greeting such as "Hello", no Hindi words)' : ''}. No cards, no topic.`
+    : input.relang ? `THE CHILD JUST SWITCHED THE LANGUAGE TO ${o.viaEnglish ? `${l.prompt.name} (you still write English; it is translated)` : l.prompt.name}. Say your last question again, briefly, ${o.viaEnglish ? 'in simple English' : `only in ${l.prompt.name}`}. Do not start a new topic and do not set "check".`
     : input.tapped ? `THE CHILD TAPPED: "${clean(input.text, 120)}"` : `THE CHILD JUST SAID${sure}: "${clean(input.text, 500)}"`);
   return { system: system(l, o.viaEnglish), user: lines.join('\n\n') };
 }
@@ -115,7 +117,7 @@ function push(s: Session, m: ChatMessage) {
 }
 
 /** Moves a topic's result into the lesson history (stars, parent report). */
-function record(s: Session, done: boolean) {
+function record(s: Session, done: boolean, learned: string[] = []) {
   const t = s.live;
   if (!t) return;
   if (t.total > 0 || done) {
@@ -124,7 +126,7 @@ function record(s: Session, done: boolean) {
     s.lessons.push({
       topicId: 'live:' + t.title.toLowerCase().replace(/\s+/g, '-').slice(0, 40),
       title: t.title, subject: t.subject, emoji: t.emoji,
-      correct: t.correct, total: t.total, missed: t.missed, at: now(), source: 'ai',
+      correct: t.correct, total: t.total, missed: t.missed, at: now(), source: 'ai', ...(learned.length ? { learned } : {}),
     });
   }
   s.live = null;
@@ -145,7 +147,7 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
     if (!input.opening) s.stuck = (s.stuck || 0) + 1;
     return { out: output(s, L.msg.notUnderstood, 'calm', [], input.text, null), sim: null };
   }
-  if (!input.opening) push(s, { who: 'child', text: clean(input.text, 300) });
+  if (!input.opening && !input.relang) push(s, { who: 'child', text: clean(input.text, 300) });
   // The tutor's own words go back to it next turn (English for translated languages).
   push(s, { who: 'saathi', text: clean(o.english, 700) || say });
 
@@ -181,6 +183,7 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
   // Misses in a row (told to the tutor, which decides when answer buttons help).
   const heardBadly = typeof input.confidence === 'number' && input.confidence < UNSURE_HEARING && !input.tapped;
   if (input.opening) s.stuck = 0;
+  else if (input.relang) { /* not an answer */ }
   else if (check?.correct === true) s.stuck = 0;
   else if (check?.correct === false || x.confused === true || heardBadly) s.stuck = (s.stuck || 0) + 1;
 
@@ -220,9 +223,13 @@ export function applyLiveReply(s: Session, text: string, input: LiveInput, hits:
       .filter((c) => c.label)
       .map((c) => ({ label: c.label, ...(c.emoji ? { emoji: c.emoji } : {}), value: 'say:' + c.label }))
     : [];
-  if (done) { record(s, true); s.stuck = 0; }
+  const learned = done && Array.isArray(x.learned) ? (x.learned as unknown[]).map((l) => clean(l, 80)).filter(Boolean).slice(0, 3) : [];
+  const score = shown ? { correct: shown.correct, total: shown.total } : null;
+  if (done) { record(s, true, learned); s.stuck = 0; }
   const mood = MOODS.includes(x.mood as Mood) ? (x.mood as Mood) : 'warm';
   const out = output(s, say, mood, cards, input.text, done ? 'recap' : null, shown);
+  out.show.score = score;
+  if (learned.length) out.show.learned = learned;
   return { out, sim };
 }
 

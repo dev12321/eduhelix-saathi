@@ -111,7 +111,7 @@ Make it rich and alive:
 - A live caption line that says what is happening right now and changes with the controls.
 Rules:
 - Fully self-contained: no external resources of any kind (no URLs, no images from the web, no fonts, no fetch, no imports, no libraries).
-- An SVG viewBox about 360x260 that scales to the phone's width; big touch targets; labels at least 12px.
+- An SVG viewBox about 360x260 that scales to the phone's width; big touch targets; every label and caption at least 15px and bold enough to read on a small phone.
 - Use the CSS variables --ink (lines and text), --accent (highlights), --paper (background) for the chrome; colour the scene naturally. Font: inherit.
 - ALL visible text (labels, the live caption, button text) in LANGUAGE, written in SCRIPT. A technical term may follow in brackets in English only after the everyday word (Hinglish: "Aane wali kiran (incident ray)", "Darpan (mirror)"). Labels short. Numbers as digits.
 - Never touch window.parent, top, opener, location, cookies, storage or the network.

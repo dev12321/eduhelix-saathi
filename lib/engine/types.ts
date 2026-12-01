@@ -72,6 +72,10 @@ export interface TurnOutput {
     heard: string | null;
     name: string | null;
     visual: Visual | null;
+    /** Live mode: answers on the current topic so far (the progress trail). */
+    score?: { correct: number; total: number } | null;
+    /** On a recap: what the child can now explain, in a few short lines. */
+    learned?: string[];
   };
   event: 'recap' | null;
 }
@@ -87,6 +91,8 @@ export interface LessonRecord {
   missed: string[];
   at: string;
   source: 'offline' | 'ai';
+  /** What the child learned (live mode, written by the tutor when the topic ends). */
+  learned?: string[];
 }
 
 export interface UnsureDoubt {
@@ -134,7 +140,7 @@ export interface Session {
 export interface ChatMessage { who: 'child' | 'saathi'; text: string }
 export interface LiveTopic { title: string; titleEn?: string; emoji?: string; subject?: string; correct: number; total: number; missed: string[] }
 
-export type TurnAction = 'start' | 'repeat' | 'slower' | 'silence' | 'new-doubt';
+export type TurnAction = 'start' | 'repeat' | 'slower' | 'silence' | 'new-doubt' | 'switch-lang';
 
 export interface TurnInput {
   text?: string;

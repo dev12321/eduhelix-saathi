@@ -58,7 +58,7 @@ describe('/api/turn', () => {
   test('demo flag marks the session for the report', async () => {
     const r = await turn({ action: 'start', demo: true });
     await turn({ sessionId: r.json.sessionId, text: 'Demochild' });
-    const rep = await (await reportGET(new Request('http://x/api/report'))).json();
+    const rep = await (await reportGET(new Request('http://x/api/report?all=1'))).json();
     const child = rep.children.find((c: { name: string }) => c.name === 'Demochild');
     expect(child.demo).toBe(true);
   });

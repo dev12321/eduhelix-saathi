@@ -1,5 +1,5 @@
 'use client';
-import { Mic } from 'lucide-react';
+import { Hand, Hourglass, Mic } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { LevelMeter } from '@/lib/client/meter';
 import type { UiStrings } from '@/lib/client/i18n';
@@ -62,8 +62,11 @@ export function MicButton({ state, meter, onPress, t }: { state: UiState; meter:
   return (
     <div className="mic-wrap">
       <canvas ref={canvas} className="wave" aria-hidden="true" />
-      <button ref={button} className="mic" type="button" aria-label={label} onClick={onPress} disabled={state === 'thinking'}>
-        <Mic size={46} strokeWidth={2.2} aria-hidden="true" />
+      {/* The mic itself says whose turn it is: red to speak, white "stop" while Saathi talks, grey while thinking. */}
+      <button ref={button} className="mic" data-state={state} type="button" aria-label={label} onClick={onPress} disabled={state === 'thinking'}>
+        {state === 'speaking' ? <Hand size={40} strokeWidth={2.2} aria-hidden="true" />
+          : state === 'thinking' ? <Hourglass size={36} strokeWidth={2.2} aria-hidden="true" />
+          : <Mic size={46} strokeWidth={2.2} aria-hidden="true" />}
       </button>
     </div>
   );

@@ -2,9 +2,9 @@
 // Parent & teacher page: a short spoken summary per child, strengths, weak spots,
 // lesson history, and the doubts Saathi could not answer (for the teacher to review).
 // Text comes from the saved language's locale (ui.parent).
-import { ArrowLeft, Settings2, Shapes, Volume2 } from 'lucide-react';
+import { ArrowLeft, Lock, Settings2, Shapes, Volume2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadSettings } from '@/lib/client/keys';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { Speaker } from '@/lib/client/speaker';
@@ -12,24 +12,40 @@ import * as api from '@/lib/client/api';
 import { ensureFont, formatDate, formatNumber, htmlLang, loadSavedLang, strings } from '@/lib/client/i18n';
 import { DEFAULT_LANG, type LangCode } from '@/lib/lang/registry';
 import type { ChildReport } from '@/lib/engine/report';
+import { mySessions } from '@/lib/client/my-sessions';
+
+const PIN_KEY = 'saathi-teacher-pin';
+const readPin = () => { try { return sessionStorage.getItem(PIN_KEY) || ''; } catch { return ''; } };
+const writePin = (v: string) => { try { sessionStorage.setItem(PIN_KEY, v); } catch { /* private mode */ } };
 
 export function ParentView() {
   const [children, setChildren] = useState<ChildReport[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [lang, setLang] = useState<LangCode>(DEFAULT_LANG);
+  // Whose children: only this phone's (default, private), or the whole class (teacher PIN).
+  const [scope, setScope] = useState<'device' | 'all'>('device');
+  const [pinAsk, setPinAsk] = useState(false);
+  const [pin, setPin] = useState('');
+  const [pinBad, setPinBad] = useState(false);
   const settings = useMemo(() => (typeof window === 'undefined' ? null : loadSettings()), []);
   const speaker = useMemo(() => new Speaker(() => ({ settings: settings || { keys: {}, choice: {}, remember: false }, lang }), () => {}, () => {}), [settings, lang]);
 
   useEffect(() => { setLang(loadSavedLang()); }, []);
   useEffect(() => { document.documentElement.lang = htmlLang(lang); ensureFont(lang); }, [lang]);
 
-  useEffect(() => {
-    fetch(`/api/report?lang=${encodeURIComponent(lang)}`, { cache: 'no-store' }).then((r) => r.json()).then((d: { children: ChildReport[] }) => {
+  const load = useCallback(async (which: 'device' | 'all', withPin = readPin()) => {
+    const q = which === 'all' ? 'all=1' : `ids=${encodeURIComponent(mySessions().join(','))}`;
+    try {
+      const r = await fetch(`/api/report?lang=${encodeURIComponent(lang)}&${q}`, { cache: 'no-store', headers: withPin ? { 'x-saathi-teacher-pin': withPin } : {} });
+      if (r.status === 401) { setPinAsk(true); setPinBad(Boolean(withPin)); return; }
+      const d = (await r.json()) as { children: ChildReport[] };
+      setScope(which); setPinAsk(false); setPinBad(false);
       setChildren(d.children);
-      setSelected((s) => s || d.children[0]?.name || null);
-    }).catch(() => setChildren([]));
-  }, [lang]); // re-fetch once the saved language is known, so summaries are in it
+      setSelected((s) => (s && d.children.some((c) => c.name === s) ? s : d.children[0]?.name || null));
+    } catch { setChildren([]); }
+  }, [lang]);
+  useEffect(() => { void load('device'); }, [load]); // re-fetch once the saved language is known, so summaries are in it
 
   useEffect(() => {
     if (settings) api.status(settings).then((s) => { speaker.serverOn = Boolean(s && s.capabilities.tts.active !== 'browser'); });
@@ -63,6 +79,23 @@ export function ParentView() {
           <Link className="btn ghost" href="/library"><Shapes size={18} aria-hidden="true" /> {p.library}</Link>
           <Link className="btn ghost" href="/settings"><Settings2 size={18} aria-hidden="true" /> {p.settings}</Link>
         </p>
+
+        <div className="scope-row">
+          <span className="status">{scope === 'all' ? p.seeAll : p.onThisPhone}</span>
+          {scope === 'device' ? (
+            <button type="button" className="btn ghost" onClick={() => void load('all')}><Lock size={16} aria-hidden="true" /> {p.seeAll}</button>
+          ) : (
+            <button type="button" className="btn ghost" onClick={() => void load('device')}>{p.onThisPhone}</button>
+          )}
+        </div>
+        {pinAsk ? (
+          <form className="pin-ask" onSubmit={(e) => { e.preventDefault(); writePin(pin); void load('all', pin); }}>
+            <label htmlFor="parent-pin">{p.pinLabel}</label>
+            <input id="parent-pin" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
+            <button type="submit" className="btn">{p.seeAll}</button>
+            {pinBad ? <span className="notice" role="alert">{p.pinWrong}</span> : null}
+          </form>
+        ) : null}
 
         {children === null ? <p role="status">{p.loading}</p> : null}
         {children && !children.length ? (

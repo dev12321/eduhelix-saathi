@@ -169,3 +169,34 @@ describe('applying a live reply', () => {
     expect(livePrompt(session(), { text: '', opening: true }, []).user).toMatch(/only in Hinglish/);
   });
 });
+
+describe('learner redesign: tutor side', () => {
+  it('a learned topic carries what the child can now explain', () => {
+    const s = session(); s.lang = 'en';
+    applyLiveReply(s, JSON.stringify({ say: 'Yes!', topic: { title: 'Evaporation' }, check: { question: 'Why?', correct: true } }), { text: 'heat' }, []);
+    const { out } = applyLiveReply(s, JSON.stringify({ say: 'You got it!', check: { question: 'Faster?', correct: true }, topicDone: true, learned: ['Heat turns water to vapour', 'Wind dries clothes faster', 'x'.repeat(200), 'fourth'] }), { text: 'wind' }, []);
+    expect(out.event).toBe('recap');
+    expect(out.show.learned).toHaveLength(3);
+    expect(out.show.learned?.[2].length).toBeLessThanOrEqual(80);
+    expect(s.lessons[0].learned?.[0]).toBe('Heat turns water to vapour');
+  });
+
+  it('the progress trail: right answers on the current topic', () => {
+    const s = session();
+    const { out } = applyLiveReply(s, JSON.stringify({ say: 'Sahi!', topic: { title: 'Fraction' }, check: { question: 'Aadha?', correct: true } }), { text: 'aadha' }, []);
+    expect(out.show.score).toEqual({ correct: 1, total: 1 });
+  });
+
+  it('replies are kept short, with the question as its own sentence', () => {
+    expect(livePrompt(session(), { text: 'x' }, []).system).toMatch(/At most 2 short sentences/);
+  });
+
+  it('a language switch asks the last question again, and is not counted as an answer', () => {
+    const s = session(); s.lang = 'ta';
+    s.chat = [{ who: 'saathi', text: 'Raat ko paudha khana banayega?' }];
+    const p = livePrompt(s, { text: '', relang: true }, [], { viaEnglish: true });
+    expect(p.user).toMatch(/SWITCHED THE LANGUAGE TO Tamil/);
+    applyLiveReply(s, JSON.stringify({ say: 'At night, will the plant make food?' }), { text: '', relang: true }, []);
+    expect(s.chat?.map((m) => m.who)).toEqual(['saathi', 'saathi']); // no empty child line
+  });
+});

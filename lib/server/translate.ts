@@ -125,6 +125,10 @@ export async function translateLiveReply(text: string, via: Via, childName?: str
   }
   const sim = x.sim && typeof x.sim === 'object' ? (x.sim as Record<string, unknown>) : null;
   add(sim, 'caption');
+  if (Array.isArray(x.learned)) {
+    const learned = x.learned as unknown[];
+    learned.forEach((l, i) => { if (typeof l === 'string' && l.trim()) slots.push({ get: () => learned[i], set: (v) => { learned[i] = v; } }); });
+  }
   if (sim?.new && typeof sim.new === 'object') add(sim.new as Record<string, unknown>, 'caption');
   if (!slots.length) return { text, english };
   const out = await translateLines(slots.map((s) => String(s.get())), via.target, via.key, via.lang, childName);

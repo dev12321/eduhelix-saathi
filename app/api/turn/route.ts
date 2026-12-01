@@ -18,7 +18,7 @@ import { getLocale } from '@/lib/locales';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ACTIONS: TurnAction[] = ['start', 'repeat', 'slower', 'silence', 'new-doubt'];
+const ACTIONS: TurnAction[] = ['start', 'repeat', 'slower', 'silence', 'new-doubt', 'switch-lang'];
 
 warmEmbedder(); // load the library's search model before the first child asks
 
@@ -102,6 +102,14 @@ export async function POST(req: Request) {
       return json({ sessionId: s.id, ...live.out, providers: { llm: live.llm } });
     }
   }
+  // The child changed the language mid-lesson: the tutor asks its last question again in it.
+  if (liveOn && action === 'switch-lang' && s.chat?.length && body.demo !== true) {
+    const live = await liveTurn(req.headers, s, { text: '', relang: true });
+    if (live) {
+      putSession(s);
+      return json({ sessionId: s.id, ...live.out, providers: { llm: live.llm } });
+    }
+  }
   const rawCard = typeof body.card === 'string' ? body.card.slice(0, 64) : null;
   const said = typeof body.text === 'string' ? body.text.slice(0, 500).trim() : '';
   const liveText = rawCard?.startsWith('say:') ? rawCard.slice(4) : rawCard ? '' : said;
@@ -147,7 +155,8 @@ export async function POST(req: Request) {
     // null (the recogniser gave no score) is passed on as "unknown" (undefined).
     confidence: typeof body.confidence === 'number' ? body.confidence : undefined,
     card: typeof body.card === 'string' ? body.card.slice(0, 64) : null,
-    action: ACTIONS.includes(body.action as TurnAction) ? (body.action as TurnAction) : null,
+    // Without the live tutor, a language switch just says the last line again (rebuilt in the new language).
+    action: action === 'switch-lang' ? 'repeat' : action,
   }, deps);
   putSession(s);
   // AI options on screen: start writing each option's lesson now (not awaited).

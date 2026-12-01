@@ -4,6 +4,7 @@
 // Every interaction is a real button or slider with a label, and motion is off
 // under prefers-reduced-motion.
 import { motion, useReducedMotion } from 'motion/react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Lang } from '@/lib/engine/types';
 import type { Visual } from '@/lib/engine/visuals';
@@ -25,8 +26,25 @@ export function VisualExplainer({ visual, context }: { visual: Visual | null; co
   if (!visual) return null;
   // Remount when the spec changes so each question's picture animates in fresh.
   const key = JSON.stringify(visual);
+  return <Figure key={key} visual={visual} context={context} />;
+}
+
+/** The picture card, with a button that fills the screen with it (a class change: the frame is never reloaded). */
+function Figure({ visual, context }: { visual: Visual; context: VisualContext }) {
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    if (!big) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
+    document.addEventListener('keydown', onKey);
+    document.documentElement.classList.add('visual-open');
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.classList.remove('visual-open'); };
+  }, [big]);
+  const label = big ? context.t.shrink : context.t.expand;
   return (
-    <figure className="visual" key={key}>
+    <figure className={`visual${big ? ' big' : ''}`}>
+      <button type="button" className="visual-size" aria-label={label} title={label} aria-pressed={big} onClick={() => setBig((b) => !b)}>
+        {big ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}<span>{label}</span>
+      </button>
       <Picture visual={visual} context={context} />
     </figure>
   );

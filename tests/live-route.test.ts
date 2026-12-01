@@ -40,6 +40,16 @@ describe('live AI turns', () => {
     expect(last).toContain('sunlight hi kyun chahiye?');
   });
 
+  test('switching language mid-lesson: the tutor asks its last question again in the new language', async () => {
+    const seen: string[] = [];
+    vi.stubGlobal('fetch', claude({ say: 'Raat ko paudha khana banayega?' }, seen));
+    const start = await turn({ action: 'start' });
+    await turn({ sessionId: start.sessionId, text: 'paudhe khana kaise banate hain', confidence: 0.9 });
+    const r = await turn({ sessionId: start.sessionId, action: 'switch-lang', lang: 'en' });
+    expect(r.lang).toBe('en');
+    expect(JSON.parse(seen.at(-1) as string).messages[0].content).toMatch(/SWITCHED THE LANGUAGE TO English/);
+  });
+
   test('a tapped live card is the child saying its label', async () => {
     const seen: string[] = [];
     vi.stubGlobal('fetch', claude({ say: 'Theek hai!' }, seen));

@@ -557,3 +557,123 @@ body {
   .lang-tile b { font-size: 1.05rem; }
   .lang-welcome h2 { font-size: 1.15rem; }
 }
+.scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .5rem 0 .75rem; }
+.pin-ask { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.pin-ask input { font: inherit; width: 8rem; color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: .6rem; padding: .35rem .6rem; min-height: 2.75rem; }
+.pin-ask .notice { margin: 0; }
+
+/* =====================================================================
+   Learner redesign (UX audit items 1-15, 18, 20, 22, 23)
+   ===================================================================== */
+/* The version label lives in the grown-ups menu on the tutor screen. */
+body:has(.app.tutor) .build-version { display: none; }
+
+/* ---------- top bar: name, progress, learned, language, grown-ups ---------- */
+.app.tutor .bar { gap: .4rem; }
+.bar-spacer { flex: 1; }
+.chip-name, .chip-trail { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.5rem; padding: 0 .65rem; border: 2px solid var(--rule); border-radius: 999px; background: var(--card); font-weight: 700; white-space: nowrap; }
+.chip-name .av { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--leaf); color: #fff; font-size: .85rem; }
+.chip-trail .dots { display: inline-flex; gap: 4px; }
+.chip-trail .dots i { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid var(--ink-soft); }
+.chip-trail .dots i.done { background: var(--leaf); border-color: var(--leaf); }
+.chip-trail b { font-variant-numeric: tabular-nums; }
+.round { position: relative; width: 3rem; height: 3rem; flex: none; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; font: inherit; }
+.round:hover { border-color: var(--ink-soft); }
+.round[aria-expanded="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--haldi) 25%, var(--card)); }
+.lang-chip { border-color: var(--ink); font-weight: 800; font-size: 1.05rem; }
+.badge-n { position: absolute; top: -4px; right: -4px; min-width: 1.25rem; height: 1.25rem; border-radius: 999px; background: var(--haldi); color: var(--ink-on-haldi); font-size: .75rem; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--paper); }
+.grown { position: relative; }
+.grown-menu { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 25; width: min(17rem, calc(100vw - 2rem)); background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: .9rem; box-shadow: 3px 3px 0 var(--ink); padding: .5rem; display: grid; gap: .15rem; }
+.grown-title { margin: .1rem .4rem .3rem; font-weight: 800; color: var(--ink-soft); font-size: .9rem; }
+.grown-item { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: 0 .6rem; border: 0; border-radius: .6rem; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; text-align: left; }
+.grown-item:hover { background: color-mix(in srgb, var(--haldi) 18%, var(--card)); }
+.grown-row { display: flex; align-items: center; padding: 0 .3rem; min-height: 3rem; }
+.grown-status { margin: .2rem .6rem; font: 500 .75rem/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink-soft); overflow-wrap: anywhere; }
+@media (max-width: 30rem) {
+  .brand-name { display: none; }
+  .app.tutor .bar { gap: .3rem; }
+  .chip-name, .chip-trail { padding: 0 .5rem; }
+}
+
+/* ---------- the conversation thread ---------- */
+.thread { display: flex; flex-direction: column; gap: .6rem; margin-top: 1rem; min-width: 0; }
+.b, .thread-end, .b-recap, .thinking { scroll-margin-bottom: calc(var(--dock-h, 14rem) + .75rem); scroll-margin-top: .75rem; }
+.b { margin: 0; max-width: min(34rem, 92%); border-radius: 1.1rem; padding: .55rem .8rem; line-height: 1.55; overflow-wrap: break-word; }
+.b-saathi { align-self: flex-start; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: start;
+  background: var(--card); border: 2px solid var(--ink); border-bottom-left-radius: .3rem; color: var(--ink); font-weight: 600; font-size: clamp(1.1rem, 4.2vw, 1.3rem); }
+.b-saathi p { margin: 0; }
+.b-saathi.question { box-shadow: 3px 3px 0 var(--haldi-deep); font-weight: 800; }
+.b-saathi.old { opacity: .72; font-weight: 500; font-size: 1rem; border-width: 1.5px; box-shadow: none; }
+.b-saathi .w { cursor: pointer; border-radius: .25rem; transition: opacity .15s ease, background-color .15s ease; }
+.b-saathi .w.next { opacity: .32; }
+.b-saathi .w.now { background: color-mix(in srgb, var(--haldi) 55%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--haldi) 55%, transparent); }
+.b-saathi .w:hover { text-decoration: underline dotted; text-underline-offset: 4px; }
+.say-again { position: relative; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2px solid var(--rule); background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.say-again::after { content: ""; position: absolute; inset: -.35rem; } /* a 48px tap area */
+.say-again:disabled { opacity: .45; }
+.b-child { align-self: flex-end; font-family: var(--hand); color: var(--pencil); font-size: 1.3rem; background: color-mix(in srgb, var(--rule) 45%, var(--paper)); border: 2px dashed var(--ink-soft); border-bottom-right-radius: .3rem; transform: rotate(-.4deg); }
+.b-child.interim { opacity: .75; }
+.b-child.writing::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; background: var(--pencil); vertical-align: -.15em; }
+.app[data-state="listening"] .b-child.interim:empty::after { content: "…"; }
+.b-recap { align-self: stretch; max-width: 34rem; display: grid; gap: .3rem; justify-items: center; text-align: center; background: color-mix(in srgb, var(--haldi) 20%, var(--card)); border: 2px solid var(--ink); border-radius: 1.1rem; box-shadow: 3px 3px 0 var(--ink); padding: .8rem 1rem; }
+.b-recap-star { font-size: 2.2rem; line-height: 1; }
+.b-recap ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .15rem; font-weight: 600; }
+.welcome { grid-template-columns: minmax(0, 1fr) auto; }
+.welcome-art { grid-column: 1 / -1; display: flex; align-items: center; gap: .6rem; font-size: 2rem; color: var(--haldi-deep); }
+.app.tutor .thinking { margin: 0; align-self: flex-start; flex-wrap: wrap; max-width: 92%; }
+.thinking-word { font-weight: 700; }
+.thinking-slow { flex-basis: 100%; font-size: .9rem; color: var(--ink-soft); font-weight: 600; }
+/* Phones: the thread, then the picture right after it. */
+@media (max-width: 63.99rem) {
+  .notebook > .thread { order: 1; }
+  .notebook > .visual { order: 2; }
+}
+.notebook.has-visual > :not(.visual) { grid-column: 1; }
+@media (max-width: 63.99rem) { .notebook.has-visual > :not(.visual) { grid-column: auto; } }
+
+/* ---------- the picture: a card with a full-screen button ---------- */
+.visual { position: relative; }
+.visual-size { position: absolute; top: .4rem; right: .4rem; z-index: 2; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: 0 .7rem; border: 2px solid var(--ink); border-radius: .7rem; background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.visual:has(.visual-size) { padding-top: 3.4rem; }
+.visual.big { position: fixed; inset: 0; z-index: 40; max-width: none; margin: 0; border-radius: 0; box-shadow: none; overflow: auto;
+  padding: calc(3.6rem + env(safe-area-inset-top, 0px)) max(.75rem, env(safe-area-inset-right, 0px)) max(1rem, env(safe-area-inset-bottom, 0px)) max(.75rem, env(safe-area-inset-left, 0px)); grid-template-columns: 1fr; align-content: start; }
+.visual.big .visual-size { position: fixed; top: calc(.6rem + env(safe-area-inset-top, 0px)); right: max(.75rem, env(safe-area-inset-right, 0px)); }
+.visual.big .visual-svg.round, .visual.big .visual-svg.square { max-width: min(80vw, 26rem); justify-self: center; }
+html.visual-open, html.visual-open body { overflow: hidden; }
+
+/* ---------- the dock: answers, turn, mic, three round tools ---------- */
+.app.tutor .dock { gap: .35rem; }
+.app.tutor .dock .cards { margin: 0; width: 100%; max-width: 40rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; }
+.app.tutor .dock .choice { min-height: 3.5rem; min-width: 0; width: auto; max-width: none; padding: .5rem .75rem; font-size: 1.05rem; }
+.app.tutor .dock .choice .em { font-size: 1.5rem; }
+.dock-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem; width: 100%; max-width: 26rem; }
+.dock-side { display: flex; gap: .4rem; }
+.dock-side:first-child { justify-content: flex-end; }
+.dock-side:last-child { justify-content: flex-start; }
+.tool { display: grid; justify-items: center; gap: .1rem; min-width: 3rem; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.tool-ic { width: 3rem; height: 3rem; border-radius: 50%; border: 2px solid var(--rule); background: var(--card); display: grid; place-items: center; }
+.tool:hover .tool-ic { border-color: var(--ink-soft); }
+.tool-l { font-size: .78rem; font-weight: 700; line-height: 1.2; max-width: 5.5rem; text-align: center; white-space: nowrap; }
+.tool:disabled { opacity: .45; cursor: default; }
+.dock-type { display: flex; align-items: center; gap: .5rem; width: 100%; max-width: 32rem; }
+.dock-type input { flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: .8rem; padding: .5rem .75rem; min-height: 3rem; }
+.dock-type .btn { min-height: 3rem; }
+/* The mic says whose turn it is. */
+.app.tutor .mic[data-state="listening"] { background: var(--margin); color: #fff; box-shadow: 0 5px 0 #9d2f27; opacity: 1; }
+.app.tutor .mic[data-state="speaking"] { background: var(--card); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); opacity: 1; }
+.app.tutor .mic[data-state="thinking"] { background: var(--rule); color: var(--ink-soft); box-shadow: none; opacity: 1; }
+@media (max-width: 47.99rem) {
+  .app.tutor .mic-wrap { width: 5.75rem; height: 5.75rem; }
+  .app.tutor .mic { width: 4.75rem; height: 4.75rem; }
+  .app.tutor .hint { min-height: 1.2rem; font-size: .88rem; }
+}
+
+/* ---------- what I learned today ---------- */
+.learned-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.learned-list > li { display: grid; gap: .3rem; border: 2px solid var(--rule); border-radius: .9rem; padding: .7rem .8rem; background: var(--card); }
+.learned-list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .1rem; }
+.learned-list .btn { justify-self: start; }
+@media (max-width: 30rem) {
+  .app.tutor .brand { display: none; } /* the child's own name and progress matter more on a small phone */
+  .chip-trail .dots i { width: .6rem; height: .6rem; }
+}

@@ -173,6 +173,25 @@ export interface UiStrings {
   question: (n: number, total: number) => string;
   repeat: string;
   slower: string;
+  /** One-word labels under the round dock buttons. */
+  againShort: string;
+  slowerShort: string;
+  typeShort: string;
+  /** The menu with keys, demo, parents' page, dark mode, dev mode and version. */
+  grownUps: string;
+  /** Next to the thinking dots. */
+  thinkingWord: string;
+  /** Added to the thinking bubble after a few seconds. */
+  slowNet: string;
+  /** The picture's full-screen button. */
+  expand: string;
+  shrink: string;
+  /** "What I learned today" sheet. */
+  learnedTitle: string;
+  learnedEmpty: string;
+  /** The 🔊 on each of Saathi's lines. */
+  sayAgain: string;
+  readOut: string;
   typeInstead: string;
   typeLabel: string;
   typeNoVoice: string;
@@ -235,6 +254,11 @@ export interface UiStrings {
     library: string;
     /** Link to the site-wide AI settings (teacher tool). */
     settings: string;
+    /** Whose children the page shows: this phone's, or all (teacher PIN). */
+    onThisPhone: string;
+    seeAll: string;
+    pinLabel: string;
+    pinWrong: string;
     children: string;
     lastActive: (when: string) => string;
     play: string;

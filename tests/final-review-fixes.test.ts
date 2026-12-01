@@ -68,8 +68,8 @@ describe('I6: the parent summary is written in the language the parent page asks
     await run(s, { action: 'start' }, 'Mera naam Kiran hai', { text: 'area kya hai', confidence: 1 });
     for (const q of getLocale('hi').topics.area.questions) await run(s, q.say);
     putSession(s);
-    const ta = await (await GET(new Request('http://x/api/report?lang=ta'))).json();
-    const en = await (await GET(new Request('http://x/api/report?lang=en&name=Kiran'))).json();
+    const ta = await (await GET(new Request('http://x/api/report?lang=ta&all=1'))).json();
+    const en = await (await GET(new Request('http://x/api/report?lang=en&name=Kiran&all=1'))).json();
     const kidTa = ta.children.find((c: { name: string }) => c.name === 'Kiran');
     expect(kidTa.summary).toMatch(/[஀-௿]/); // Tamil script
     expect(en.summary).toMatch(/Kiran/);
